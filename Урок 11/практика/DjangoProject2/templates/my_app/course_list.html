@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Курси</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+<body class="container py-4">
+    <h1 class="mb-4">Курси</h1>
+
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+
+    <table class="table table-striped">
+        <tr>
+            <th>Назва</th><th>Slug</th><th>Ціна</th>
+            <th>Рівень</th><th>Опубліковано</th><th></th>
+        </tr>
+        {% for course in courses %}
+            <tr>
+                <td>{{ course.title }}</td>
+                <td>{{ course.slug }}</td>
+                <td>{{ course.price }}</td>
+                <td>{{ course.get_level_display }}</td>
+                <td>{{ course.is_published|yesno:"так,ні" }}</td>
+                <td>
+                    <a href="{% url 'course_edit_view' course.pk %}">Змінити</a>
+                    <a href="{% url 'course_delete_view' course.pk %}">Видалити</a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6">Курсів ще немає</td></tr>
+        {% endfor %}
+    </table>
+
+    <a href="{% url 'course_create_view' %}" class="btn btn-primary">Додати курс</a>
+</body>
+</html>

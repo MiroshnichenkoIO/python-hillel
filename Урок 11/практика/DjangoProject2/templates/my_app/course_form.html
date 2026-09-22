@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+<body class="container py-4">
+    <h1 class="mb-4">{{ title }}</h1>
+
+    {% if form.errors %}
+        <div class="alert alert-danger">
+            <strong>Виправте помилки:</strong>
+            {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label for="{{ form.title.id_for_label }}" class="form-label">
+                {{ form.title.label }}
+            </label>
+            {{ form.title }}
+            {% for error in form.title.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.slug.id_for_label }}" class="form-label">
+                {{ form.slug.label }}
+            </label>
+            {{ form.slug }}
+            <div class="form-text">{{ form.slug.help_text }}</div>
+            {% for error in form.slug.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.category.id_for_label }}" class="form-label">
+                {{ form.category.label }}
+            </label>
+            {{ form.category }}
+            {% for error in form.category.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.description.id_for_label }}" class="form-label">
+                {{ form.description.label }}
+            </label>
+            {{ form.description }}
+            {% for error in form.description.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.price.id_for_label }}" class="form-label">
+                {{ form.price.label }}
+            </label>
+            {{ form.price }}
+            {% for error in form.price.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label for="{{ form.level.id_for_label }}" class="form-label">
+                {{ form.level.label }}
+            </label>
+            {{ form.level }}
+            {% for error in form.level.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3 form-check">
+            {{ form.is_published }}
+            <label for="{{ form.is_published.id_for_label }}" class="form-check-label">
+                {{ form.is_published.label }}
+            </label>
+            {% for error in form.is_published.errors %}
+                <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+        <a href="{% url 'course_list_view' %}" class="btn btn-secondary">Скасувати</a>
+    </form>
+</body>
+</html>
