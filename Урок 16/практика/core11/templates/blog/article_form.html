@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Стаття</title>
+</head>
+<body>
+    <h1>{% if object %}Редагувати{% else %}Нова стаття{% endif %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Зберегти</button>
+    </form>
+    <a href="{% url 'article_list' %}">До списку</a>
+</body>
+</html>

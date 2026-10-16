@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Статті</title>
+</head>
+<body>
+    <h1>Статті</h1>
+    {% if user.is_authenticated %}
+        <p>{{ user.username }} · <a href="{% url 'article_create' %}">Нова стаття</a></p>
+        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button>Вийти</button></form>
+    {% else %}
+        <p><a href="{% url 'account_login' %}">Увійти</a> · <a href="{% url 'account_signup' %}">Реєстрація</a></p>
+    {% endif %}
+    <ul>
+        {% for article in object_list %}
+            <li>
+                {{ article.title }} — {{ article.author }}
+                {% if user == article.author %}
+                    <a href="{% url 'article_update' article.pk %}">Редагувати</a>
+                {% endif %}
+            </li>
+        {% empty %}
+            <li>Статей ще немає</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

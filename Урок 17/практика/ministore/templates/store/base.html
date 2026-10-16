@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}MiniStore{% endblock %}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 11000px;
+            margin: 30px auto;
+            padding: 0 16px;
+            background: #f5f7fa;
+            color: #202733;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><a href="{% url 'store:product_list' %}">MitiStore</a></h1>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

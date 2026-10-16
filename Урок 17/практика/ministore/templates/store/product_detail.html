@@ -1,0 +1,13 @@
+{% extends "store/base.html" %}
+{% block title %}
+    {{ product.name }} - Mini Store
+{% endblock %}
+{% block content %}
+    <a href="{% url 'store:product_list' %}">До каталогу</a>
+
+    <article class="card">
+        <h2>{{ product.name }}</h2>
+        <p>Категорія: {{ product.category.name }}</p>
+    </article>
+
+{% endblock %}

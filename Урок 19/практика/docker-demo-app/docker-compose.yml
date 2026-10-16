@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: fastapi_web
+    restart: always
+    ports:
+      - "8021:8000"
+    environment:
+      - ENVIRONMENT=production
+      - APP_TITLE=Production FastApi Service
+      - DB_USER=app_user
+      - DB_PASSWORD=secret_password
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=app_db
+    depends_on:
+      - db
+    networks:
+      - app-net
+
+  db:
+    image: postgres:15-alpine
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: secret_password
+      POSTGRES_DB: app_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-net
+
+volumes:
+  pgdata:
+
+networks:
+  app-net:
+    driver: bridge

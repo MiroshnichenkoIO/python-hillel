@@ -1,0 +1,37 @@
+{% extends "store/base.html" %}
+{% block title %}
+    Каталог MiniStore
+{% endblock %}
+{% block content %}
+    Каталог товарів
+
+    <form method="get">
+        <input type="text" name="q" placeholder="Пошук товару..." value="{{ search_query }}">
+        <button type="submit">Знайти</button>
+    </form>
+    <p>Знайдено товарів: {{ page_obj.paginator.count }}</p>
+
+    <div class="products">
+        {% for product in page_obj %}
+            <article class="card">
+                <h3>
+                    <a href="{% url 'store:product_detail' product.slug %}">{{ product.name }}</a>
+                </h3>
+            </article>
+        {% empty %}
+            <p>Товарів не знайдено</p>
+        {% endfor %}
+    </div>
+    <nav class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="{% querystring page=page_obj.previous_page_number %}">Попередня сторінка</a>
+
+        {% endif %}
+        Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
+
+        {% if page_obj.has_next %}
+            <a href="{% querystring page=page_obj.next_page_number %}">Наступна сторінка</a>
+
+        {% endif %}
+    </nav>
+{% endblock %}
