@@ -65,17 +65,24 @@ class Order(models.Model):
     def __str__(self) -> str:
         return f'Замовлення №{self.id}'
 
-    def total(self) -> Decimal:
-        return sum((item.subtotal() for item in self.items.all()), Decimal('0'))
+    def get_global_cost(self) -> Decimal:
+        return sum((item.get_cost() for item in self.items.all()), Decimal('0'))
 
 
 class OrderItem(models.Model):
     """OrderItem model"""
 
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
-    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name='order_items')
-    price = models.DecimalField(max_digits=10, decimal_places=2)
-    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, verbose_name='Order', related_name='items')
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, verbose_name='Product', related_name='order_items')
+    price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Price')
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)], verbose_name='Quantity')
 
-    def subtotal(self) -> Decimal:
+    class Meta:
+        verbose_name = 'Позиція замовлення'
+        verbose_name_plural = 'Позиції замовлення'
+
+    def __str__(self) -> str:
+        return f'{self.product} × {self.quantity}'
+
+    def get_cost(self) -> Decimal:
         return self.price * self.quantity

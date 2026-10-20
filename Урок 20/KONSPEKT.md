@@ -1309,3 +1309,46 @@ def       # викладач починає наступний метод
 
 У практиці: поля та `Meta` приведено, **15 тестів, `OK`**. Моя
 `total()` у `Order` — аналог його майбутнього методу суми.
+
+### 13.4. `get_global_cost` і `OrderItem`
+
+Скриншот 20:50:
+
+```python
+class Order(models.Model):
+    ...
+    def get_global_cost(self):
+        return sum(item.get_cost() for item in self.items.all())
+
+
+class OrderItem(models.Model):
+    order    = models.ForeignKey(Order, on_delete=models.CASCADE,
+                                 verbose_name="Order", related_name='items')
+    product  = models.ForeignKey(Product, on_delete=models.PROTECT,
+                                 verbose_name="Product", related_name='order_items')
+    price    = models.DecimalField(verbose_name="Price", max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField(verbose_name="Quantity", default=1)
+
+    class Meta:
+        verbose_name = ...      # дописує
+```
+
+- **`self.items.all()`** — `items` це `related_name` з `OrderItem.order`:
+  усі рядки цього замовлення. Табличну частину документа в 1С читаємо
+  як `Документ.Товары`, тут це `order.items`.
+- **`get_global_cost`** — сума вартості всіх позицій. **Важно:** назва
+  нетипова (зазвичай `get_total_cost`); це перекладена «загальна» вартість.
+  У практиці я взяв його назву, щоб збігалось.
+- **`get_cost()` ще не існує** — IDE підкреслює (`1` помилка). Далі
+  він додасть у `OrderItem`: `return self.price * self.quantity`.
+- **`on_delete`:** `order` → `CASCADE` (видалили замовлення — зникли його
+  рядки); `product` → `PROTECT` (товар, що є в замовленнях, **видалити не
+  можна**). Це правильно: інакше історія продажів «втратила» б товар.
+  Разом з `Product.category CASCADE` (6.6) вийде ланцюжок: видалити
+  категорію з проданим товаром теж не вдасться (`ProtectedError`).
+- **`price` в позиції** — знімок ціни (2.4); `quantity` за замовчуванням 1.
+
+У практиці: `Order.get_global_cost()`, `OrderItem.get_cost()`, `verbose_name`,
+`quantity default=1`, `Meta`; шаблон `order_detail.html` і тести переведено
+на нові назви. Міграція `0005` (лише `AlterField`, дані не чіпає).
+**15 тестів, `OK`.**

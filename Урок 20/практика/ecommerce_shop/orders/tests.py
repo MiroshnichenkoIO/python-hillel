@@ -67,7 +67,7 @@ class ShopTests(TestCase):
         self.assertEqual(self.phone.stock, 3)
         self.phone.price = Decimal('1.00')
         self.phone.save()
-        self.assertEqual(order.total(), Decimal('399.98'))
+        self.assertEqual(order.get_global_cost(), Decimal('399.98'))
         self.assertEqual(order.customer.city, 'Kyiv')
         self.assertEqual((order.first_name, order.city), ('Ihor', 'Kyiv'))
         self.assertIsNone(order.customer.user)
