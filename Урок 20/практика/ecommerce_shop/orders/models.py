@@ -52,14 +52,18 @@ class Order(models.Model):
     phone = models.CharField(max_length=20, verbose_name='Phone')
     address = models.CharField(max_length=100, verbose_name='Address')
     city = models.CharField(max_length=50, verbose_name='City')
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='created', verbose_name='Status')
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created at')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Updated at')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='created', verbose_name='Status')
+    paid = models.BooleanField(default=False, verbose_name='Paid')
 
     class Meta:
         ordering = ['-created_at']
+        verbose_name = 'Замовлення'
+        verbose_name_plural = 'Замовлення'
 
     def __str__(self) -> str:
-        return f'Order #{self.pk}'
+        return f'Замовлення №{self.id}'
 
     def total(self) -> Decimal:
         return sum((item.subtotal() for item in self.items.all()), Decimal('0'))

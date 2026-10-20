@@ -1263,3 +1263,49 @@ specifying a default...
 `create_order` копіює дані покупця в замовлення. Новий тест: після видалення
 покупця замовлення лишається з `customer = None`, але з прізвищем і
 телефоном. **15 тестів, `OK`.**
+
+### 13.3. `Order`: дати, `status`, `paid`, `Meta`
+
+Скриншот 20:48, модель майже готова:
+
+```python
+city       = models.CharField(verbose_name="City", max_length=50)
+created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+updated_at = models.DateTimeField(verbose_name="Updated at", auto_now=True)
+status     = models.CharField(verbose_name="Status", choices=STATUS_CHOICES, max_length=20)
+paid       = models.BooleanField(verbose_name="Paid", default=False)
+
+class Meta:
+    ordering = ['-created_at']
+    verbose_name = "Замовлення"
+    verbose_name_plural = "Замовлення"
+
+def __str__(self):
+    return f'Замовлення №{self.id}'
+
+def       # викладач починає наступний метод
+```
+
+- `city` підтвердився (я додавав його наперед у 13.2).
+- **`created_at` / `updated_at`** — як у `Product` (6.8): час створення і час
+  останньої зміни.
+- **Два способи позначити «оплачено»:** статус `'paid'` у `status` **і**
+  прапорець `paid`. Це дублювання: їх легко розсинхронізувати («статус
+  shipped, paid=False»). Прапорець зручний для швидких фільтрів
+  (`filter(paid=True)`), статус — для етапу обробки.
+- **`status` без `default`** у викладача: у формі обирати доведеться завжди,
+  а `Order.objects.create(...)` без статусу збереже порожній рядок. У практиці
+  залишено `default='created'`.
+- Стара назва `Order #1` змінена на `Замовлення №1`, `Meta.ordering` — нові
+  першими.
+- Нижче в нього `def` — найімовірніше `get_total_cost()`, сума по
+  позиціях.
+
+**Міграція `0004`.** `updated_at` — нове поле з `auto_now`, для вже наявних
+рядків Django просить значення: вибір `1`, `timezone.now` (час «зараз»
+для всіх старих). Також змінилась довжина `status` (10 → 20) і додано `paid`.
+Червоні помилки (4) у правому верхньому куті в редакторі викладача —
+імовірно, ще не існуючий клас `OrderItem`, який `Order` використовуватиме.
+
+У практиці: поля та `Meta` приведено, **15 тестів, `OK`**. Моя
+`total()` у `Order` — аналог його майбутнього методу суми.
