@@ -123,7 +123,7 @@ class ShopTests(TestCase):
 
     def test_checkout_form_prefilled_from_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
-        Customer.objects.create(user=user, **CUSTOMER)
+        Customer.objects.filter(user=user).update(**CUSTOMER)
         self.assertNotContains(self.client.get(reverse('orders:order_create')), 'Shevchenka')
         self.client.force_login(user)
         self.assertContains(self.client.get(reverse('orders:order_create')), 'Shevchenka 1')
@@ -138,6 +138,13 @@ class ShopTests(TestCase):
         self.phone.refresh_from_db()
         self.assertEqual(self.phone.stock, 3)
 
+    def test_signal_creates_empty_profile_for_new_user(self) -> None:
+        user = get_user_model().objects.create_user('new', password='x')
+        self.assertEqual(Customer.objects.filter(user=user).count(), 1)
+        self.assertEqual(user.customer_profile.first_name, '')
+        user.save()
+        self.assertEqual(Customer.objects.filter(user=user).count(), 1)
+
     def test_checkout_invalid_form(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
         response = self.client.post(reverse('orders:order_create'), {**CUSTOMER, 'email': 'bad'})
@@ -146,10 +153,9 @@ class ShopTests(TestCase):
 
     def test_customer_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
-        customer = Customer.objects.create(
-            user=user, first_name='Ihor', last_name='M', email='i@x.com',
-            phone='+380501234567', address='Shevchenka 1', city='Kyiv',
-        )
+        customer = user.customer_profile
+        Customer.objects.filter(pk=customer.pk).update(**CUSTOMER)
+        customer.refresh_from_db()
         self.assertEqual(user.customer_profile, customer)
         self.assertEqual(str(customer), 'Ihor M (i@x.com)')
 

@@ -1798,3 +1798,52 @@ F('stock') - 1, 2 замовлення по 1 шт    -> залишок: 3
 
 **Важно:** щоб сигнал працював, у викладача ще має з'явитись `ready()` в
 `catalog/apps.py` (17). Без нього залишок не зменшиться, помилки не буде.
+
+### 17.2. Сигнал `create_customer_profile` (orders/signals.py)
+
+Скриншот 21:18, новий файл у додатку `orders`:
+
+```python
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.conf import settings
+from .models import Customer
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def create_customer_profile(sender, instance, created, **kwargs):
+    """Signal receiver to create customer profile."""
+    if created:
+        Customer.objects.create(user=instance)
+```
+
+- **Подія — створення користувача** (`sender=settings.AUTH_USER_MODEL`):
+  реєстрація, `createsuperuser`, `create_user` в адмінці. Тоді автоматично
+  з'являється пов'язаний `Customer`. Як «автоматично створити картку
+  контрагента при створенні користувача» в 1С.
+- **`if created`** — лише для нового користувача. Звичайне `user.save()` (зміна
+  пароля, входу) профіль повторно не створює (інакше `IntegrityError`: `user` в
+  `Customer` унікальний).
+- Підказка PyCharm на екрані: `Customer.objects.create(user=instance)` —
+  решта полів не передається, вони `''`.
+
+**Важно (три наслідки, перевірені в практиці):**
+
+1. **Профіль створюється порожнім.** `first_name`, `phone`, `address` — `''`.
+2. **Сигнал ламає `get_or_create(user, defaults={...})` з 14.2.** Профіль
+   уже існує, тож `defaults` **ігноруються**, і дані форми в нього ніколи не
+   потраплять. Тест падав: `city` лишалось порожнім. У практиці `create_order`
+   дописує: якщо в профілі порожнє ім'я — заповнити з форми.
+3. **Прямий `Customer.objects.create(user=user, ...)` тепер падає:**
+   `IntegrityError: UNIQUE constraint failed: orders_customer.user_id` — профіль
+   вже є. Тести перероблено на `user.customer_profile` + `update`.
+
+Існуючі користувачі (створені до сигналу) профілю не мають: сигнал
+спрацьовує лише при створенні. Для них лишається `get_or_create` у view.
+
+**Реєстрація:** як і в 17, `orders/apps.py` має `ready()` з
+`from . import signals`; без цього профіль не створюється, помилки немає.
+
+У практиці: `orders/signals.py`, `OrdersConfig.ready()`, виправлення
+`create_order`, новий тест (профіль створюється один раз і не дублюється
+при `user.save()`). **19 тестів, `OK`.**
