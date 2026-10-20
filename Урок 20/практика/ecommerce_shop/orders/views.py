@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from cart.cart import Cart
 
-from .forms import CustomerForm
+from .forms import OrderCreateForm
 from .models import Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
@@ -11,7 +11,7 @@ from .services import EmptyCartError, OutOfStockError, create_order
 def checkout(request: HttpRequest) -> HttpResponse:
     """Checkout"""
     error = ''
-    form = CustomerForm(request.POST or None)
+    form = OrderCreateForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         try:
             order = create_order(Cart(request), form.cleaned_data, request.user)

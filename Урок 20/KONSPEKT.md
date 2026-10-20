@@ -1384,3 +1384,44 @@ def get_cost(self):
 У практиці: `Meta` і `__str__` приведено, тест `test_order_item_str`
 перевіряє рядок і `get_cost()` (2 × 199,99 = `399.98`). Міграція `0006`
 (лише зміна `options`). **16 тестів, `OK`.**
+
+## 14. Форма оформлення замовлення `OrderCreateForm`
+
+Скриншот 20:53, `orders/forms.py`:
+
+```python
+from django import forms
+from .models import Order
+
+
+class OrderCreateForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = ['first_name', 'customer_phone', 'customer_address', 'customer_email']
+```
+
+- **`ModelForm`** будує форму з полів моделі: тип поля, `max_length`,
+  `verbose_name`, обов'язковість — усе береться з `Order`. Не треба
+  описувати кожне поле вдруге.
+- **`Meta.fields`** — які поля показати. Решту (статус, `paid`, дати,
+  `customer`) покупець не заповнює.
+- Ця форма стає тією, що покупець бачить на сторінці «Оформити замовлення».
+
+**Важно (відтворено):** у списку `fields` чотири імені, три з них у моделі
+`Order` **не існують**: поля називаються `phone`, `address`, `email` (13.2), а не
+`customer_phone`, `customer_address`, `customer_email`. Django відразу при
+імпорті файлу видасть:
+
+```
+FieldError: Unknown field(s) (customer_phone, customer_address, customer_email)
+specified for Order
+```
+
+Це видно вже при запуску сервера (помилка під час завантаження `forms.py`).
+Курсор у нього стоїть після `'first_name',` — схоже, список ще
+редагується. Імена мають збігатись із полями моделі: `first_name`,
+`last_name`, `email`, `phone`, `address`, `city`.
+
+У практиці `CustomerForm` (з 13) **замінено на `OrderCreateForm`** на моделі
+`Order` із правильними полями; `checkout` працює через неї, дані з
+`cleaned_data` ті самі. **16 тестів, `OK`.**
