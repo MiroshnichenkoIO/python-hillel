@@ -579,3 +579,66 @@ class CustomerAdmin(admin.ModelAdmin):
 непомітно, для мільйонів — потрібен інший підхід (пошукова система).
 
 У практиці `CustomerAdmin` приведено до цього вигляду; 8 тестів `OK`.
+
+## 7. Міграції
+
+Моделі `catalog` і `orders` описані — тепер їх треба перетворити на таблиці.
+
+```powershell
+python manage.py makemigrations     # Django порівнює models.py з минулими міграціями
+python manage.py migrate            # виконує міграції в базі
+```
+
+Порядок і ролі:
+
+| Команда | Що робить | Як у 1С |
+|---|---|---|
+| `makemigrations` | пише файл `0001_initial.py` у `<app>/migrations/` — **план** змін | «Конфігурація → зберегти» (опис структури) |
+| `sqlmigrate catalog 0001` | показує SQL цієї міграції, нічого не виконує | перегляд запитів реструктуризації |
+| `migrate` | виконує план у базі | «Обновить конфигурацию базы данных» |
+| `showmigrations` | `[X]` — застосована, `[ ]` — ні | |
+
+### 7.1. Що вийшло в практиці (20 жовтня 2026)
+
+`makemigrations` → `catalog/0001_initial.py` (Category, Product),
+`orders/0001_initial.py` (Customer, Order, OrderItem). `migrate`:
+
+```
+Applying catalog.0001_initial... OK
+Applying orders.0001_initial... OK
+Applying sessions.0001_initial... OK
+```
+
+(перед ними — стандартні `auth`, `admin`, `contenttypes`.)
+
+`sqlmigrate catalog 0001` для `Product` показує реальний SQL:
+
+```
+"sku"   varchar(50) NOT NULL UNIQUE
+"stock" integer unsigned NOT NULL CHECK ("stock" >= 0)
+"parent_id" bigint NULL REFERENCES "catalog_category" ("id")
+CREATE INDEX "catalog_pro_id_a44864_idx" ON "catalog_product" ("id", "slug")
+CREATE INDEX "catalog_pro_sku_2c4c34_idx" ON "catalog_product" ("sku")
+```
+
+Тут видно, що пояснювалось раніше: `PositiveIntegerField` стає
+`CHECK (stock >= 0)`, `ForeignKey` — `..._id` із `REFERENCES`,
+`models.Index` — `CREATE INDEX`, а `parent` у `Category` — посилання на
+ту саму таблицю.
+
+### 7.2. Правила
+
+- Файли міграцій **у git** (це історія схеми), `db.sqlite3` — **ні**
+  (`.gitignore`).
+- Змінили модель → знову `makemigrations` (нова `0002_...`), а не
+  редагувати стару. Стару редагують лише поки вона ніде не застосована.
+- Порядок залежностей: `orders` залежить від `catalog` (`OrderItem` →
+  `Product`), тому в `orders/0001_initial.py` є
+  `dependencies = [('catalog', '0001_initial'), ...]`.
+
+**Важно:** у процесі підготовки уроку я кілька разів видаляв
+`0001_initial.py` і створював заново — так можна **лише до першого
+`migrate`** на справжній базі. Після цього міграції не видаляють: база
+вважає їх виконаними, і розбіжність дасть помилки.
+
+Далі: `createsuperuser` і `runserver`, додати категорії й товари в адмінці.
