@@ -8,7 +8,7 @@ from .models import Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
 
-def checkout(request: HttpRequest) -> HttpResponse:
+def order_create(request: HttpRequest) -> HttpResponse:
     """Checkout"""
     error = ''
     initial_data = {}
@@ -27,8 +27,8 @@ def checkout(request: HttpRequest) -> HttpResponse:
         except OutOfStockError as exc:
             error = f'Недостатньо на складі: {exc}'
         else:
-            return redirect('order_detail', pk=order.pk)
-    return render(request, 'orders/checkout.html', {'form': form, 'error': error})
+            return redirect('orders:order_detail', pk=order.pk)
+    return render(request, 'orders/create.html', {'form': form, 'error': error})
 
 
 def order_detail(request: HttpRequest, pk: int) -> HttpResponse:

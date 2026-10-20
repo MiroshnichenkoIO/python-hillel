@@ -1644,3 +1644,34 @@ def total(self, obj): return obj.get_global_cost()
 списку зробив би по два запити (N+1, урок 17). Додатково — колонки
 `status`, `paid`, фільтри за ними, `inlines = [OrderItemInline]`.
 `check` без помилок, **17 тестів, `OK`**.
+
+## 16. `orders/urls.py`
+
+Скриншот 21:06:
+
+```python
+from django.urls import path
+from . import views
+
+app_name = 'orders'
+
+urlpatterns = [
+    path('create/', views.cart_deta..., name='cart_detail'),   # пишеться
+]
+```
+
+- **`app_name = 'orders'`** — простір імен, як у `catalog:` і `cart:`.
+  Адреса будуються як `{% url 'orders:order_create' %}`.
+- **`'create/'`** під префіксом `orders/` дає `/orders/create/` — сторінка
+  оформлення.
+
+**Важно:** у нього рядок скопійований з `cart/urls.py` і ще не
+виправлений: `views.cart_deta...` і `name='cart_detail'`. Для замовлень має
+бути `views.order_create` і `name='order_create'`. Якщо лишити так, `/orders/create/`
+покаже кошик, а кнопка «Оформити» ніколи не потрапить у форму замовлення (і
+`'orders:order_create'` не знайдеться — `NoReverseMatch`).
+
+У практиці вирівняно під його іменування: view `checkout` → `order_create`,
+шаблон `checkout.html` → `create.html`, у `cart.html` посилання
+`{% url 'orders:order_create' %}`, редирект на `orders:order_detail`.
+**17 тестів, `OK`.**

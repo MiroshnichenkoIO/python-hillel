@@ -7,5 +7,5 @@
 </form>
 {% empty %}<p>Порожньо</p>{% endfor %}
 <p>Разом: {{ cart.get_total_price }} грн</p>
-<a href="{% url 'checkout' %}">Оформити</a>
+<a href="{% url 'orders:order_create' %}">Оформити</a>
 {% endblock %}

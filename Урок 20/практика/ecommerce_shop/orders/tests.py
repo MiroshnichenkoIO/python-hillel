@@ -61,7 +61,7 @@ class ShopTests(TestCase):
 
     def test_checkout_snapshot_and_stock(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
-        self.client.post(reverse('checkout'), CUSTOMER)
+        self.client.post(reverse('orders:order_create'), CUSTOMER)
         order = Order.objects.get()
         self.phone.refresh_from_db()
         self.assertEqual(self.phone.stock, 3)
@@ -99,7 +99,7 @@ class ShopTests(TestCase):
         self.client.force_login(user)
         for _ in range(2):
             self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
-            self.client.post(reverse('checkout'), CUSTOMER)
+            self.client.post(reverse('orders:order_create'), CUSTOMER)
         self.assertEqual(Customer.objects.filter(user=user).count(), 1)
         self.assertEqual(Customer.objects.get(user=user).city, 'Kyiv')
         self.assertEqual(Order.objects.count(), 2)
@@ -107,7 +107,7 @@ class ShopTests(TestCase):
     def test_order_keeps_contacts_after_customer_deleted(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
         self.client.force_login(get_user_model().objects.create_user('ihor', password='x'))
-        self.client.post(reverse('checkout'), CUSTOMER)
+        self.client.post(reverse('orders:order_create'), CUSTOMER)
         self.assertIsNotNone(Order.objects.get().customer)
         Customer.objects.get().delete()
         order = Order.objects.get()
@@ -116,7 +116,7 @@ class ShopTests(TestCase):
 
     def test_order_item_str(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
-        self.client.post(reverse('checkout'), CUSTOMER)
+        self.client.post(reverse('orders:order_create'), CUSTOMER)
         item = Order.objects.get().items.get()
         self.assertEqual(str(item), f'Товар №{self.phone.pk} у замовленні №{item.order_id}')
         self.assertEqual(item.get_cost(), Decimal('399.98'))
@@ -124,13 +124,13 @@ class ShopTests(TestCase):
     def test_checkout_form_prefilled_from_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
         Customer.objects.create(user=user, **CUSTOMER)
-        self.assertNotContains(self.client.get(reverse('checkout')), 'Shevchenka')
+        self.assertNotContains(self.client.get(reverse('orders:order_create')), 'Shevchenka')
         self.client.force_login(user)
-        self.assertContains(self.client.get(reverse('checkout')), 'Shevchenka 1')
+        self.assertContains(self.client.get(reverse('orders:order_create')), 'Shevchenka 1')
 
     def test_checkout_invalid_form(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
-        response = self.client.post(reverse('checkout'), {**CUSTOMER, 'email': 'bad'})
+        response = self.client.post(reverse('orders:order_create'), {**CUSTOMER, 'email': 'bad'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
 
