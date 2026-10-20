@@ -41,7 +41,17 @@ class Order(models.Model):
         ('canceled', 'Canceled'),
     )
 
-    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Customer')
+    customer = models.ForeignKey(
+        Customer, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='customer', verbose_name='Customer',
+    )
+
+    first_name = models.CharField(max_length=50, verbose_name='First Name')
+    last_name = models.CharField(max_length=50, verbose_name='Last Name')
+    email = models.EmailField(max_length=50, verbose_name='Email')
+    phone = models.CharField(max_length=20, verbose_name='Phone')
+    address = models.CharField(max_length=100, verbose_name='Address')
+    city = models.CharField(max_length=50, verbose_name='City')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='created', verbose_name='Status')
     created_at = models.DateTimeField(auto_now_add=True)
 

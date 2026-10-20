@@ -25,7 +25,7 @@ def create_order(cart: Cart, customer_data: dict, user=None) -> Order:
         customer, _ = Customer.objects.update_or_create(user=user, defaults=customer_data)
     else:
         customer = Customer.objects.create(**customer_data)
-    order = Order.objects.create(customer=customer)
+    order = Order.objects.create(customer=customer, **customer_data)
     for row in rows:
         product = Product.objects.select_for_update().get(pk=row['product'].pk)
         if product.stock < row['quantity']:

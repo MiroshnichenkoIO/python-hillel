@@ -69,6 +69,7 @@ class ShopTests(TestCase):
         self.phone.save()
         self.assertEqual(order.total(), Decimal('399.98'))
         self.assertEqual(order.customer.city, 'Kyiv')
+        self.assertEqual((order.first_name, order.city), ('Ihor', 'Kyiv'))
         self.assertIsNone(order.customer.user)
         self.assertEqual(len(Cart(self.request())), 0)
 
@@ -101,6 +102,14 @@ class ShopTests(TestCase):
             self.client.post(reverse('checkout'), CUSTOMER)
         self.assertEqual(Customer.objects.filter(user=user).count(), 1)
         self.assertEqual(Order.objects.count(), 2)
+
+    def test_order_keeps_contacts_after_customer_deleted(self) -> None:
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
+        self.client.post(reverse('checkout'), CUSTOMER)
+        Customer.objects.get().delete()
+        order = Order.objects.get()
+        self.assertIsNone(order.customer)
+        self.assertEqual((order.last_name, order.phone), ('M', '+380501234567'))
 
     def test_checkout_invalid_form(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})

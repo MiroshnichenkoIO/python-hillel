@@ -1214,3 +1214,52 @@ migrate → Applying orders.0002_... OK
 міграція даних (`RunPython`).
 
 У практиці `Order` приведено до цього вигляду, **14 тестів, `OK`**.
+
+### 13.2. Контакти всередині `Order`
+
+Скриншот 20:46. Викладач виправив `customer` і почав дописувати в `Order`
+власні поля:
+
+```python
+customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, verbose_name="Customer",
+                             null=True, blank=True, related_name='customer')
+
+first_name = models.CharField(verbose_name="First Name", max_length=50)
+last_name  = models.CharField(verbose_name="Last Name",  max_length=50)
+email      = models.EmailField(verbose_name="Email",     max_length=50)
+phone      = models.CharField(verbose_name="Phone",      max_length=20)
+address    = models.CharField(verbose_name="Address",    max_length=100)
+# далі, імовірно, city
+```
+
+- **`null=True, blank=True`** додано — помилка `fields.E320` з 13.1 зникла,
+  підтвердилось.
+- **Навіщо копія контактів, якщо є `customer`?** Це **знімок**, як
+  `OrderItem.price` (2.4). Покупець може змінити адресу чи бути видалений
+  (`SET_NULL`), а в замовленні лишається, **куди і кому саме** воно було
+  оформлене. Для доставки й звітів потрібні дані *на момент замовлення*.
+- Дублювання даних навмисне (денормалізація): трохи місця в обмін на
+  правдиву історію.
+- **`related_name='customer'`** — **Важно:** це дивна назва. Зворотний
+  доступ від покупця до його замовлень буде `customer.customer.all()`, що
+  читається погано; зазвичай `related_name='orders'`. Працює, але плутає.
+
+**Міграція `0003`.** Нові обов'язкові поля в таблиці, де вже можуть бути
+рядки, — Django питає, що писати в старі рядки:
+
+```
+It is impossible to add a non-nullable field 'address' to order without
+specifying a default...
+ 1) Provide a one-off default now
+ 2) Quit and manually define a default value in models.py
+```
+
+Вибір `1` і значення `''` дали `0003_order_address_order_city_...py`:
+`AddField(... default='', preserve_default=False)`. `preserve_default=False`
+— значення `''` використано **лише для вже існуючих рядків**, у самій моделі
+дефолту не лишається.
+
+У практиці: поля додано (включно з `city`, якого на екрані ще немає),
+`create_order` копіює дані покупця в замовлення. Новий тест: після видалення
+покупця замовлення лишається з `customer = None`, але з прізвищем і
+телефоном. **15 тестів, `OK`.**
