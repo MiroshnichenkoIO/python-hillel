@@ -848,3 +848,53 @@ def remove(self, product):
 
 Практика вже відповідає цьому коду (`add`, `save`, `remove`) — змін, крім
 підписів docstring, не потрібно; **9 тестів, `OK`.**
+
+### 9.3. `remove` і початок `__iter__`
+
+Скриншот 20:22. `remove` дописано:
+
+```python
+def remove(self, product):
+    """Remove a product from the cart."""
+    product_id = str(product.id)
+    if product_id in self.cart:
+        del self.cart[product_id]
+        self.save()
+```
+
+- Спершу перевірка `in`: `del` неіснуючого ключа дає `KeyError`.
+- `self.save()` стоїть **усередині** `if` — сесія позначається зміненою
+  лише коли справді щось видалили.
+
+`__iter__` (дозволяє `for item in cart`):
+
+```python
+def __iter__(self):
+    """Iterate over the cart."""
+    product_ids = self.cart.keys()
+    products = Product.objects.filter(id__in=product_ids)   # один запит
+    cart = self.cart.copy()
+    for product in products:
+        cart[str(product.id)]['quantity'] = cart[product.id]['quantity']   # викладач ще пише
+```
+
+- **`filter(id__in=product_ids)`** — один SQL-запит за всіма товарами
+  кошика, а не по запиту на кожен (проти N+1, урок 17).
+- Рядок 47 на екрані — незавершений: за змістом там має бути
+  `cart[str(product.id)]['product'] = product` (підкласти в елемент об'єкт
+  товару для шаблону).
+
+**Важно (перевірено):** `self.cart.copy()` — **поверхнева** копія: зовнішній
+словник новий, а внутрішні `{'quantity', 'price'}` — **ті самі** об'єкти, що
+в сесії. Прогін:
+
+```
+copy: оригинал изменился -> True
+JSON: Object of type object is not JSON serializable
+deepcopy: оригинал изменился -> False
+```
+
+Тобто `item['product'] = product` або `item['price'] = Decimal(...)` потрапить
+у справжню сесію, і при збереженні буде `TypeError: Object of type Product
+is not JSON serializable`. Тому в практиці `copy.deepcopy(self.cart)`.
+Якщо в викладача з'явиться така помилка — це вона.
