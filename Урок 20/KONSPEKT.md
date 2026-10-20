@@ -811,3 +811,40 @@ def add(self, product, quantity=1, override_quantity=False):
 **Важно:** частина методів (`__iter__`, `get_total_price` тощо) — моя
 реалізація за стандартною схемою, викладач їх ще не показав. Коли покаже,
 звіримо.
+
+### 9.2. `add` до кінця, `save`, початок `remove`
+
+Скриншот 20:21. `add` завершено двома гілками:
+
+```python
+if override_quantity:
+    self.cart[product_id]['quantity'] = quantity     # встановити точне число
+else:
+    self.cart[product_id]['quantity'] += quantity    # додати до наявного
+
+def save(self):
+    """Save the cart."""
+    self.session.modified = True
+
+def remove(self, product):
+    """Remove a product from the cart."""
+    ...                                              # викладач ще пише
+```
+
+- **`save()`** — єдине місце, де сесію позначають зміненою. Django не бачить
+    змін усередині вкладеного словника (`cart[id]['quantity'] += 1`), а
+    `session.modified = True` змушує зберегти сесію в кінці запиту. Без
+    нього кошик «забуває» додане.
+  Біля `save` у PyCharm підпис `1 usage` — метод уже десь викликається.
+- **`remove`** — на екрані друкується тіло, PyCharm підказує
+  `product_ids`/`property`, тобто далі буде змінна з ідентифікатором
+  товару; стандартно це `product_id = str(product.id)`, `del self.cart[product_id]`
+  (якщо ключ є) і `self.save()`.
+
+**Важно:** після `self.cart[id]['quantity'] += quantity` обов'язково
+`self.save()` у кінці `add`, інакше зміна не збережеться, хоч код
+не впаде. У моїй практиці це зроблено; на екрані викладача виклик
+`save()` у `add` ще не видно.
+
+Практика вже відповідає цьому коду (`add`, `save`, `remove`) — змін, крім
+підписів docstring, не потрібно; **9 тестів, `OK`.**

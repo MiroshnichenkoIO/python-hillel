@@ -32,7 +32,7 @@ class Cart:
         self.save()
 
     def save(self) -> None:
-        """Mark session as modified"""
+        """Save the cart"""
         self.session.modified = True
 
     def remove(self, product: Product) -> None:
