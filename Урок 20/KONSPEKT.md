@@ -642,3 +642,28 @@ CREATE INDEX "catalog_pro_sku_2c4c34_idx" ON "catalog_product" ("sku")
 вважає їх виконаними, і розбіжність дасть помилки.
 
 Далі: `createsuperuser` і `runserver`, додати категорії й товари в адмінці.
+
+## 8. Адмінка в роботі
+
+Скриншот 20:06: `http://127.0.0.1:8000/admin/catalog/category/add/`, у
+викладача міграції пройшли без помилок, сайт працює.
+
+Що видно:
+
+- **бокове меню** за додатками: *Authentication and authorization*
+  (Groups, Users), *Catalog* (Категорії, Товари), *Orders* (Customer
+  Profiles). Назви беруться з `verbose_name_plural` моделей — звідси
+  змішані мови: «Категорії»/«Товари» українською (6.6, 6.9), «Customer
+  Profiles» англійською (6.11).
+- **форма «Add Категорія»**: Category Name, Category Slug, Parent Category —
+  підписи це `verbose_name` полів.
+- біля `Parent Category` три значки: олівець (змінити вибрану), плюс
+  (створити нову категорію прямо тут), око (переглянути). Так Django
+  показує поле `ForeignKey`.
+- `Parent Category` не жирний — поле необов'язкове (`blank=True`), а
+  `Name` і `Slug` жирні — обов'язкові.
+- `Orders` містить лише `Customer Profiles`: `Order`/`OrderItem` у
+  викладача ще не зареєстровані (їх ще немає).
+
+Порядок наповнення: спочатку **кореневі категорії** (без батька), потім
+вкладені, потім товари (товар вимагає існуючу категорію).
