@@ -1,4 +1,4 @@
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 
 from .models import Category, Product
@@ -13,3 +13,11 @@ def product_list(request: HttpRequest, category_slug: str | None = None) -> Http
         products = products.filter(category__in=[category, *category.children.all()])
     context = {'products': products, 'category': category, 'categories': Category.objects.filter(parent=None)}
     return render(request, 'catalog/product_list.html', context)
+
+
+def product_detail(request: HttpRequest, slug: str) -> HttpResponse:
+    """Product page"""
+    product = Product.objects.filter(slug=slug, is_active=True).select_related('category').first()
+    if product is None:
+        raise Http404
+    return render(request, 'catalog/product_detail.html', {'product': product})

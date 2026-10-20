@@ -54,3 +54,8 @@ class ShopTests(TestCase):
     def test_category_url(self) -> None:
         response = self.client.get(self.phone.category.get_absolute_url())
         self.assertContains(response, 'Phone')
+
+    def test_product_detail(self) -> None:
+        response = self.client.get(self.phone.get_absolute_url())
+        self.assertContains(response, 'P-1')
+        self.assertEqual(str(self.phone), 'Phone (P-1)')

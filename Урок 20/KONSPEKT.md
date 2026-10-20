@@ -407,3 +407,44 @@ class Meta:
 У практиці модель приведена до цього вигляду: `created_at`, `updated_at`,
 `verbose_name`, `ordering = ['-created_at']`. Валідатор `MinValueValidator`
 на `price` лишився мій (у викладача його немає). 6 тестів `OK`.
+
+### 6.9. `Product.Meta`: індекси, `__str__`, адреса товару
+
+Скриншот 19:55:
+
+```python
+class Meta:
+    ordering = ['-created_at']
+    indexes = [
+        models.Index(fields=['id', 'slug']),
+        models.Index(fields=['sku']),
+    ]
+    verbose_name = "Товар"
+    verbose_name_plural = "Товари"
+
+def __str__(self):
+    return f'{self.name} ({self.sku})'
+
+def get_absolute_url(self):
+    return reverse('catalog:product_detail', args=[self.slug])
+```
+
+- **Індекс** — відсортований «покажчик» по полях: пошук за ними не
+  перебирає всю таблицю. Як індексація реквізитів у 1С. Платимо місцем і
+  швидкістю запису, виграємо швидкістю читання.
+- `Index(fields=['id', 'slug'])` — складений: для запитів «за id і slug».
+- **Важно:** окремий `Index(fields=['sku'])` зайвий — `unique=True` уже
+  створює індекс. Лишаємо як у викладача, але знати треба.
+- `__str__` тепер показує артикул: у адмінці «Телефон (P-1)».
+- `get_absolute_url` веде на `catalog:product_detail` — **такого маршруту ще
+  не було**: потрібні `path` у `catalog/urls.py`, view і шаблон картки.
+
+У практиці додано: індекси, `verbose_name`, `__str__`, маршрут
+`product/<slug:slug>/`, view `product_detail`, шаблон
+`catalog/product_detail.html` (з фото, якщо є), посилання з каталогу на
+картку; 7 тестів, `OK`.
+
+**Важно:** `slug` у моделі не `unique`, тому два товари з однаковим slug
+дали б `MultipleObjectsReturned` на `get()`. У view використано
+`filter(...).first()` + `Http404`; надійніше зробити `slug` унікальним або
+шукати за `id` + `slug` (для цього, імовірно, і складений індекс).

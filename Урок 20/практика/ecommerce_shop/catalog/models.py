@@ -48,6 +48,15 @@ class Product(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['id', 'slug']),
+            models.Index(fields=['sku']),
+        ]
+        verbose_name = 'Товар'
+        verbose_name_plural = 'Товари'
 
     def __str__(self) -> str:
-        return self.name
+        return f'{self.name} ({self.sku})'
+
+    def get_absolute_url(self) -> str:
+        return reverse('catalog:product_detail', args=[self.slug])
