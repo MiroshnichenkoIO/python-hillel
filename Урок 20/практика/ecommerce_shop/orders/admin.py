@@ -10,7 +10,7 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ['id', 'customer_name', 'status', 'created_at']
+    list_display = ['id', 'customer', 'status', 'created_at']
     inlines = [OrderItemInline]
 
 

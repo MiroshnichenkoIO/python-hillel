@@ -4,7 +4,7 @@ from django.db.models import F
 from cart.cart import Cart
 from catalog.models import Product
 
-from .models import Order, OrderItem
+from .models import Customer, Order, OrderItem
 
 
 class EmptyCartError(Exception):
@@ -16,12 +16,16 @@ class OutOfStockError(Exception):
 
 
 @transaction.atomic
-def create_order(cart: Cart, customer_name: str, email: str) -> Order:
+def create_order(cart: Cart, customer_data: dict, user=None) -> Order:
     """Order from cart"""
     rows = list(cart)
     if not rows:
         raise EmptyCartError
-    order = Order.objects.create(customer_name=customer_name, email=email)
+    if user is not None and user.is_authenticated:
+        customer, _ = Customer.objects.update_or_create(user=user, defaults=customer_data)
+    else:
+        customer = Customer.objects.create(**customer_data)
+    order = Order.objects.create(customer=customer)
     for row in rows:
         product = Product.objects.select_for_update().get(pk=row['product'].pk)
         if product.stock < row['quantity']:

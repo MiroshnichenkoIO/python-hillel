@@ -18,6 +18,12 @@ from .models import Customer, Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
 
+CUSTOMER = {
+    'first_name': 'Ihor', 'last_name': 'M', 'email': 'i@x.com',
+    'phone': '+380501234567', 'address': 'Shevchenka 1', 'city': 'Kyiv',
+}
+
+
 class ShopTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name='Phones', slug='phones')
@@ -55,25 +61,27 @@ class ShopTests(TestCase):
 
     def test_checkout_snapshot_and_stock(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
-        self.client.post(reverse('checkout'), {'customer_name': 'Ihor', 'email': 'i@x.com'})
+        self.client.post(reverse('checkout'), CUSTOMER)
         order = Order.objects.get()
         self.phone.refresh_from_db()
         self.assertEqual(self.phone.stock, 3)
         self.phone.price = Decimal('1.00')
         self.phone.save()
         self.assertEqual(order.total(), Decimal('399.98'))
+        self.assertEqual(order.customer.city, 'Kyiv')
+        self.assertIsNone(order.customer.user)
         self.assertEqual(len(Cart(self.request())), 0)
 
     def test_empty_cart(self) -> None:
         self.client.get(reverse('cart:cart_detail'))
         with self.assertRaises(EmptyCartError):
-            create_order(Cart(self.request()), 'A', 'a@x.com')
+            create_order(Cart(self.request()), CUSTOMER)
 
     def test_rollback_on_out_of_stock(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 3})
         Product.objects.filter(pk=self.phone.pk).update(stock=1)
         with self.assertRaises(OutOfStockError):
-            create_order(Cart(self.request()), 'A', 'a@x.com')
+            create_order(Cart(self.request()), CUSTOMER)
         self.assertEqual(Order.objects.count(), 0)
 
     def test_category_url(self) -> None:
@@ -85,6 +93,21 @@ class ShopTests(TestCase):
         self.assertContains(response, 'P-1')
         self.assertEqual(str(self.phone), 'Phone (P-1)')
 
+    def test_checkout_logged_in_user_reuses_profile(self) -> None:
+        user = get_user_model().objects.create_user('ihor', password='x')
+        self.client.force_login(user)
+        for _ in range(2):
+            self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
+            self.client.post(reverse('checkout'), CUSTOMER)
+        self.assertEqual(Customer.objects.filter(user=user).count(), 1)
+        self.assertEqual(Order.objects.count(), 2)
+
+    def test_checkout_invalid_form(self) -> None:
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
+        response = self.client.post(reverse('checkout'), {**CUSTOMER, 'email': 'bad'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Order.objects.count(), 0)
+
     def test_customer_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
         customer = Customer.objects.create(
@@ -92,7 +115,7 @@ class ShopTests(TestCase):
             phone='+380501234567', address='Shevchenka 1', city='Kyiv',
         )
         self.assertEqual(user.customer_profile, customer)
-        self.assertEqual(str(customer), 'Ihor M')
+        self.assertEqual(str(customer), 'Ihor M (i@x.com)')
 
     def test_product_image_upload(self) -> None:
         buffer = io.BytesIO()

@@ -27,7 +27,7 @@ class Customer(models.Model):
         verbose_name_plural = 'Customer Profiles'
 
     def __str__(self) -> str:
-        return f'{self.first_name} {self.last_name}'
+        return f'{self.first_name} {self.last_name} ({self.email})'
 
 
 class Order(models.Model):
@@ -39,8 +39,7 @@ class Order(models.Model):
         SHIPPED = 'shipped', 'Відправлене'
         CANCELLED = 'cancelled', 'Скасоване'
 
-    customer_name = models.CharField(max_length=100)
-    email = models.EmailField()
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, verbose_name='Customer Profile')
     status = models.CharField(max_length=10, choices=Status, default=Status.NEW)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from cart.cart import Cart
 
+from .forms import CustomerForm
 from .models import Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
@@ -10,16 +11,17 @@ from .services import EmptyCartError, OutOfStockError, create_order
 def checkout(request: HttpRequest) -> HttpResponse:
     """Checkout"""
     error = ''
-    if request.method == 'POST':
+    form = CustomerForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
         try:
-            order = create_order(Cart(request), request.POST['customer_name'], request.POST['email'])
+            order = create_order(Cart(request), form.cleaned_data, request.user)
         except EmptyCartError:
             error = 'Кошик порожній'
         except OutOfStockError as exc:
             error = f'Недостатньо на складі: {exc}'
         else:
             return redirect('order_detail', pk=order.pk)
-    return render(request, 'orders/checkout.html', {'error': error})
+    return render(request, 'orders/checkout.html', {'form': form, 'error': error})
 
 
 def order_detail(request: HttpRequest, pk: int) -> HttpResponse:

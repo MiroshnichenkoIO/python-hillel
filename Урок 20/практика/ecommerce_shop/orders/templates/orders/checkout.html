@@ -4,8 +4,7 @@
 {% if error %}<p style="color:red">{{ error }}</p>{% endif %}
 <p>Разом: {{ cart.get_total_price }} грн</p>
 <form method="post">{% csrf_token %}
-  <input name="customer_name" placeholder="Імʼя" required>
-  <input name="email" type="email" placeholder="Email" required>
+  {{ form.as_p }}
   <button>Замовити</button>
 </form>
 {% endblock %}
