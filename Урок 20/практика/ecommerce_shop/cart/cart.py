@@ -53,10 +53,12 @@ class Cart:
             yield item
 
     def __len__(self) -> int:
+        """Return the number of items in the cart"""
         return sum(item['quantity'] for item in self.cart.values())
 
     def get_total_price(self) -> Decimal:
-        return sum((item['total_price'] for item in self), Decimal('0'))
+        """Return the total price of the cart"""
+        return sum((Decimal(item['price']) * item['quantity'] for item in self.cart.values()), Decimal('0'))
 
     def clear(self) -> None:
         """Remove cart from session"""
