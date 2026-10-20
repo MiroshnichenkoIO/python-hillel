@@ -1874,3 +1874,53 @@ class CatalogConfig(AppConfig):
   створюватиметься, і помилки не буде.
 
 У практиці це вже є в обох додатках (`from . import signals`).
+
+## 18. Перевірка вручну в `manage.py shell`
+
+Скриншот 21:24: викладач відкрив Python-консоль проєкту й імпортує:
+
+```python
+>>> from django.contrib.auth import get_user_model
+>>> from catalog.models import Category, Product
+>>> from orders.models import Order, OrderItem, Customer
+>>> User = get_user_model()
+>>> test_user, created = User.objects.get_or_create(...)   # пишеться
+```
+
+- **`manage.py shell`** — інтерактивний Python з уже підключеним Django:
+  можна створювати об'єкти й одразу бачити результат. Як «Консоль запросов»
+  в 1С. Перевіряють усе, що зробили за урок: сигнали, залишки, суми.
+- **`get_user_model()`** замість `from django.contrib.auth.models import User`
+  — так само, як `settings.AUTH_USER_MODEL` (13).
+- **`get_or_create`** повертає пару `(об'єкт, created)`: `True`, якщо щойно
+  створено; повторний виклик поверне `False`.
+
+Той самий сценарій у практиці (усередині транзакції з відкатом, щоб не
+лишати сміття). Результат — те, що очікувати й у викладача:
+
+```
+user: testuser | created: True
+profile: <Customer:   ()> | first_name = ''          ← сигнал 17.2 створив порожній профіль
+Customer.objects.count(): 1                           ← рівно один, не два
+product: Test product (T-1) | stock: 10
+order: Замовлення №2 | status: created | paid: False
+item: Товар №11 у замовленні №2
+stock after item: 7                                   ← сигнал 17: 10 − 3
+item.get_cost(): 300.00 | order.get_global_cost(): 300.00
+customer orders: [<Order: Замовлення №2>]            ← related_name='customer'
+```
+
+Як читати:
+- `<Customer:   ()>` — `__str__` порожнього профілю: ім'я, прізвище й пошта
+  порожні, лишились пробіли й дужки. Видно, що профіль **є, але порожній**.
+- `status: created`, `paid: False` — значення за замовчуванням (13.3).
+- `stock after item: 7` — залишок зменшив сигнал, а не код створення
+  рядка: у шеллі ніякого `create_order` немає, тож це доказ, що сигнал
+  працює для будь-якого `OrderItem.objects.create(...)`.
+- `test_user.customer_profile.customer.all()` — замовлення покупця;
+  `related_name='customer'` (13.2) робить цей запис незграбним.
+
+**Важно:** якщо в нього `customer_profile` дасть `RelatedObjectDoesNotExist`,
+сигнал `create_customer_profile` не підключено (`ready()` в
+`orders/apps.py`, 17.3); якщо `stock` не змінився — не підключено
+`catalog/apps.py`.
