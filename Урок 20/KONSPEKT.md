@@ -1474,3 +1474,60 @@ def order_create(request):
 
 У практиці відповідник — `checkout` + `create_order`; функціонал той самий,
 змін не потрібно.
+
+### 14.2. `order_create`: профіль покупця і рядки замовлення
+
+Скриншот 20:59, view дописано:
+
+```python
+order = form.save(commit=False)
+if request.user.is_authenticated:
+    customer, _ = Customer.objects.get_or_create(
+        user=request.user,
+        defaults={
+            'first_name': order.first_name,
+            'last_name': order.last_name,
+            'email': order.email,
+            'phone': order.phone,
+            'address': order.address,
+            'city': order.city,
+        },
+    )
+    order.customer = customer
+order.save()
+
+for item in cart:
+    OrderItem.objects.create(
+        order=order,
+        product=item['product'],
+        price=item['price'],
+        quantity=item['quantity'],
+    )
+```
+
+- **`defaults={...}`** у `get_or_create` — те значення, з якими профіль
+  **створюється**, якщо його ще не було. Це виправляє порожній профіль,
+  про який я попереджав у 14.1: тепер він заповнюється даними форми.
+- **`defaults` працюють лише при створенні.** Якщо профіль уже існував,
+  Django його **не змінює**: покупець змінив адресу — профіль лишиться зі
+  старою (а в самому замовленні адреса нова). Для оновлення був би
+  `update_or_create`.
+- **Гість** (`is_authenticated == False`): профіль **не створюється**,
+  `order.customer` лишається `NULL` (`null=True` з 13.1). Вся контактна
+  інформація — у самому замовленні (13.2). Звідси ясно, навіщо вона там
+  продубльована.
+- **`for item in cart`** — той самий `__iter__` (9.4): `item['product']`,
+  `item['price']` (знімок, `Decimal`), `item['quantity']`; для кожного
+  створюється `OrderItem`.
+- Порядок: спочатку `order.save()` (потрібен `id`), потім рядки, які на
+  нього посилаються.
+
+**Важно:** `order.customer = customer` стоїть усередині `if`, а
+`order.save()` — після нього, на рівні `if`/`else` загального. Якщо відступи
+зрозуміти неправильно, гість не збереже замовлення, тому дивіться саме на
+відступ рядка 28.
+
+У практиці `create_order` приведено до цієї схеми: гість → `customer=None`,
+залогінений → `get_or_create(user, defaults=…)`. Було інакше (гість
+отримував власний `Customer`, залогінений — `update_or_create`). Тести
+оновлено; **16 тестів, `OK`**.

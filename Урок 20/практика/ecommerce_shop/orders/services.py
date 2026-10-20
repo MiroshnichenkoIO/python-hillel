@@ -21,10 +21,9 @@ def create_order(cart: Cart, customer_data: dict, user=None) -> Order:
     rows = list(cart)
     if not rows:
         raise EmptyCartError
+    customer = None
     if user is not None and user.is_authenticated:
-        customer, _ = Customer.objects.update_or_create(user=user, defaults=customer_data)
-    else:
-        customer = Customer.objects.create(**customer_data)
+        customer, _ = Customer.objects.get_or_create(user=user, defaults=customer_data)
     order = Order.objects.create(customer=customer, **customer_data)
     for row in rows:
         product = Product.objects.select_for_update().get(pk=row['product'].pk)

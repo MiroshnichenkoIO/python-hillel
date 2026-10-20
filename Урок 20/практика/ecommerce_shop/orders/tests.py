@@ -68,9 +68,9 @@ class ShopTests(TestCase):
         self.phone.price = Decimal('1.00')
         self.phone.save()
         self.assertEqual(order.get_global_cost(), Decimal('399.98'))
-        self.assertEqual(order.customer.city, 'Kyiv')
         self.assertEqual((order.first_name, order.city), ('Ihor', 'Kyiv'))
-        self.assertIsNone(order.customer.user)
+        self.assertIsNone(order.customer)
+        self.assertEqual(Customer.objects.count(), 0)
         self.assertEqual(len(Cart(self.request())), 0)
 
     def test_empty_cart(self) -> None:
@@ -101,11 +101,14 @@ class ShopTests(TestCase):
             self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
             self.client.post(reverse('checkout'), CUSTOMER)
         self.assertEqual(Customer.objects.filter(user=user).count(), 1)
+        self.assertEqual(Customer.objects.get(user=user).city, 'Kyiv')
         self.assertEqual(Order.objects.count(), 2)
 
     def test_order_keeps_contacts_after_customer_deleted(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
+        self.client.force_login(get_user_model().objects.create_user('ihor', password='x'))
         self.client.post(reverse('checkout'), CUSTOMER)
+        self.assertIsNotNone(Order.objects.get().customer)
         Customer.objects.get().delete()
         order = Order.objects.get()
         self.assertIsNone(order.customer)
