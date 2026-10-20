@@ -14,7 +14,7 @@ class ShopTests(TestCase):
     def setUp(self) -> None:
         category = Category.objects.create(name='Phones', slug='phones')
         self.phone = Product.objects.create(
-            category=category, name='Phone', slug='phone', price=Decimal('199.99'), stock=5,
+            category=category, name='Phone', slug='phone', sku='P-1', price=Decimal('199.99'), stock=5,
         )
 
     def test_cart_add_and_total(self) -> None:

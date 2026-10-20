@@ -347,3 +347,28 @@ class Product(models.Model):
 **Важно:** маршрут `<slug:category_slug>/` ловить будь-який один сегмент,
 тому `include('catalog.urls')` у проєктному `urls.py` стоїть **останнім** —
 інакше `/cart/` і `/orders/` потрапили б у каталог і дали б 404.
+
+### 6.7. `Product`: артикул, зображення, опис
+
+Скриншот 19:49. До `category`, `name`, `slug` додалось:
+
+```python
+sku = models.CharField(max_length=50, unique=True, verbose_name="Артикул (SKU)")
+image = models.ImageField(upload_to="products/%Y/%m/%d", blank=True, verbose_name="Зображення")
+description = models.TextField(blank=True, verbose_name="Опис")
+price = models.DecimalField   # викладач ще пише
+```
+
+- **`sku`** (Stock Keeping Unit) — артикул, **унікальний**. Як «Артикул» у
+  номенклатурі 1С: за ним товар шукають і звіряють з постачальником.
+  Тому `slug` (для адреси) і `sku` (для обліку) — різні поля.
+- **`upload_to="products/%Y/%m/%d"`** — файли лягають у
+  `media/products/2026/10/20/...`: не накопичується тисяча файлів в одній
+  папці. У базі зберігається лише шлях-рядок, сам файл — у `MEDIA_ROOT`.
+  Саме тут потрібні `pillow` і `MEDIA_*` з 6.1–6.4.
+- **`blank=True`** у `image` і `description` — можна не заповнювати.
+- `slug`: `verbose_name` змінено на «URL-slug».
+
+У практиці додано `sku`, `image`, `description`; у тестах товар створюється з
+`sku='P-1'` (без нього `unique`-поле порожнім не лишиться — буде колізія).
+6 тестів `OK`, міграції перегенеровано.

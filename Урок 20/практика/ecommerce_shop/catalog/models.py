@@ -34,7 +34,10 @@ class Product(models.Model):
         Category, related_name='products', on_delete=models.CASCADE, verbose_name='Категорія',
     )
     name = models.CharField(max_length=200, verbose_name='Назва товару')
-    slug = models.SlugField(max_length=200, db_index=True, verbose_name='URL Slug')
+    slug = models.SlugField(max_length=200, db_index=True, verbose_name='URL-slug')
+    sku = models.CharField(max_length=50, unique=True, verbose_name='Артикул (SKU)')
+    image = models.ImageField(upload_to='products/%Y/%m/%d', blank=True, verbose_name='Зображення')
+    description = models.TextField(blank=True, verbose_name='Опис')
     price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
     stock = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
