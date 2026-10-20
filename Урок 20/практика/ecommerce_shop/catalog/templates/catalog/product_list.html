@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Каталог</h1>
+<h1>{{ category|default:'Каталог' }}</h1>
+<p>{% for c in categories %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a> {% endfor %}</p>
 {% for p in products %}
 <form method="post" action="{% url 'cart_add' p.pk %}">{% csrf_token %}
   {{ p.name }} ({{ p.category }}) — {{ p.price }} грн, на складі: {{ p.stock }}

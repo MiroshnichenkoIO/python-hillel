@@ -304,3 +304,46 @@ class Category(models.Model):
 
 У практиці `Category` приведена до цього вигляду, міграції перегенеровано,
 5 тестів `OK`.
+
+### 6.6. `Category.get_absolute_url` і початок `Product`
+
+Скриншот 19:45. `Category` отримує метадані й адресу сторінки:
+
+```python
+class Meta:
+    ordering = ['name']
+    verbose_name = "Категорія"
+    verbose_name_plural = "Категорії"
+
+def get_absolute_url(self):
+    return reverse('catalog:product_list_by_category', args=[self.slug])
+```
+
+- `get_absolute_url` — стандартний метод Django: «де живе цей об'єкт на
+  сайті». У шаблоні `{{ category.get_absolute_url }}`, у адмінці з'являється
+  кнопка «Дивитись на сайті».
+- `catalog:product_list_by_category` — ім'я маршруту **з простором імен**
+  (`catalog:`). Для цього в `catalog/urls.py` обов'язково `app_name = 'catalog'`.
+  Інакше `NoReverseMatch`.
+
+`Product` (рядки 22–27, викладач ще пише):
+
+```python
+class Product(models.Model):
+    category = models.ForeignKey(Category, related_name='products',
+                                 on_delete=models.CASCADE, verbose_name="Категорія")
+    name = models.CharField(max_length=200, verbose_name="Назва товару")
+    slug = models.SlugField(max_length=200, db_index=True, verbose_name="URL Slug")
+```
+
+- `db_index=True` — індекс по `slug`: товар шукатимуть за адресою.
+- `on_delete=CASCADE` — видалили категорію → зникли всі її товари
+  (у моїй першій версії було `PROTECT`).
+
+У практиці: `urls.py` каталогу — `app_name`, `''` і `'<slug:category_slug>/'`;
+`views.product_list(request, category_slug=None)` показує товари категорії
+й її підкатегорій; тест `test_category_url`; **6 тестів, `OK`**.
+
+**Важно:** маршрут `<slug:category_slug>/` ловить будь-який один сегмент,
+тому `include('catalog.urls')` у проєктному `urls.py` стоїть **останнім** —
+інакше `/cart/` і `/orders/` потрапили б у каталог і дали б 404.

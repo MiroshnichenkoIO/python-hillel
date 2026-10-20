@@ -50,3 +50,7 @@ class ShopTests(TestCase):
         with self.assertRaises(OutOfStockError):
             create_order(Cart(self.client.session), 'A', 'a@x.com')
         self.assertEqual(Order.objects.count(), 0)
+
+    def test_category_url(self) -> None:
+        response = self.client.get(self.phone.category.get_absolute_url())
+        self.assertContains(response, 'Phone')

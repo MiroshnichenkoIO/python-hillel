@@ -2,7 +2,7 @@
 <html lang="uk">
 <head><meta charset="utf-8"><title>Shop</title></head>
 <body>
-<nav><a href="{% url 'product_list' %}">Каталог</a> |
+<nav><a href="{% url 'catalog:product_list' %}">Каталог</a> |
 <a href="{% url 'cart_detail' %}">Кошик ({{ cart|length }})</a></nav>
 <hr>
 {% block content %}{% endblock %}
