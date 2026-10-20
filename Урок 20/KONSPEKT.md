@@ -522,3 +522,36 @@ def __str__(self):
 `phone` не впаде — валідація працює лише через форму або `full_clean()`.
 
 У практиці поля додано, тест `test_customer_profile` оновлено; 8 тестів `OK`.
+
+### 6.12. `catalog/admin.py`
+
+Скриншот 20:01 (на екрані Zoom «Бізнес-логіка: моделі для e-commerce та
+кошик товарів», Python Pro with AI, викладач Володимир Мзоков):
+
+```python
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'parent')
+    prepopulated_fields = {'slug': ('name',)}
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('name', 'sku', 'price', 'stock', '...', 'category')
+    prepopulated_fields = {'slug': ('name',)}
+```
+
+- **`@admin.register(Model)`** — те саме, що `admin.site.register(...)`, але
+  декоратором над класом.
+- **`list_display`** — які колонки показує список у адмінці (як «Список
+  форми» довідника в 1С). `parent` у категорій — видно, де вона в дереві.
+- **`prepopulated_fields = {'slug': ('name',)}`** — поки вводиться назва,
+  `slug` заповнюється сам (транслітерація в адресу).
+- У `ProductAdmin` викладач друкує ще одну колонку між `stock` і
+  `category` (порожні лапки `''` на екрані). У практиці стоїть `is_active`.
+
+**Важно:** після коми в `prepopulated_fields = {'slug': ('name',)}` на
+екрані зайва дужка/кома підкреслена червоним — це недописаний рядок.
+
+У практиці `catalog/admin.py` приведено до цього вигляду; `check` без
+помилок, 8 тестів `OK`.
