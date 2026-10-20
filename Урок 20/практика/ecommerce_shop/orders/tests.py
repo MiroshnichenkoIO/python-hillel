@@ -63,6 +63,9 @@ class ShopTests(TestCase):
 
     def test_customer_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
-        customer = Customer.objects.create(user=user, first_name='Ihor', last_name='M', email='i@x.com')
+        customer = Customer.objects.create(
+            user=user, first_name='Ihor', last_name='M', email='i@x.com',
+            phone='+380501234567', address='Shevchenka 1', city='Kyiv',
+        )
         self.assertEqual(user.customer_profile, customer)
         self.assertEqual(str(customer), 'Ihor M')

@@ -17,6 +17,14 @@ class Customer(models.Model):
     first_name = models.CharField(max_length=50, verbose_name='First Name')
     last_name = models.CharField(max_length=50, verbose_name='Last Name')
     email = models.EmailField(max_length=50, verbose_name='Email')
+    phone = models.CharField(max_length=20, verbose_name='Phone')
+    address = models.CharField(max_length=100, verbose_name='Address')
+    city = models.CharField(max_length=50, verbose_name='City')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created at')
+
+    class Meta:
+        verbose_name = 'Customer Profile'
+        verbose_name_plural = 'Customer Profiles'
 
     def __str__(self) -> str:
         return f'{self.first_name} {self.last_name}'

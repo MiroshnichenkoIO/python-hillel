@@ -489,3 +489,36 @@ PyCharm підкреслює червоним.)
 
 У практиці `Customer` додано, зареєстровано в адмінці, тест
 `test_customer_profile`; 8 тестів `OK`.
+
+### 6.11. `Customer`: контакти, адреса, `Meta`
+
+Скриншот 20:00, до `first_name`, `last_name`, `email` додано:
+
+```python
+phone = models.CharField(verbose_name="Phone", max_length=20)
+address = models.CharField(verbose_name="Address", max_length=100)
+city = models.CharField(verbose_name="City", max_length=50)
+created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+
+class Meta:
+    verbose_name = "Customer Profile"
+    verbose_name_plural = "Customer Profiles"
+
+def __str__(self):
+    return f'{self.first_name} {self.last_name}'
+```
+
+- **`phone` — `CharField`, а не число:** телефон це рядок (`+380...`, ведучі
+  нулі, плюс), арифметики з ним немає.
+- `address` і `city` — дані для доставки, тому в профілі покупця, а не в
+  `User`.
+- `created_at` з `auto_now_add` — дата реєстрації профілю.
+- **`Meta`** — назви в адмінці («Customer Profiles»).
+- `__str__` повертає «Ім'я Прізвище» — так покупця видно в списках.
+
+**Важно:** без `blank=True` ці поля **обов'язкові у формах і адмінці**
+(`email`, `phone`, `address`, `city`). Але на рівні бази `CharField` порожній
+рядок пускає, тому `Customer.objects.create(first_name=..., ...)` без
+`phone` не впаде — валідація працює лише через форму або `full_clean()`.
+
+У практиці поля додано, тест `test_customer_profile` оновлено; 8 тестів `OK`.
