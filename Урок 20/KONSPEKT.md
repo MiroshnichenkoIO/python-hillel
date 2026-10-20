@@ -269,3 +269,38 @@ python manage.py startapp orders
 У практиці це вже є: `MEDIA_URL`/`MEDIA_ROOT` у `settings.py`, `static(...)`
 у `urls.py` під `if settings.DEBUG`, `requirements.txt` (Django, pillow).
 `static()` працює **лише при `DEBUG = True`**; у проді медіа віддає nginx.
+
+### 6.5. `catalog/models.py`: вкладені категорії
+
+Скриншот 19:40, перша модель викладача:
+
+```python
+from django.db import models
+from django.urls import reverse   # знадобиться для get_absolute_url
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, verbose_name="Category Name")
+    slug = models.SlugField(max_length=100, verbose_name="Category Slug")
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True,
+                               blank=True, related_name='children',
+                               verbose_name="Parent Category")
+```
+
+- **`ForeignKey('self', ...)`** — зв'язок із тією ж таблицею: категорія має
+  батьківську категорію. Так будується дерево «Електроніка → Телефони».
+  Як у 1С — довідник з ієрархією (група/елемент).
+- **`null=True, blank=True`** — у кореневої категорії батька немає.
+  `null` — для бази, `blank` — для форм і адмінки.
+- **`related_name='children'`** — `category.children.all()` дає підкатегорії
+  (без нього було б `category_set`).
+- **`on_delete=CASCADE`** — видалили батька → видалилися всі діти.
+  **Важно:** для каталогу це небезпечно (одним кліком зникає гілка);
+  `PROTECT` не дав би видалити непорожню категорію. Лишаємо як у викладача.
+- `unique` з `name`/`slug` прибрано: однакові назви можливі в різних
+  гілках («Аксесуари» у Телефонів і у Ноутбуків).
+- `import reverse` вгорі — для `get_absolute_url()`, що викладач, імовірно,
+  допише.
+
+У практиці `Category` приведена до цього вигляду, міграції перегенеровано,
+5 тестів `OK`.
