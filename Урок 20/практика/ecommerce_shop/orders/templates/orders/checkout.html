@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Оформлення</h1>
 {% if error %}<p style="color:red">{{ error }}</p>{% endif %}
-<p>Разом: {{ cart.total }} грн</p>
+<p>Разом: {{ cart.get_total_price }} грн</p>
 <form method="post">{% csrf_token %}
   <input name="customer_name" placeholder="Імʼя" required>
   <input name="email" type="email" placeholder="Email" required>

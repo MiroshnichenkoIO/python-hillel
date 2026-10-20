@@ -33,7 +33,7 @@ class ShopTests(TestCase):
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 1})
         cart = Cart(self.request())
         self.assertEqual(len(cart), 3)
-        self.assertEqual(cart.total(), Decimal('599.97'))
+        self.assertEqual(cart.get_total_price(), Decimal('599.97'))
 
     def test_cart_limited_by_stock(self) -> None:
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 99})

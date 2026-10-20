@@ -1,3 +1,4 @@
+from copy import deepcopy
 from decimal import Decimal
 from typing import Iterator
 
@@ -8,7 +9,7 @@ from catalog.models import Product
 
 
 class Cart:
-    """Cart in session: {product_id: quantity}"""
+    """Cart in session: {product_id: {'quantity': int, 'price': str}}"""
 
     def __init__(self, request: HttpRequest) -> None:
         """Initialise the cart"""
@@ -16,34 +17,48 @@ class Cart:
         cart = self.session.get(settings.CART_SESSION_ID)
         if not cart:
             cart = self.session[settings.CART_SESSION_ID] = {}
-        self.items: dict[str, int] = cart
+        self.cart = cart
 
-    def _save(self) -> None:
+    def add(self, product: Product, quantity: int = 1, override_quantity: bool = False) -> None:
+        """Add a product to the cart"""
+        product_id = str(product.id)
+        if product_id not in self.cart:
+            self.cart[product_id] = {'quantity': 0, 'price': str(product.price)}
+        if override_quantity:
+            self.cart[product_id]['quantity'] = quantity
+        else:
+            self.cart[product_id]['quantity'] += quantity
+        self.cart[product_id]['quantity'] = min(self.cart[product_id]['quantity'], product.stock)
+        self.save()
+
+    def save(self) -> None:
+        """Mark session as modified"""
         self.session.modified = True
 
-    def add(self, product: Product, quantity: int = 1) -> None:
-        key = str(product.pk)
-        new_quantity = self.items.get(key, 0) + quantity
-        self.items[key] = min(new_quantity, product.stock)
-        self._save()
-
     def remove(self, product: Product) -> None:
-        self.items.pop(str(product.pk), None)
-        self._save()
-
-    def clear(self) -> None:
-        self.items.clear()
-        self._save()
+        """Remove a product from the cart"""
+        self.cart.pop(str(product.id), None)
+        self.save()
 
     def __iter__(self) -> Iterator[dict]:
-        products = Product.objects.in_bulk(int(pk) for pk in self.items)
-        for key, quantity in self.items.items():
-            product = products.get(int(key))
-            if product is not None:
-                yield {'product': product, 'quantity': quantity, 'subtotal': product.price * quantity}
+        products = Product.objects.filter(id__in=self.cart.keys())
+        cart = deepcopy(self.cart)
+        for product in products:
+            cart[str(product.id)]['product'] = product
+        for item in cart.values():
+            if 'product' not in item:
+                continue
+            item['price'] = Decimal(item['price'])
+            item['total_price'] = item['price'] * item['quantity']
+            yield item
 
     def __len__(self) -> int:
-        return sum(self.items.values())
+        return sum(item['quantity'] for item in self.cart.values())
 
-    def total(self) -> Decimal:
-        return sum((row['subtotal'] for row in self), Decimal('0'))
+    def get_total_price(self) -> Decimal:
+        return sum((item['total_price'] for item in self), Decimal('0'))
+
+    def clear(self) -> None:
+        """Remove cart from session"""
+        del self.session[settings.CART_SESSION_ID]
+        self.save()

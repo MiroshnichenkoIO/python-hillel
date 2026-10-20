@@ -764,3 +764,50 @@ PyCharm підставив сам; він сірий, тобто не викор
 модифікації (напр., у `ThinkPad T430` — фото клавіатури, у `HP Pavilion 15`
 — модель `cs3095nr`). Для навчального сайту підходить; для реального магазину
 фото беруть у постачальника.
+
+### 9.1. `Cart.add` і структура кошика
+
+Скриншот 20:18, у `__init__` додано `self.cart = cart`, далі метод:
+
+```python
+def add(self, product, quantity=1, override_quantity=False):
+    """Add a product to the cart."""
+    product_id = str(product.id)
+    if product_id not in self.cart:
+        self.cart[product_id] = {
+            'quantity': 0,
+            'price': str(product.price),   # викладач ще пише далі
+        }
+```
+
+Структура кошика в сесії тепер:
+
+```python
+{ "5": {"quantity": 2, "price": "30000.00"},
+  "7": {"quantity": 1, "price": "42000.00"} }
+```
+
+- **Ключ — `str(product.id)`**, а не число: сесія зберігається як JSON, а
+  ключі JSON-словника завжди рядки. Числовий ключ після перезавантаження
+  сесії став би рядком, і `5 in cart` перестало б працювати.
+- **`'price': str(product.price)`** — ціна **рядком**, бо `Decimal` у JSON
+  не потрапляє (`TypeError: Object of type Decimal is not JSON serializable`).
+  Назад у `Decimal` її перетворюють при читанні.
+- Ціна запам'ятовується **в момент додавання** — знімок, як `OrderItem.price`
+  (2.4): якщо в каталозі ціна зміниться, кошик покаже стару.
+- **`override_quantity`**: `False` — додати до наявного (кнопка «У кошик»),
+  `True` — встановити точне число (поле «кількість» у самому кошику).
+- Далі в нього (стандартна схема): `save()` (`session.modified = True`),
+  `remove()`, `__iter__`, `__len__`, `get_total_price()`, `clear()`.
+
+У практиці `Cart` переписано саме в цій структурі: `self.cart`,
+`add(product, quantity=1, override_quantity=False)`, `save`, `remove`,
+`__iter__` (додає `product`, `price` як `Decimal`, `total_price`), `__len__`,
+`get_total_price()`, `clear()`. Додано обмеження «не більше, ніж на складі»
+(у викладача його немає). У шаблонах `row.subtotal` → `row.total_price`,
+`cart.total` → `cart.get_total_price`; `OrderItem.price` береться зі
+знімка кошика. **9 тестів, `OK`.**
+
+**Важно:** частина методів (`__iter__`, `get_total_price` тощо) — моя
+реалізація за стандартною схемою, викладач їх ще не показав. Коли покаже,
+звіримо.

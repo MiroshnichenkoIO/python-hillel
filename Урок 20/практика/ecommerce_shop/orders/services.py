@@ -26,7 +26,7 @@ def create_order(cart: Cart, customer_name: str, email: str) -> Order:
         product = Product.objects.select_for_update().get(pk=row['product'].pk)
         if product.stock < row['quantity']:
             raise OutOfStockError(product.name)
-        OrderItem.objects.create(order=order, product=product, price=product.price, quantity=row['quantity'])
+        OrderItem.objects.create(order=order, product=product, price=row['price'], quantity=row['quantity'])
         Product.objects.filter(pk=product.pk).update(stock=F('stock') - row['quantity'])
     cart.clear()
     return order
