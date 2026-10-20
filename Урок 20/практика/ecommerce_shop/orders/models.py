@@ -33,14 +33,16 @@ class Customer(models.Model):
 class Order(models.Model):
     """Order model"""
 
-    class Status(models.TextChoices):
-        NEW = 'new', 'Нове'
-        PAID = 'paid', 'Оплачене'
-        SHIPPED = 'shipped', 'Відправлене'
-        CANCELLED = 'cancelled', 'Скасоване'
+    STATUS_CHOICES = (
+        ('created', 'Created'),
+        ('paid', 'Paid'),
+        ('shipped', 'Shipped'),
+        ('completed', 'Completed'),
+        ('canceled', 'Canceled'),
+    )
 
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, verbose_name='Customer Profile')
-    status = models.CharField(max_length=10, choices=Status, default=Status.NEW)
+    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Customer')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='created', verbose_name='Status')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

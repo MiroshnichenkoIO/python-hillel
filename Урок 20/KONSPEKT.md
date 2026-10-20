@@ -1153,3 +1153,64 @@ class Order(models.Model):
 `0002` з міграцією даних. Нові тести: профіль залогіненого
 перевикористовується (1 `Customer`, 2 `Order`), неправильна форма не
 створює замовлення. **14 тестів, `OK`.**
+
+### 13.1. Статуси замовлення і `SET_NULL`
+
+Скриншот 20:45, `Order` у викладача:
+
+```python
+class Order(models.Model):
+    STATUS_CHOICES = (
+        ('created', 'Created'),
+        ('paid', 'Paid'),
+        ('shipped', 'Shipped'),
+        ('completed', 'Completed'),
+        ('canceled', 'Canceled'),
+    )
+
+    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, verbose_name="Customer")
+```
+
+- **`STATUS_CHOICES`** — кортеж пар «значення в базі → підпис». У базі
+  лежить `'paid'`, у адмінці й шаблоні (`get_status_display`) — `Paid`.
+  Старіший стиль, ніж `TextChoices` з 2.5: те саме, але без класу.
+  Статуси: створено → оплачено → відправлено → виконано / скасовано
+  (на відміну від мого першого списку з 4 статусів додано `completed`).
+- **`on_delete=SET_NULL`** замість `CASCADE` (13): видалили покупця — замовлення
+  **лишається**, у нього `customer = NULL`. Історія продажів збережена.
+  Це рішення, до якого ми дійшли в 13.
+
+**Важно (відтворено):** рядок на екрані **ще не робочий**. `SET_NULL`
+вимагає, щоб поле допускало `NULL`, а `null=True` немає:
+
+```
+orders.Order.customer: (fields.E320) Field specifies on_delete=SET_NULL,
+but cannot be null.
+HINT: Set null=True argument on the field, or change the on_delete rule.
+```
+
+Це помилка перевірки (`check`/`makemigrations`), а не запуску сайту.
+Виправлення: `null=True, blank=True` (`blank` — щоб у адмінці можна було
+лишити порожнім).
+
+**Нова міграція (а не переробка першої).** База вже має застосований
+`0001`, тому зміни моделі — це `0002`:
+
+```
+makemigrations orders
+  0002_alter_order_customer_alter_order_status.py
+    ~ Alter field customer on order
+    ~ Alter field status on order
+migrate → Applying orders.0002_... OK
+```
+
+У файлі дві `AlterField`: `customer` (`null=True`, `SET_NULL`) і `status`
+(`choices` + `default='created'`). Так і треба: застосовані міграції не
+правлять, а додають нові (розділ 7.2).
+
+**Важно:** значення статусу змінилось (`'new'` → `'created'`), але
+міграція `AlterField` лише міняє опис поля. Рядки в базі зі старим `'new'`
+вона **не перепише**. Тут замовлень ще немає; у живій базі знадобилась би
+міграція даних (`RunPython`).
+
+У практиці `Order` приведено до цього вигляду, **14 тестів, `OK`**.
