@@ -38,12 +38,16 @@ class Product(models.Model):
     sku = models.CharField(max_length=50, unique=True, verbose_name='Артикул (SKU)')
     image = models.ImageField(upload_to='products/%Y/%m/%d', blank=True, verbose_name='Зображення')
     description = models.TextField(blank=True, verbose_name='Опис')
-    price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
-    stock = models.PositiveIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
+    price = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))], verbose_name='Ціна (грн)',
+    )
+    stock = models.PositiveIntegerField(default=0, verbose_name='Залишок на складі')
+    is_active = models.BooleanField(default=True, verbose_name='Активний')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Створено')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Оновлено')
 
     class Meta:
-        ordering = ['name']
+        ordering = ['-created_at']
 
     def __str__(self) -> str:
         return self.name

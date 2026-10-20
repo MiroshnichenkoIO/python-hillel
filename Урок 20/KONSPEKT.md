@@ -372,3 +372,38 @@ price = models.DecimalField   # викладач ще пише
 У практиці додано `sku`, `image`, `description`; у тестах товар створюється з
 `sku='P-1'` (без нього `unique`-поле порожнім не лишиться — буде колізія).
 6 тестів `OK`, міграції перегенеровано.
+
+### 6.8. `Product`: ціна, залишок, службові поля
+
+Скриншот 19:53, модель майже готова:
+
+```python
+price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Ціна (грн)")
+stock = models.PositiveIntegerField(default=0, verbose_name="Залишок на складі")
+is_active = models.BooleanField(default=True, verbose_name="Активний")
+created_at = models.DateTimeField(auto_now_add=True, verbose_name="Створено")
+updated_at = models.DateTimeField(auto_now=True, verbose_name="Оновлено")
+
+class Meta:
+    ordering = ['-created_at']
+    indexes = []        # викладач ще пише
+```
+
+- **`DecimalField(max_digits=10, decimal_places=2)`** — гроші: до 10 цифр,
+  з них 2 після коми, тобто максимум `99 999 999.99`. Не `float`.
+- **`PositiveIntegerField`** — залишок не може бути від'ємним (база не
+  пустить).
+- **`is_active`** — «м'яке» вимкнення: товар не показуємо, але й не
+  видаляємо (він може бути в старих замовленнях). Як «Помітка на видалення»
+  у 1С.
+- **`auto_now_add`** — час створення, ставиться один раз;
+  **`auto_now`** — час останнього збереження, оновлюється при кожному
+  `save()`.
+- **`ordering = ['-created_at']`** — нові товари першими (мінус = за
+  спаданням).
+- **`indexes = []`** — список складених індексів (`models.Index(...)`),
+  зміст викладач ще допише.
+
+У практиці модель приведена до цього вигляду: `created_at`, `updated_at`,
+`verbose_name`, `ordering = ['-created_at']`. Валідатор `MinValueValidator`
+на `price` лишився мій (у викладача його немає). 6 тестів `OK`.
