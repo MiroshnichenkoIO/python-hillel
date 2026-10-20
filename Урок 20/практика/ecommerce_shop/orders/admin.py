@@ -16,4 +16,5 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ['first_name', 'last_name', 'email', 'user']
+    list_display = ('first_name', 'last_name', 'email', 'phone', 'city')
+    search_fields = ('first_name', 'last_name', 'email', 'phone')
