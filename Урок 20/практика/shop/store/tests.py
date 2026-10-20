@@ -1,0 +1,50 @@
+from decimal import Decimal
+
+from django.test import TestCase
+from django.urls import reverse
+
+from .cart import Cart
+from .models import Category, Order, Product
+from .services import EmptyCartError, OutOfStockError, create_order
+
+
+class ShopTests(TestCase):
+    def setUp(self) -> None:
+        category = Category.objects.create(name='Phones', slug='phones')
+        self.phone = Product.objects.create(
+            category=category, name='Phone', slug='phone', price=Decimal('199.99'), stock=5,
+        )
+
+    def test_cart_add_and_total(self) -> None:
+        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
+        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 1})
+        cart = Cart(self.client.session)
+        self.assertEqual(len(cart), 3)
+        self.assertEqual(cart.total(), Decimal('599.97'))
+
+    def test_cart_limited_by_stock(self) -> None:
+        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 99})
+        self.assertEqual(len(Cart(self.client.session)), 5)
+
+    def test_checkout_snapshot_and_stock(self) -> None:
+        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
+        self.client.post(reverse('checkout'), {'customer_name': 'Ihor', 'email': 'i@x.com'})
+        order = Order.objects.get()
+        self.phone.refresh_from_db()
+        self.assertEqual(self.phone.stock, 3)
+        self.phone.price = Decimal('1.00')
+        self.phone.save()
+        self.assertEqual(order.total(), Decimal('399.98'))
+        self.assertEqual(len(Cart(self.client.session)), 0)
+
+    def test_empty_cart(self) -> None:
+        self.client.get(reverse('cart_detail'))
+        with self.assertRaises(EmptyCartError):
+            create_order(Cart(self.client.session), 'A', 'a@x.com')
+
+    def test_rollback_on_out_of_stock(self) -> None:
+        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 3})
+        Product.objects.filter(pk=self.phone.pk).update(stock=1)
+        with self.assertRaises(OutOfStockError):
+            create_order(Cart(self.client.session), 'A', 'a@x.com')
+        self.assertEqual(Order.objects.count(), 0)

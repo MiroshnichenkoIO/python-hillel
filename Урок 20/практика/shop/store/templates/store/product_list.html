@@ -1,0 +1,11 @@
+{% extends 'store/base.html' %}
+{% block content %}
+<h1>Каталог</h1>
+{% for p in products %}
+<form method="post" action="{% url 'cart_add' p.pk %}">{% csrf_token %}
+  {{ p.name }} ({{ p.category }}) — {{ p.price }} грн, на складі: {{ p.stock }}
+  <input type="number" name="quantity" value="1" min="1" style="width:4em">
+  <button>У кошик</button>
+</form>
+{% endfor %}
+{% endblock %}

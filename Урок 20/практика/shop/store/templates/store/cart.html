@@ -1,0 +1,11 @@
+{% extends 'store/base.html' %}
+{% block content %}
+<h1>Кошик</h1>
+{% for row in cart %}
+<form method="post" action="{% url 'cart_remove' row.product.pk %}">{% csrf_token %}
+  {{ row.product.name }} × {{ row.quantity }} = {{ row.subtotal }} грн <button>Прибрати</button>
+</form>
+{% empty %}<p>Порожньо</p>{% endfor %}
+<p>Разом: {{ cart.total }} грн</p>
+<a href="{% url 'checkout' %}">Оформити</a>
+{% endblock %}
