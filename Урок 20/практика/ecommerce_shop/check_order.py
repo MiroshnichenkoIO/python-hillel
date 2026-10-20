@@ -14,7 +14,6 @@ product = Product.objects.first()
 if product:
     initial_stock = product.stock
     print(f"Товар: {product.name} | Початковий склад: {initial_stock} шт. | Ціна: {product.price} грн")
-
     order = Order.objects.create(
         customer=test_user.customer_profile,
         first_name="Іван",
@@ -24,9 +23,17 @@ if product:
         address="вул. Шевченка, 1",
         city="Львів"
     )
-    # --- далі дописано мною ---
-    item = OrderItem.objects.create(order=order, product=product, price=product.price, quantity=2)
+
+    buy_quantity = 2
+    order_item = OrderItem.objects.create(
+        order=order,
+        product=product,
+        price=product.price,
+        quantity=buy_quantity
+    )
+
     product.refresh_from_db()
-    print(f"[Signal Test] Склад після замовлення 2 шт.: {product.stock} (було {initial_stock}) -> {'OK' if product.stock == initial_stock - 2 else 'ПОМИЛКА'}")
-    print(f"Вартість позиції: {item.get_cost()} грн | Сума замовлення: {order.get_global_cost()} грн")
-    print(f"Замовлень у профілі покупця: {test_user.customer_profile.customer.count()}")
+    print(f"[Signal Test] Новий залишок на складі: {product.stock} шт. (очікувалося: {initial_stock - buy_quantity})")
+    print(f"Загальна вартість замовлення №{order.id}: {order.get_global_cost()} грн")
+else:
+    print("Спочатку додайте хоча б один товар через адмін-панель!")

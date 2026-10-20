@@ -2010,3 +2010,45 @@ python manage.py shell -c "exec(open('check_order.py', encoding='utf-8').read())
 Обмеження сценарію: `Product.objects.first()` бере товар за `ordering`
 (тобто **найновіший**, `-created_at`), а не перший за номером; у тесті
 замовлення лишається в базі, якщо не відкотити (у файлі відкату нема).
+
+### 18.3. Продовження сценарію: `AttributeError: get_total_cost`
+
+Дописана частина (позиція замовлення, перевірка складу, сума):
+
+```python
+buy_quantity = 2
+order_item = OrderItem.objects.create(order=order, product=product,
+                                      price=product.price, quantity=buy_quantity)
+product.refresh_from_db()
+print(f"... Новий залишок: {product.stock} шт. (очікувалося: {initial_stock - buy_quantity})")
+print(f"Загальна вартість замовлення №{order.id}: {order.get_total_cost()} грн")
+```
+
+**Важно (відтворено):** на останньому рядку
+
+```
+AttributeError: 'Order' object has no attribute 'get_total_cost'. Did you mean: 'get_global_cost'?
+```
+
+У моделі викладача метод називається **`get_global_cost`** (13.4), а в
+сценарії — `get_total_cost` (так зазвичай називають у книгах). Усе до цього
+рядка відпрацює (замовлення, позиція, списання складу), упаде лише
+останній `print`. Два шляхи:
+
+1. **виправити сценарій** — `order.get_global_cost()` (у практиці так);
+2. або перейменувати метод у моделі на `get_total_cost` — але тоді
+   змінюється й шаблон, і адмінка; викладач своє ім'я не змінював.
+
+Виправлений сценарій у `check_order.py` дає:
+
+```
+[Signal Test] Профіль покупця створено автоматично: True
+Товар: Навушники Apple AirPods Pro 2 | Початковий склад: 12 шт. | Ціна: 10500.00 грн
+[Signal Test] Новий залишок на складі: 10 шт. (очікувалося: 10)
+Загальна вартість замовлення №2: 21000.00 грн
+```
+
+Ще про вставку: у вставленому тексті перший рядок `buy_quantity = 2`
+був **без відступу**, а наступні — з відступом. Так видно зламаний
+відступ при копіюванні з чату; у файлі всі рядки блоку `if product:` мають
+стояти з 4 пробілами, інакше `IndentationError`.
