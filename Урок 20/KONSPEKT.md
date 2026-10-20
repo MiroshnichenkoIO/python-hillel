@@ -898,3 +898,46 @@ deepcopy: оригинал изменился -> False
 у справжню сесію, і при збереженні буде `TypeError: Object of type Product
 is not JSON serializable`. Тому в практиці `copy.deepcopy(self.cart)`.
 Якщо в викладача з'явиться така помилка — це вона.
+
+### 9.4. `__iter__` до кінця
+
+Скриншот 20:25:
+
+```python
+def __iter__(self):
+    """Iterate over the cart."""
+    product_ids = self.cart.keys()
+    products = Product.objects.filter(id__in=product_ids)
+    cart = self.cart.copy()
+    for product in products:
+        cart[str(product.id)]['product'] = product
+
+    for item in cart.values():
+        item['price'] = Decimal(item['price'])
+        item['total_price'] = item['price'] * item['quantity']
+        yield item
+```
+
+- Перший цикл підкладає в кожен елемент **об'єкт `Product`** — у шаблоні
+  `item.product.name`, `item.product.image.url`.
+- Другий цикл перетворює ціну з рядка в `Decimal` і рахує
+  `total_price = ціна × кількість`.
+- **`yield`** робить метод генератором: `for item in cart` у шаблоні
+  віддає елементи по одному. Нижче викладач починає наступний метод
+  (на екрані `ret...`), імовірно `__len__` чи `get_total_price`.
+
+**Важно (перевірено на справжній сесії Django):**
+
+```
+copy     -> save FAIL: Object of type Decimal is not JSON serializable
+deepcopy -> save OK
+```
+
+Через `self.cart.copy()` (поверхнева копія) `Decimal` і `Product` потрапляють
+**у саму сесію**. Помилка з'являється не одразу, а коли сесія зберігається
+в тому ж запиті після обходу кошика (`for item in cart`, а потім зміна
+сесії, вхід, повідомлення). Тому можна довго не помічати. Виправлення:
+`from copy import deepcopy` і `cart = deepcopy(self.cart)` (у практиці так).
+
+У практиці `__iter__` уже такий, плюс пропуск елементів, чий товар
+видалили з бази (інакше `KeyError: 'product'`). **9 тестів, `OK`.**
