@@ -1,4 +1,4 @@
-{% extends 'store/base.html' %}
+{% extends 'base.html' %}
 {% block content %}
 <h1>Замовлення №{{ order.pk }} — {{ order.get_status_display }}</h1>
 <ul>{% for i in order.items.all %}<li>{{ i.product.name }} × {{ i.quantity }} по {{ i.price }} = {{ i.subtotal }}</li>{% endfor %}</ul>

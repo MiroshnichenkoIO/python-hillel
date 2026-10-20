@@ -1,8 +1,10 @@
 from django.db import transaction
 from django.db.models import F
 
-from .cart import Cart
-from .models import Order, OrderItem, Product
+from cart.cart import Cart
+from catalog.models import Product
+
+from .models import Order, OrderItem
 
 
 class EmptyCartError(Exception):

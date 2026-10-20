@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Iterator
 
-from .models import Product
+from catalog.models import Product
 
 CART_SESSION_KEY = 'cart'
 

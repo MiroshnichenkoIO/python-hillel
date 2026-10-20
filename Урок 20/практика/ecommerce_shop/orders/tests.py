@@ -3,8 +3,10 @@ from decimal import Decimal
 from django.test import TestCase
 from django.urls import reverse
 
-from .cart import Cart
-from .models import Category, Order, Product
+from cart.cart import Cart
+from catalog.models import Category, Product
+
+from .models import Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
 

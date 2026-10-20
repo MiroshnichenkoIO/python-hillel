@@ -188,8 +188,8 @@ class Status(models.TextChoices):
 | `test_empty_cart` | порожній кошик → `EmptyCartError` |
 | `test_rollback_on_out_of_stock` | не вистачило товару посеред замовлення → `Order` не створено (відкат `atomic`) |
 
-Файли: `store/models.py` (моделі), `store/cart.py` (клас `Cart`),
-`store/services.py` (`create_order`), `store/views.py` (тонкі view).
+Файли: `catalog/models.py` (каталог), `cart/cart.py` (клас `Cart`),
+`orders/models.py` + `orders/services.py` (`create_order`), тонкі view у кожному додатку.
 
 **Важно:** у тесті `test_empty_cart` спочатку робимо `client.get`, щоб
 з'явилась сесія — без запиту `client.session` порожній об'єкт без ключа.
@@ -228,3 +228,32 @@ if settings.DEBUG:
 ```
 
 `media/` додати в `.gitignore`. Файли користувачів — не код.
+
+### 6.3. Три додатки, як у викладача
+
+Скриншот 19:33: у терміналі
+
+```
+python manage.py startapp catalog
+python manage.py startapp cart
+python manage.py startapp orders
+```
+
+і в `settings.py` додається `INSTALLED_APPS += ['catalog', 'cart', 'orders']`
+(на екрані викладач друкує назви рядками, з помилкою `'ca'` на льоту).
+Поділ за відповідальністю:
+
+| Додаток | Що в ньому | Як у 1С |
+|---|---|---|
+| `catalog` | `Category`, `Product` | довідники |
+| `cart` | кошик (клас `Cart`, сесія) | чернетка |
+| `orders` | `Order`, `OrderItem` | документ із таб. частиною |
+
+Залежності йдуть в один бік: `cart` і `orders` знають про `catalog`, а
+`catalog` — ні. Практика `ecommerce_shop` перероблена за цією схемою
+(5 тестів, `OK`). Кошик у шаблонах доступний скрізь через
+`cart.context_processors.cart` (додано в `TEMPLATES`), спільний
+`templates/base.html` лежить у корені проєкту (`DIRS`).
+
+**Важно:** `startapp` створює порожні `tests.py` у кожному додатку — тести
+я лишив в `orders/tests.py`, бо вони перевіряють весь шлях до замовлення.
