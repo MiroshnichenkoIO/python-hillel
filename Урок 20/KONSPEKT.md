@@ -1581,3 +1581,66 @@ return render(request, 'orders/created.html', {'form': form})   # рядок щ�
 У практиці: форма підставляє дані профілю залогіненого, тест
 `test_checkout_form_prefilled_from_profile` (гість адреси не бачить,
 залогінений бачить). **17 тестів, `OK`.**
+
+## 15. Адмінка замовлень
+
+Скриншот 21:04, `orders/admin.py`:
+
+```python
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    raw_id_fields = ('product',)
+    extra = 0
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ('first_name', 'last_name', 'email', 'phone', 'city')
+    search_fields = ('first_name', 'last_name', 'email', 'phone')
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ('customer', 'items', 'total')
+    list_filter = ('customer',)
+```
+
+- **`TabularInline`** — рядки `OrderItem` показуються **таблицею всередині
+  замовлення**, як табличної частини документа в 1С; редагувати їх можна
+  без переходу на іншу сторінку. `extra = 0` — не додавати порожніх рядків.
+- **`raw_id_fields = ('product',)`** — замість випадаючого списку з усіма
+  товарами в рядку лежить числове поле «id товару» і лупа для пошуку.
+  Потрібно, коли товарів тисячі: інакше кожен рядок вантажив би весь
+  каталог.
+- **`list_filter = ('customer',)`** — фільтр за покупцем праворуч.
+- Інлайн ще **не підключений**: в `OrderAdmin` немає `inlines = [...]`.
+
+**Важно (відтворено):** `list_display = ('customer', 'items', 'total')`
+**не пройде перевірку**, обидва імені хибні:
+
+```
+admin.E109 The value of 'list_display[1]' must not be a many-to-many field or a reverse foreign key.
+admin.E108 The value of 'list_display[2]' refers to 'total', which is not a callable
+or attribute of 'OrderAdmin', or an attribute, method, or field on 'orders.Order'.
+```
+
+- `items` — зворотний зв'язок (`related_name` з `OrderItem`), у колонку його
+  поставити не можна;
+- `total` — такого методу в моделі немає (є `get_global_cost`).
+Імовірно, далі він допише методи `items()` і `total()` прямо в `OrderAdmin`.
+Інакше сервер не стартує (помилки `check`).
+
+У практиці так і зроблено: у `OrderAdmin` методи з `@admin.display`:
+
+```python
+@admin.display(description='Позицій')
+def items(self, obj): return len(obj.items.all())
+
+@admin.display(description='Сума, грн')
+def total(self, obj): return obj.get_global_cost()
+```
+
+і `get_queryset` із `prefetch_related('items')`: без нього кожен рядок
+списку зробив би по два запити (N+1, урок 17). Додатково — колонки
+`status`, `paid`, фільтри за ними, `inlines = [OrderItemInline]`.
+`check` без помилок, **17 тестів, `OK`**.
