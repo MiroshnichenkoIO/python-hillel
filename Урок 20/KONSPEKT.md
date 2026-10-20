@@ -1060,3 +1060,46 @@ urlpatterns = [
     path('remove/<int:product_id>/', views.cart_remove, name='cart_remove'),
 ]
 ```
+
+## 12. Context processor кошика
+
+Скриншот 20:41, новий файл `cart/context_processors.py`:
+
+```python
+from .cart import Cart
+
+
+def cart(request):
+    return {'cart': Cart(request)}
+```
+
+- **Context processor** — функція, що отримує `request` і повертає словник;
+  Django **додає цей словник у контекст кожного шаблону**, який відрендерено
+  через `render(request, ...)`. Так `{{ cart|length }}` працює в шапці на всіх
+  сторінках, а не лише там, де view передав `cart`. Як «общий реквизит» у
+  1С, доступний у всіх формах.
+- Щоб Django про нього знав, шлях треба вписати в `settings.py`:
+
+```python
+TEMPLATES = [{
+    ...
+    'OPTIONS': {'context_processors': [
+        ...,
+        'cart.context_processors.cart',
+    ]},
+}]
+```
+
+Без цього рядка в шаблоні `cart` порожній, а `{{ cart|length }}` покаже `0`
+без жодної помилки.
+- Ім'я функції `cart` і ключ `'cart'` збігаються з іменем модуля — це
+  нормально: імпортується клас `Cart` (з великої літери).
+
+**Важно:** `Cart(request)` при створенні кладе в сесію порожній `{}`, якщо
+кошика ще немає (9). Через context processor це відбувається **для
+кожного відвідувача на кожній сторінці**, тож сесія створюється й cookie
+видається навіть тим, хто нічого не додав. Для магазину це нормально;
+для сайту з великою кількістю ботів це зайві записи в базі сесій.
+
+У практиці файл `cart/context_processors.py` і запис у `settings.py` уже є
+(з розділу 6.3). Шаблон `base.html` використовує `{{ cart|length }}`.
