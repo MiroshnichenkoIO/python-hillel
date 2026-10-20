@@ -448,3 +448,44 @@ def get_absolute_url(self):
 дали б `MultipleObjectsReturned` на `get()`. У view використано
 `filter(...).first()` + `Http404`; надійніше зробити `slug` унікальним або
 шукати за `id` + `slug` (для цього, імовірно, і складений індекс).
+
+### 6.10. `orders/models.py`: покупець `Customer`
+
+Скриншот 19:58, викладач переходить у додаток `orders`:
+
+```python
+from django.conf import settings
+
+class Customer(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='customer_profile', null=True, blank=True,
+                                verbose_name="Customer Profile")
+    first_name = models.CharField(verbose_name="First Name", max_length=50)
+    last_name = models.CharField(verbose_name="Last Name", max_length=50)
+    email = models.EmailField(verbose_name="Email", max_length=50)
+```
+
+(на екрані в останньому рядку друкується `_models.EmailField` — опечатка,
+PyCharm підкреслює червоним.)
+
+- **`OneToOneField`** — зв'язок «один до одного»: одному користувачу
+  Django — один профіль покупця. Як окремий довідник «Контрагенти»
+  поряд зі «Користувачами» в 1С.
+- **`settings.AUTH_USER_MODEL`**, а не `User` напряму — так Django бере
+  модель користувача з налаштувань (її можна підмінити своєю). Правильний
+  спосіб посилатись на користувача в моделях.
+- **`null=True, blank=True`** — покупець може оформити замовлення **без
+  акаунта** (гість): профіль є, користувача немає.
+- **`related_name='customer_profile'`** — з боку користувача:
+  `request.user.customer_profile`.
+- **`on_delete=CASCADE`** — видалили користувача → зник і профіль.
+- Пояснення, навіщо `Customer` окремо від `User`: у `User` лише логін і
+  пароль; ім'я, прізвище й пошту для доставки тримаємо в профілі.
+
+**Важно:** у моїй практиці `Order` поки зберігає `customer_name` і `email`
+рядками. Коли викладач зв'яже `Order` з `Customer` (`ForeignKey`), перероблю.
+У терміналі викладача посилання на документацію `en/5.2`, тобто в нього
+**Django 5.2**, у практиці — 6.1.1; для цих моделей різниці немає.
+
+У практиці `Customer` додано, зареєстровано в адмінці, тест
+`test_customer_profile`; 8 тестів `OK`.

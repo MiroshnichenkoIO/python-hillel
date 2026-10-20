@@ -1,12 +1,13 @@
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from cart.cart import Cart
 from catalog.models import Category, Product
 
-from .models import Order
+from .models import Customer, Order
 from .services import EmptyCartError, OutOfStockError, create_order
 
 
@@ -59,3 +60,9 @@ class ShopTests(TestCase):
         response = self.client.get(self.phone.get_absolute_url())
         self.assertContains(response, 'P-1')
         self.assertEqual(str(self.phone), 'Phone (P-1)')
+
+    def test_customer_profile(self) -> None:
+        user = get_user_model().objects.create_user('ihor', password='x')
+        customer = Customer.objects.create(user=user, first_name='Ihor', last_name='M', email='i@x.com')
+        self.assertEqual(user.customer_profile, customer)
+        self.assertEqual(str(customer), 'Ihor M')
