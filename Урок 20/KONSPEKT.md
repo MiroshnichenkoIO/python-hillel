@@ -257,3 +257,15 @@ python manage.py startapp orders
 
 **Важно:** `startapp` створює порожні `tests.py` у кожному додатку — тести
 я лишив в `orders/tests.py`, бо вони перевіряють весь шлях до замовлення.
+
+### 6.4. `urls.py`: роздача медіа
+
+Скриншот 19:36: викладач дописує в `ecommerce_shop/urls.py` імпорти
+`from django.conf import settings` і
+`from django.conf.urls.static import static` (рядок `if settings.DEBUG:`
+ще не дописаний). Це той самий блок, що в 6.2: без нього завантажені
+картинки за адресою `/media/...` не відкриються.
+
+У практиці це вже є: `MEDIA_URL`/`MEDIA_ROOT` у `settings.py`, `static(...)`
+у `urls.py` під `if settings.DEBUG`, `requirements.txt` (Django, pillow).
+`static()` працює **лише при `DEBUG = True`**; у проді медіа віддає nginx.
