@@ -1924,3 +1924,52 @@ customer orders: [<Order: Замовлення №2>]            ← related_nam
 сигнал `create_customer_profile` не підключено (`ready()` в
 `orders/apps.py`, 17.3); якщо `stock` не змінився — не підключено
 `catalog/apps.py`.
+
+### 18.1. Помилки в консолі — це не помилки проєкту
+
+Скриншот 21:36: у терміналі викладача підряд три помилки:
+
+```
+IndentationError: unexpected indent
+NameError: name 'initial_stock' is not defined
+IndentationError: expected an indented block after 'if' statement on line 1
+```
+
+Причина всіх трьох — **спосіб набору в консолі**, а не код:
+
+1. **`unexpected indent`** — у консоль вставили рядок із відступом
+   (`    print(...)`) як окрему команду. Консоль будує блок лише після
+   рядка, що закінчується `:`.
+2. **`NameError: initial_stock`** — рядок, який її створює, не виконався
+   (перша помилка його «з'їла»), а наступний уже посилається на неї. Одна
+   помилка тягне за собою іншу.
+3. **`expected an indented block`** — після `if product:` наступний рядок
+   `product = ...` **без відступу**. Усередині блоку відступ (4 пробіли)
+   обов'язковий, а блок у консолі закінчують **порожнім рядком** (Enter
+   двічі): з'являється `...` — це продовження блоку.
+
+Нарешті, правильно (на екрані видно `...` на кожному рядку):
+
+```python
+>>> if product:
+...     initial_stock = product.stock
+...     print(f"Product: {product.name} | Stock: {initial_stock} pt. | Price: {product.price} UAH")
+...     order = Order.objects.create(customer=test_user.customer_profile,
+...         first_name="Ivan", last_name="Franko", email='buyer@example.com',
+...         phone='+380507913215', address='Shevchenko, 1', )
+...
+```
+
+- `Order.objects.create(...)` без `city`: **помилки не буде**, бо
+  `CharField` без значення зберігає `''`. У формі (`OrderCreateForm`) поле
+  було б обов'язковим.
+- `customer=test_user.customer_profile` — профіль створив сигнал (17.2).
+
+**Як не мучитись у консолі:**
+- вставляти код по одному блоку й завершувати блок порожнім рядком;
+- або писати сценарій у файл `check.py` і запускати
+  `python manage.py shell < check.py` (відступи не ламаються);
+- або одноразово: `python manage.py shell -c "..."` (як у розділі 18).
+
+**Важно:** сама перевірка тут не провалилась — інтерпретатор лише не
+зрозумів, де кінець блоку. Результат побачимо, коли блок завершиться.
