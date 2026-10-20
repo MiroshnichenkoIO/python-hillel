@@ -1847,3 +1847,30 @@ def create_customer_profile(sender, instance, created, **kwargs):
 У практиці: `orders/signals.py`, `OrdersConfig.ready()`, виправлення
 `create_order`, новий тест (профіль створюється один раз і не дублюється
 при `user.save()`). **19 тестів, `OK`.**
+
+### 17.3. Реєстрація сигналів: `catalog/apps.py`
+
+Скриншот 21:21, у викладача:
+
+```python
+class CatalogConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'catalog'
+
+    def ready(self):
+        import catalog.signals
+```
+
+- **`ready()`** Django викликає один раз, коли всі додатки й моделі
+  завантажено. Імпорт `catalog.signals` виконує декоратори `@receiver`, і
+  функції підписуються на події (17).
+- **`default_auto_field = BigAutoField`** — тип первинного ключа за
+  замовчуванням (`id` — 64-бітне число); `startapp` пише його сам.
+- Жовте попередження в IDE (`1`) — «імпорт не використовується». Це
+  навмисний імпорт заради побічного ефекту; його позначають
+  `# noqa: F401` (у практиці так).
+- Те саме треба зробити в `orders/apps.py` (`import orders.signals`) — він
+  далі, імовірно, копіює цей блок. Якщо забути, профіль `Customer` не
+  створюватиметься, і помилки не буде.
+
+У практиці це вже є в обох додатках (`from . import signals`).
