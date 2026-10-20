@@ -1,5 +1,5 @@
 """
-URL configuration for shop project.
+URL configuration for ecommerce_shop project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/6.1/topics/http/urls/

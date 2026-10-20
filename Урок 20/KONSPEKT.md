@@ -2,7 +2,7 @@
 
 Конспект розібраного. Поповнюється по ходу заняття.
 
-Практика — `Урок 20/практика/shop/` (Django 6.1.1, SQLite, порт 8000).
+Практика — `Урок 20/практика/ecommerce_shop/` (Django 6.1.1, SQLite, порт 8000).
 
 ---
 
@@ -149,7 +149,7 @@ class Status(models.TextChoices):
 | Переживе вихід / інший пристрій | ні | так |
 | Навантаження на базу | нуль | запит на кожну дію |
 
-Практика (`shop`) — кошик у сесії (клас `Cart`), замовлення — у базі.
+Практика (`ecommerce_shop`) — кошик у сесії (клас `Cart`), замовлення — у базі.
 Сесійний кошик зберігає лише `{product_id: quantity}` (не `Decimal`: JSON
 у сесії його не зможе). Ціну беремо з бази на момент показу.
 
@@ -176,7 +176,7 @@ class Status(models.TextChoices):
 
 ---
 
-## 5. Практика `shop` — що перевірено
+## 5. Практика `ecommerce_shop` — що перевірено
 
 `manage.py test` → 5 тестів, `OK`:
 
@@ -193,3 +193,38 @@ class Status(models.TextChoices):
 
 **Важно:** у тесті `test_empty_cart` спочатку робимо `client.get`, щоб
 з'явилась сесія — без запиту `client.session` порожній об'єкт без ключа.
+
+---
+
+## 6. За викладачем: старт `ecommerce_shop`
+
+Скриншот 20 жовтня 2026: у PyCharm створено порожній проєкт
+`ecommerce_shop` (`C:\Users\User\PycharmProjects\ecommerce_shop`) із
+`.venv` на Python 3.11; у терміналі встановлено `pillow` 13.0.0.
+
+### 6.1. Навіщо `pillow`
+
+`ImageField` (фото товару) потребує бібліотеки Pillow. Без неї
+`makemigrations` падає з помилкою «Cannot use ImageField because Pillow
+is not installed».
+
+```python
+image = models.ImageField(upload_to='products/', blank=True)
+```
+
+### 6.2. Що потрібно разом з `ImageField`
+
+```python
+# settings.py
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+# urls.py
+from django.conf import settings
+from django.conf.urls.static import static
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+```
+
+`media/` додати в `.gitignore`. Файли користувачів — не код.
