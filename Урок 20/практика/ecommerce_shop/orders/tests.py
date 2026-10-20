@@ -14,7 +14,7 @@ from catalog.models import Category, Product
 
 from PIL import Image
 
-from .models import Customer, Order
+from .models import Customer, Order, OrderItem
 from .services import EmptyCartError, OutOfStockError, create_order
 
 
@@ -127,6 +127,16 @@ class ShopTests(TestCase):
         self.assertNotContains(self.client.get(reverse('orders:order_create')), 'Shevchenka')
         self.client.force_login(user)
         self.assertContains(self.client.get(reverse('orders:order_create')), 'Shevchenka 1')
+
+    def test_signal_decreases_stock_once(self) -> None:
+        order = Order.objects.create(customer=None, **CUSTOMER)
+        item = OrderItem.objects.create(order=order, product=self.phone, price=self.phone.price, quantity=2)
+        self.phone.refresh_from_db()
+        self.assertEqual(self.phone.stock, 3)
+        item.quantity = 1
+        item.save()
+        self.phone.refresh_from_db()
+        self.assertEqual(self.phone.stock, 3)
 
     def test_checkout_invalid_form(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})

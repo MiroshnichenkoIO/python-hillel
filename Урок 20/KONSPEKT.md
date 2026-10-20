@@ -1675,3 +1675,77 @@ urlpatterns = [
 шаблон `checkout.html` → `create.html`, у `cart.html` посилання
 `{% url 'orders:order_create' %}`, редирект на `orders:order_detail`.
 **17 тестів, `OK`.**
+
+## 17. Сигнали: списання залишку
+
+Скриншот 21:13. У терміналі в нього:
+
+```
+python manage.py migrate
+  Applying orders.0002_order_orderitem... OK
+```
+
+Тобто в нього `orders/0001` був (лише `Customer`), а `Order` і `OrderItem`
+лягли в `0002_order_orderitem`. У мене міграцій більше (0001–0006), бо
+модель правилась по кроках (13.1–13.5).
+
+Новий файл `catalog/signals.py`:
+
+```python
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from orders.models import OrderItem
+
+
+@receiver(post_save, sender=OrderItem)
+...     # недописано
+```
+
+- **Сигнал** — «підписка на подію»: коли в системі щось сталося (збережено
+  об'єкт), Django викликає вашу функцію. Як «ПриЗаписи» / підписка на подію в
+  1С.
+- **`post_save`** — після `save()` моделі. **`sender=OrderItem`** —
+  реагувати лише на рядки замовлення.
+- Функція отримує `instance` (збережений об'єкт), `created` (`True`, якщо
+  запис **новий**) і `**kwargs`. Імовірна мета — зменшити `Product.stock` на
+  кількість у рядку.
+
+Як виглядає у практиці:
+
+```python
+@receiver(post_save, sender=OrderItem)
+def decrease_stock(sender, instance, created, **kwargs):
+    if created:
+        Product.objects.filter(pk=instance.product_id).update(
+            stock=F('stock') - instance.quantity)
+```
+
+- **`if created`** — обов'язково. Без нього *кожне* повторне `save()` рядка
+  (змінили кількість в адмінці) знімало б залишок ще раз.
+- **`F('stock') - n`** — віднімання в самій базі, без гонки двох покупців.
+- Списання тепер **не залежить від того, звідки створено рядок**: з сайту, з
+  адмінки, зі скрипта.
+
+**Важно (перевірено):** сам файл `signals.py` нічого не робить, поки його
+не **імпортовано**. Реєстрація — в `catalog/apps.py`:
+
+```python
+class CatalogConfig(AppConfig):
+    name = 'catalog'
+
+    def ready(self):
+        from . import signals
+```
+
+Без `ready()` помилки нема, сигнал просто мовчить. Прогін без нього:
+`AssertionError: 5 != 3` (залишок не зменшився), 2 тести падали; з `ready()` —
+**18 тестів, `OK`**.
+
+Ще дві тонкості:
+1. **Подвійне списання.** Раніше залишок зменшувався у `create_order`. Коли
+   з'являється сигнал, старе місце треба **прибрати**, інакше буде мінус
+   `2 × кількість`. У практиці я прибрав; перевірка «вистачає?» лишилась.
+2. **Залежність у коло.** `catalog/signals.py` імпортує `orders.models`, а
+   `orders.models` імпортує `catalog.models`. Працює, бо імпорт відбувається
+   у `ready()`, коли всі моделі вже завантажені; на верхньому рівні було б
+   `ImportError`.

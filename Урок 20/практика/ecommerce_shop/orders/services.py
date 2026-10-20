@@ -1,5 +1,4 @@
 from django.db import transaction
-from django.db.models import F
 
 from cart.cart import Cart
 from catalog.models import Product
@@ -30,6 +29,5 @@ def create_order(cart: Cart, customer_data: dict, user=None) -> Order:
         if product.stock < row['quantity']:
             raise OutOfStockError(product.name)
         OrderItem.objects.create(order=order, product=product, price=row['price'], quantity=row['quantity'])
-        Product.objects.filter(pk=product.pk).update(stock=F('stock') - row['quantity'])
     cart.clear()
     return order
