@@ -1531,3 +1531,53 @@ for item in cart:
 залогінений → `get_or_create(user, defaults=…)`. Було інакше (гість
 отримував власний `Customer`, залогінений — `update_or_create`). Тести
 оновлено; **16 тестів, `OK`**.
+
+### 14.3. `order_create`: готово, форма з підстановкою
+
+Скриншот 21:03:
+
+```python
+    for item in cart:
+        OrderItem.objects.create(order=order, product=item['product'],
+                                 price=item['price'], quantity=item['quantity'])
+    cart.clear()
+    return render(request, 'orders/created.html', {'order': order})
+else:
+    initial_data = {}
+    if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
+        c = request.user.customer_profile
+        initial_data = {
+            'first_name': c.first_name, 'last_name': c.last_name,
+            'email': c.email, 'phone': c.phone,
+            'address': c.address, 'city': c.city,
+        }
+    form = OrderCreateForm(initial=initial_data)
+return render(request, 'orders/created.html', {'form': form})   # рядок ще правиться
+```
+
+- **`cart.clear()`** — після створення всіх рядків кошик видаляється із
+  сесії (9: `del session[...]`).
+- **Підстановка (`initial`)**: якщо користувач увійшов і в нього є профіль,
+  форма **відкривається заповненою** його даними. Не треба щоразу вводити
+  адресу.
+- **`hasattr(request.user, 'customer_profile')`** — захист: зворотний
+  зв'язок `OneToOne` кидає `RelatedObjectDoesNotExist`, якщо профілю немає;
+  `hasattr` перетворює це на `False` (виняток успадковує `AttributeError`).
+- **`initial` ≠ `data`:** `initial` лише підставляє початкові значення, а
+  не робить форму «заповненою й перевіреною» (`is_valid()` без даних
+  `False`).
+
+**Важно (на екрані):**
+1. **Після успішного замовлення він показує сторінку через `render`, а не
+   `redirect`.** Тоді адреса в браузері лишається `.../create/`, і F5
+   надішле POST ще раз — створиться **друге замовлення** (кошик уже порожній,
+   тож `len(cart) == 0` → редирект; це рятує, але лише тому, що кошик
+   очищено). Правильний шаблон — **POST → redirect → GET** (у моїй практиці
+   `redirect('order_detail')`).
+2. **Останній рядок** відображає ту саму `orders/created.html` для форми та
+   для підтвердження. Імовірно, для форми буде окремий шаблон
+   (`create.html`); 6 червоних помилок у кутку — ще не існують шаблони.
+
+У практиці: форма підставляє дані профілю залогіненого, тест
+`test_checkout_form_prefilled_from_profile` (гість адреси не бачить,
+залогінений бачить). **17 тестів, `OK`.**

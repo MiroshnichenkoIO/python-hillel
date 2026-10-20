@@ -121,6 +121,13 @@ class ShopTests(TestCase):
         self.assertEqual(str(item), f'Товар №{self.phone.pk} у замовленні №{item.order_id}')
         self.assertEqual(item.get_cost(), Decimal('399.98'))
 
+    def test_checkout_form_prefilled_from_profile(self) -> None:
+        user = get_user_model().objects.create_user('ihor', password='x')
+        Customer.objects.create(user=user, **CUSTOMER)
+        self.assertNotContains(self.client.get(reverse('checkout')), 'Shevchenka')
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse('checkout')), 'Shevchenka 1')
+
     def test_checkout_invalid_form(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
         response = self.client.post(reverse('checkout'), {**CUSTOMER, 'email': 'bad'})
