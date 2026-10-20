@@ -1425,3 +1425,52 @@ specified for Order
 У практиці `CustomerForm` (з 13) **замінено на `OrderCreateForm`** на моделі
 `Order` із правильними полями; `checkout` працює через неї, дані з
 `cleaned_data` ті самі. **16 тестів, `OK`.**
+
+### 14.1. View `order_create` (початок)
+
+Скриншот 20:57, `orders/views.py`:
+
+```python
+from django.shortcuts import render, redirect
+from .models import OrderItem, Customer
+from .forms import OrderCreateForm
+from cart.cart import Cart
+
+
+def order_create(request):
+    cart = Cart(request)
+    if len(cart) == 0:
+        return redirect('cart:cart_detail')
+    if request.method == 'POST':
+        form = OrderCreateForm(request.POST)
+        if form.is_valid():
+            order = form.save(commit=False)
+            if request.user.is_authenticated:
+                customer, _ = Customer.objects.get_or_create(user=request.user)
+```
+
+- **`len(cart) == 0` → `redirect`** — оформляти нічого, повертаємо на сторінку
+  кошика. Захист від порожнього замовлення (у мене те саме — `EmptyCartError`).
+- **`form.save(commit=False)`** — створює об'єкт `Order` з даних форми, але
+  **ще не пише в базу**: дає змогу дописати поля (`customer`) і вже тоді
+  `order.save()`.
+- **`get_or_create(user=request.user)`** — для залогіненого взяти його
+  профіль `Customer` або створити. Повертає пару `(об'єкт, створено_чи_ні)`;
+  `_` — друга частина, що нам не потрібна.
+- Підкреслення в IDE (`2` попередження) — імпорти поки не використані
+  (`OrderItem`, рядок `customer` не дописано до кінця).
+
+**Важно:** `get_or_create(user=...)` без `defaults` створює профіль із
+**порожніми** ім'ям, поштою, телефоном (`CharField` без значення зберігає
+`''`). Дані з форми в профіль самі не потраплять, тому його, імовірно,
+далі заповнять з `form.cleaned_data`. Мій `create_order` одразу робить
+`update_or_create(user=user, defaults=customer_data)`, тож профіль
+залогіненого покупця завжди з даними.
+
+**Важно:** у нього після `form.save` ще ні `transaction.atomic`, ні
+перевірки залишку. Якщо упаде створення рядка замовлення, `Order` вже
+записаний, а рядків немає. У моїй практиці це все в одній транзакції
+(розділ 3.2).
+
+У практиці відповідник — `checkout` + `create_order`; функціонал той самий,
+змін не потрібно.
