@@ -1,11 +1,17 @@
 from decimal import Decimal
 
+import io
+import tempfile
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from cart.cart import Cart
 from catalog.models import Category, Product
+
+from PIL import Image
 
 from .models import Customer, Order
 from .services import EmptyCartError, OutOfStockError, create_order
@@ -69,3 +75,12 @@ class ShopTests(TestCase):
         )
         self.assertEqual(user.customer_profile, customer)
         self.assertEqual(str(customer), 'Ihor M')
+
+    def test_product_image_upload(self) -> None:
+        buffer = io.BytesIO()
+        Image.new('RGB', (4, 4), 'red').save(buffer, 'PNG')
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            self.phone.image = SimpleUploadedFile('phone.png', buffer.getvalue(), content_type='image/png')
+            self.phone.save()
+            self.assertRegex(self.phone.image.name, r'^products/\d{4}/\d{2}/\d{2}/phone.*\.png$')
+            self.assertContains(self.client.get(self.phone.get_absolute_url()), self.phone.image.url)
