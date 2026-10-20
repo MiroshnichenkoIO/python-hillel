@@ -1027,3 +1027,36 @@ attribute 'id'` — причина тут.
 `product_id`, `app_name = 'cart'`, у шаблонах `{% url 'cart:cart_add' ... %}`
 і випадаючий список замість поля числа. Нові тести: `override`, відхилення
 неправильної форми (99), `remove`. **12 тестів, `OK`.**
+
+### 11.1. `cart/urls.py`
+
+Скриншот 20:38, викладач починає маршрути кошика:
+
+```python
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', ...),      # недописано
+]
+```
+
+- Над імпортами PyCharm показує `/cart/` — це префікс, під яким `cart.urls`
+  підключено в проєктному `urls.py` (`path('cart/', include('cart.urls'))`).
+  Тому `path('', ...)` тут означає адресу `/cart/`.
+- Підкреслення в `from . import views` на екрані — не помилка коду, а
+  відображення пробілів в редакторі під час набору; 5 червоних помилок
+  зникнуть, коли він допише `path`.
+- Наступні маршрути за схемою: `add/<int:product_id>/`,
+  `remove/<int:product_id>/` та `app_name = 'cart'` (9–11).
+
+У практиці `cart/urls.py` вже повний:
+
+```python
+app_name = 'cart'
+urlpatterns = [
+    path('', views.cart_detail, name='cart_detail'),
+    path('add/<int:product_id>/', views.cart_add, name='cart_add'),
+    path('remove/<int:product_id>/', views.cart_remove, name='cart_remove'),
+]
+```
