@@ -1,17 +1,22 @@
 from decimal import Decimal
 from typing import Iterator
 
-from catalog.models import Product
+from django.conf import settings
+from django.http import HttpRequest
 
-CART_SESSION_KEY = 'cart'
+from catalog.models import Product
 
 
 class Cart:
     """Cart in session: {product_id: quantity}"""
 
-    def __init__(self, session) -> None:
-        self.session = session
-        self.items: dict[str, int] = session.setdefault(CART_SESSION_KEY, {})
+    def __init__(self, request: HttpRequest) -> None:
+        """Initialise the cart"""
+        self.session = request.session
+        cart = self.session.get(settings.CART_SESSION_ID)
+        if not cart:
+            cart = self.session[settings.CART_SESSION_ID] = {}
+        self.items: dict[str, int] = cart
 
     def _save(self) -> None:
         self.session.modified = True

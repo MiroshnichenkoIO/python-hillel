@@ -12,7 +12,7 @@ def checkout(request: HttpRequest) -> HttpResponse:
     error = ''
     if request.method == 'POST':
         try:
-            order = create_order(Cart(request.session), request.POST['customer_name'], request.POST['email'])
+            order = create_order(Cart(request), request.POST['customer_name'], request.POST['email'])
         except EmptyCartError:
             error = 'Кошик порожній'
         except OutOfStockError as exc:

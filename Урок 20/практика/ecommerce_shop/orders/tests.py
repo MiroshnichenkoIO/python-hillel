@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import io
 import tempfile
+from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -24,16 +25,19 @@ class ShopTests(TestCase):
             category=category, name='Phone', slug='phone', sku='P-1', price=Decimal('199.99'), stock=5,
         )
 
+    def request(self) -> SimpleNamespace:
+        return SimpleNamespace(session=self.client.session)
+
     def test_cart_add_and_total(self) -> None:
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 1})
-        cart = Cart(self.client.session)
+        cart = Cart(self.request())
         self.assertEqual(len(cart), 3)
         self.assertEqual(cart.total(), Decimal('599.97'))
 
     def test_cart_limited_by_stock(self) -> None:
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 99})
-        self.assertEqual(len(Cart(self.client.session)), 5)
+        self.assertEqual(len(Cart(self.request())), 5)
 
     def test_checkout_snapshot_and_stock(self) -> None:
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
@@ -44,18 +48,18 @@ class ShopTests(TestCase):
         self.phone.price = Decimal('1.00')
         self.phone.save()
         self.assertEqual(order.total(), Decimal('399.98'))
-        self.assertEqual(len(Cart(self.client.session)), 0)
+        self.assertEqual(len(Cart(self.request())), 0)
 
     def test_empty_cart(self) -> None:
         self.client.get(reverse('cart_detail'))
         with self.assertRaises(EmptyCartError):
-            create_order(Cart(self.client.session), 'A', 'a@x.com')
+            create_order(Cart(self.request()), 'A', 'a@x.com')
 
     def test_rollback_on_out_of_stock(self) -> None:
         self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 3})
         Product.objects.filter(pk=self.phone.pk).update(stock=1)
         with self.assertRaises(OutOfStockError):
-            create_order(Cart(self.client.session), 'A', 'a@x.com')
+            create_order(Cart(self.request()), 'A', 'a@x.com')
         self.assertEqual(Order.objects.count(), 0)
 
     def test_category_url(self) -> None:
