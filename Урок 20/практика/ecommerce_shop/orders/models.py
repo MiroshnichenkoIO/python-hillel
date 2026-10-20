@@ -78,11 +78,11 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)], verbose_name='Quantity')
 
     class Meta:
-        verbose_name = 'Позиція замовлення'
-        verbose_name_plural = 'Позиції замовлення'
+        verbose_name = 'Елемент замовлення'
+        verbose_name_plural = 'Елементи замовлення'
 
     def __str__(self) -> str:
-        return f'{self.product} × {self.quantity}'
+        return f'Товар №{self.product.id} у замовленні №{self.order_id}'
 
     def get_cost(self) -> Decimal:
         return self.price * self.quantity
