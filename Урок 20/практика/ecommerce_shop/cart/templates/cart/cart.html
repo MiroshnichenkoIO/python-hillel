@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Кошик</h1>
 {% for row in cart %}
-<form method="post" action="{% url 'cart_remove' row.product.pk %}">{% csrf_token %}
+<form method="post" action="{% url 'cart:cart_remove' row.product.pk %}">{% csrf_token %}
   {{ row.product.name }} × {{ row.quantity }} = {{ row.total_price }} грн <button>Прибрати</button>
 </form>
 {% empty %}<p>Порожньо</p>{% endfor %}

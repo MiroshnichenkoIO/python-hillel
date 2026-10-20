@@ -29,18 +29,32 @@ class ShopTests(TestCase):
         return SimpleNamespace(session=self.client.session)
 
     def test_cart_add_and_total(self) -> None:
-        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
-        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 1})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
         cart = Cart(self.request())
         self.assertEqual(len(cart), 3)
         self.assertEqual(cart.get_total_price(), Decimal('599.97'))
 
+    def test_cart_override_quantity(self) -> None:
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 3})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1, 'override': 'True'})
+        self.assertEqual(len(Cart(self.request())), 1)
+
+    def test_cart_invalid_form_ignored(self) -> None:
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 99})
+        self.assertEqual(len(Cart(self.request())), 0)
+
+    def test_cart_remove(self) -> None:
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
+        self.client.post(reverse('cart:cart_remove', args=[self.phone.pk]))
+        self.assertEqual(len(Cart(self.request())), 0)
+
     def test_cart_limited_by_stock(self) -> None:
-        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 99})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 20})
         self.assertEqual(len(Cart(self.request())), 5)
 
     def test_checkout_snapshot_and_stock(self) -> None:
-        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 2})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 2})
         self.client.post(reverse('checkout'), {'customer_name': 'Ihor', 'email': 'i@x.com'})
         order = Order.objects.get()
         self.phone.refresh_from_db()
@@ -51,12 +65,12 @@ class ShopTests(TestCase):
         self.assertEqual(len(Cart(self.request())), 0)
 
     def test_empty_cart(self) -> None:
-        self.client.get(reverse('cart_detail'))
+        self.client.get(reverse('cart:cart_detail'))
         with self.assertRaises(EmptyCartError):
             create_order(Cart(self.request()), 'A', 'a@x.com')
 
     def test_rollback_on_out_of_stock(self) -> None:
-        self.client.post(reverse('cart_add', args=[self.phone.pk]), {'quantity': 3})
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 3})
         Product.objects.filter(pk=self.phone.pk).update(stock=1)
         with self.assertRaises(OutOfStockError):
             create_order(Cart(self.request()), 'A', 'a@x.com')

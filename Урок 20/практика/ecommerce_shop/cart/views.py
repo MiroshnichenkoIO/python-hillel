@@ -5,21 +5,28 @@ from django.views.decorators.http import require_POST
 from catalog.models import Product
 
 from .cart import Cart
+from .forms import CartAddProductForm
 
 
 @require_POST
-def cart_add(request: HttpRequest, pk: int) -> HttpResponse:
+def cart_add(request: HttpRequest, product_id: int) -> HttpResponse:
     """Add to cart"""
-    product = get_object_or_404(Product, pk=pk, is_active=True)
-    Cart(request).add(product, int(request.POST.get('quantity', 1)))
-    return redirect('cart_detail')
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    form = CartAddProductForm(request.POST)
+    if form.is_valid():
+        cd = form.cleaned_data
+        cart.add(product=product, quantity=cd['quantity'], override_quantity=cd['override'])
+    return redirect('cart:cart_detail')
 
 
 @require_POST
-def cart_remove(request: HttpRequest, pk: int) -> HttpResponse:
+def cart_remove(request: HttpRequest, product_id: int) -> HttpResponse:
     """Remove from cart"""
-    Cart(request).remove(get_object_or_404(Product, pk=pk))
-    return redirect('cart_detail')
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id)
+    cart.remove(product)
+    return redirect('cart:cart_detail')
 
 
 def cart_detail(request: HttpRequest) -> HttpResponse:

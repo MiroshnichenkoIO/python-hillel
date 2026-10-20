@@ -5,8 +5,8 @@
 {% if product.image %}<img src="{{ product.image.url }}" width="200">{% endif %}
 <p>{{ product.description }}</p>
 <p>{{ product.price }} грн, на складі: {{ product.stock }}</p>
-<form method="post" action="{% url 'cart_add' product.pk %}">{% csrf_token %}
-  <input type="number" name="quantity" value="1" min="1" style="width:4em">
+<form method="post" action="{% url 'cart:cart_add' product.pk %}">{% csrf_token %}
+  {{ cart_product_form.quantity }} {{ cart_product_form.override }}
   <button>У кошик</button>
 </form>
 {% endblock %}

@@ -972,3 +972,58 @@ def get_total_price(self):
 
 У практиці `get_total_price` приведено до цього вигляду (раніше рахувалося
 через `__iter__` і робило запит у базу). **9 тестів, `OK`.**
+
+## 11. Форма і view додавання в кошик
+
+Скриншот 20:34: у вкладках `forms.py` і `views.py` додатка `cart`.
+
+```python
+@require_POST
+def cart_add(request, product_id):
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id)
+    form = CartAddProductForm(request.POST)
+    if form.is_valid():
+        cd = form.cleaned_data
+        cart.add(product=product,
+                 quantity=cd['quantity'],
+                 override_quantity=cd['override'])
+    return redirect('cart:cart_detail', cart_id=cart.id)   # на екрані
+```
+
+Форма `CartAddProductForm` (її вміст на екрані не показано; стандартна
+схема, у практиці так):
+
+```python
+PRODUCT_QUANTITY_CHOICES = [(i, str(i)) for i in range(1, 21)]
+
+class CartAddProductForm(forms.Form):
+    quantity = forms.TypedChoiceField(choices=PRODUCT_QUANTITY_CHOICES, coerce=int)
+    override = forms.BooleanField(required=False, initial=False, widget=forms.HiddenInput)
+```
+
+- **`@require_POST`** — GET на цей адрес дає 405. Додавання в кошик
+  змінює дані, тому лише POST (з `{% csrf_token %}`).
+- **`TypedChoiceField(coerce=int)`** — випадаючий список 1–20; прийшов рядок
+  `"3"` → стало число `3`. Значення поза списком (99) форма **відхиляє**,
+  кошик не змінюється.
+- **`override`** — прихований прапорець: `False` у картці товару («додати»),
+  `True` у самому кошику («встановити кількість»). Це той самий
+  `override_quantity` з 9.1.
+- **`form.cleaned_data`** — перевірені й перетворені дані; з нього, а не з
+  сирого `request.POST`, беремо значення.
+- **`'cart:cart_detail'`** — ім'я з простором імен, тому в `cart/urls.py`
+  потрібен `app_name = 'cart'` (як `catalog:` у 6.6).
+
+**Важно:** на екрані останній рядок —
+`redirect('cart:cart_detail', cart_id=cart.id)`. Тут дві проблеми:
+1. у класу `Cart` **немає** атрибута `id` → `AttributeError`;
+2. у маршруту `cart_detail` немає параметра `cart_id`.
+Імовірно, це недописаний рядок; правильно `redirect('cart:cart_detail')`.
+Якщо в нього після «У кошик» з'явиться `AttributeError: 'Cart' object has no
+attribute 'id'` — причина тут.
+
+У практиці: `cart/forms.py`, `cart_add` через форму, `cart_remove` з
+`product_id`, `app_name = 'cart'`, у шаблонах `{% url 'cart:cart_add' ... %}`
+і випадаючий список замість поля числа. Нові тести: `override`, відхилення
+неправильної форми (99), `remove`. **12 тестів, `OK`.**
