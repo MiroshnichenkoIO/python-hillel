@@ -691,3 +691,47 @@ def payment_process(request, order_id):
 Що з цього вже в нашій практиці: `import stripe`, `stripe.api_key` у
 `orders/views.py`. Наш `payment_process` поки лишається на FakePay — замінимо,
 коли побачимо створення сесії до кінця.
+
+### 5.7. `payment_process`: дані сесії Stripe
+
+Скриншот 20:21 — продовження 5.6 (підтвердилось припущення: окрема адреса
+скасування, змінна названа `cancel_url`):
+
+```python
+def payment_process(request, order_id):
+    """Create session for paid in Stripe Checkout"""
+    order = get_object_or_404(Order, id=order_id)
+
+    if request.method == "POST":
+        success_url = request.build_absolute_uri(reverse("orders:payment_completed", args=[order.id]))
+        cancel_url = request.build_absolute_uri(reverse("orders:payment_canceled", args=[order.id]))
+
+        session_data = {
+            'mode': 'payment',
+            'client_reference_id': order.id,
+            'success_url': success_url,
+            'cancel_url': cancel_url,
+            'line_items': []      # ще порожній, далі заповнюється
+        }
+```
+
+`session_data` — словник параметрів для `stripe.checkout.Session.create(**session_data)`:
+
+| Ключ | Значення |
+|---|---|
+| `mode: 'payment'` | разова оплата (є ще `subscription` — підписка, `setup` — збереження картки) |
+| `client_reference_id` | **наш** номер замовлення; Stripe поверне його у webhook, і ми знайдемо `Order` |
+| `success_url` | куди повернути клієнта після успішної оплати → `orders:payment_completed` |
+| `cancel_url` | куди повернути, якщо клієнт натиснув «назад» → `orders:payment_canceled` |
+| `line_items` | список позицій для чека (назва, ціна, кількість) — по одній на товар замовлення |
+
+- **Два окремі адреси** потрібні, бо результат різний: «оплачено» і
+  «скасовано» — різні сторінки. Це перший і другий редірект зі схеми 2.2
+  (на платіжку — створенням сесії, назад — `success_url`/`cancel_url`).
+- **`client_reference_id` важливіший за `stripe_id`:** він зв'язує платіж з
+  замовленням ще до відповіді Stripe. `stripe_id` ми запишемо вже **після**
+  створення сесії (`order.stripe_id = session.id`).
+- **Нагадування (2.3):** `success_url` лише показує сторінку; статус
+  `paid` поставить webhook Stripe.
+- Адрес `orders:payment_completed` і `orders:payment_canceled` у `urls.py`
+  ще треба буде додати — викладач їх покаже.
