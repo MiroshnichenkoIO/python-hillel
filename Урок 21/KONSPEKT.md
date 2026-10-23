@@ -1102,3 +1102,31 @@ def payment_webhook(request):
 `not order.paid` лишились наші (ідемпотентність, розділ 3). У тестах
 сесія — `AttrDict` (словник з доступом через крапку, як `StripeObject`).
 **37 тестів, `OK`.**
+
+### 5.17. `orders/urls.py`: початок
+
+Скриншот 20:44 — викладач переходить до адрес:
+
+```python
+from django.urls import path
+from . import views
+
+app_name = 'orders'
+
+urlpatterns = [
+    path('create/', views.order_create, name='order_create'),
+    # сюди додаватимуться адреси оплати
+]
+```
+
+- **`app_name = 'orders'`** — простір імен: усі `reverse('orders:...')` з
+  view оплати (`orders:payment_process`, `orders:payment_completed`,
+  `orders:payment_canceled`) беруться саме звідси. Без запису адрес у
+  `urlpatterns` ці `reverse` дадуть `NoReverseMatch`.
+- Поки є тільки `create/` (оформлення, 5.1). Очікуємо ще чотири адреси:
+  `payment_process`, `payment_completed`, `payment_canceled`, `webhook`.
+  Для перших трьох потрібен номер замовлення в адресі:
+  `path('payment/<int:order_id>/', ...)` — ім'я параметра має збігатися з
+  аргументом view (`order_id`).
+- У нашій практиці всі ці адреси вже додані (`orders/urls.py`); коли
+  викладач допише свій файл, звіримо імена шляхів.
