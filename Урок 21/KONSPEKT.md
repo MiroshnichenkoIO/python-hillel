@@ -1361,3 +1361,43 @@ templates/
 `card-body`, `card-title`), **Buttons** (`btn btn-primary`) і **Alerts**
 (`alert alert-success` / `alert-danger` для «оплачено» / «скасовано»), а
 також утиліти тексту й відступів (`text-center`, `mt-5`, `mb-3`).
+
+### 6.6. `process.html`: вміст картки і кнопка «Сплатити через Stripe»
+
+Скриншот 21:02 — `card-body` наповнено:
+
+```html
+<div class="card-body text-center">
+    <h2 class="card-title mb-4">Оплата замовлення №{{ order.id }}</h2>
+    <p class="text-muted">Сума до сплати: <strong>{{ order.get_total_cost }} грн</strong></p>
+    <form action="{% url 'orders:payment_process' order.id %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-lg w-100 mt-3">Сплатити через Stripe</button>
+    </form>
+    <a><9...        <!-- пишеться наступний елемент: посилання -->
+</div>
+```
+
+- **`text-center`** — припущення з 6.4 підтвердилось.
+- **`card-title mb-4`** — заголовок картки з нижнім відступом; **`text-muted`**
+  — приглушений сірий текст; **`<strong>`** — жирна сума.
+- **Форма з `method="post"`**: кнопка відправляє `POST` на
+  `{% url 'orders:payment_process' order.id %}` — на ту саму адресу, що
+  показала цю сторінку (GET). У view `payment_process` саме `POST` створює
+  сесію Stripe і редіректить на оплату (5.6–5.10). `GET` — лише сторінка.
+- **`{% csrf_token %}`** — обов'язковий у кожній формі `POST` на наш сайт
+  (інакше `403`), на відміну від webhook (`@csrf_exempt`).
+- **Кнопка:** `btn btn-success` (зелена) `btn-lg` (велика) `w-100` (на всю
+  ширину) `mt-3` (відступ зверху).
+- **Рядок `<a><9`** — набирається посилання (імовірно «Скасувати»/«Назад»),
+  у практику не переносив.
+
+**Помилка в шаблоні викладача:** `{{ order.get_total_cost }}`, а в моделі
+метод називається `get_global_cost()` (урок 20, 13.4). Django-шаблон
+**не падає**, коли метод не знайдено, а мовчки підставляє порожній рядок —
+на сторінці вийде «Сума до сплати: грн». Виправлення — або
+`{{ order.get_global_cost }}`, або метод-псевдонім у моделі. У практиці
+шаблон поки **точно як у викладача** (з `get_total_cost`), сума порожня.
+
+**У практиці:** `process.html` відтворено до кнопки; тест перевіряє, що на
+сторінці є «Сплатити через Stripe». **37 тестів, `OK`.**
