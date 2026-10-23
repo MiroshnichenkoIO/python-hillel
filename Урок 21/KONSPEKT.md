@@ -1238,3 +1238,28 @@ templates/
 `payment_error.html` перенесено в `templates/orders/`, як у викладача.
 Решта шаблонів `orders/` (`created.html`, `order_detail.html`,
 `gateway.html`) лишаються в додатку. Тести: **37, `OK`.**
+
+### 6.2. Каркаси шаблонів — точно як у викладача
+
+`templates/orders/process.html`, `completed.html`, `canceled.html` у практиці
+приведено до **порожнього каркаса PyCharm**, як на скриншоті 20:50 (мій
+попередній текст замінено):
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+</body>
+</html>
+```
+
+До появи його наповнення ці сторінки порожні (кнопки «Сплатити» немає —
+оплату з браузера поки не запустити). `payment_error.html` викладач ще не
+створював, тому лишається наш простий варіант. У тесті сторінки оплати
+замість тексту «Stripe» тепер перевіряється `assertTemplateUsed`.
+**37 тестів, `OK`.** Наповнення підставимо зі скриншотів.

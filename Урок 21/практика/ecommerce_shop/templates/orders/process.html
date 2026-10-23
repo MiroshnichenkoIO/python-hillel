@@ -1,7 +1,10 @@
-{% extends 'base.html' %}
-{% block content %}
-<h1>Оплата замовлення №{{ order.pk }}</h1>
-<ul>{% for i in order.items.all %}<li>{{ i.product.name }} × {{ i.quantity }} = {{ i.get_cost }}</li>{% endfor %}</ul>
-<p>До сплати: {{ order.get_global_cost }} грн</p>
-<form method="post">{% csrf_token %}<button>Сплатити через Stripe</button></form>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+</body>
+</html>

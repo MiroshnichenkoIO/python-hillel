@@ -108,7 +108,7 @@ class StripeCheckoutTests(TestCase):
     setUp = PaymentTests.setUp
     def test_process_page_and_session(self) -> None:
         url = reverse('orders:payment_process', args=[self.order.pk])
-        self.assertContains(self.client.get(url), 'Stripe')
+        self.assertTemplateUsed(self.client.get(url), 'orders/process.html')
         session = SimpleNamespace(id='cs_test_1', url='https://checkout.stripe.com/pay/cs_test_1')
         with patch('orders.views.stripe.checkout.Session.create', return_value=session) as create:
             response = self.client.post(url)
