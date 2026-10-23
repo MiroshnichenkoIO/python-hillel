@@ -1263,3 +1263,39 @@ templates/
 створював, тому лишається наш простий варіант. У тесті сторінки оплати
 замість тексту «Stripe» тепер перевіряється `assertTemplateUsed`.
 **37 тестів, `OK`.** Наповнення підставимо зі скриншотів.
+
+### 6.3. `process.html`: шапка і Bootstrap
+
+Скриншот 20:53 — викладач наповнює `templates/orders/process.html`:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Оплата замовлення №{{ order.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="con...">     <!-- IDE підказує content/container; імовірно container -->
+
+</body>
+</html>
+```
+
+- **`{{ order.id }}` у `<title>`** — змінна з контексту view
+  (`render(request, 'orders/process.html', {'order': order})`): у вкладці
+  браузера буде «Оплата замовлення №5».
+- **Bootstrap 5.3 з CDN** — підключення стилів одним `<link>` (урок 6:
+  Bootstrap). Версію зафіксовано в адресі (`@5.3.0`), щоб оновлення CDN не
+  зламало вигляд.
+- **`class="bg-light"`** на `body` — світло-сірий фон.
+- **`<div class="container">`** — центральна колонка Bootstrap з
+  відступами. Закінчення класу на екрані ще не набране (`"con"`), `container`
+  — наше припущення; у практиці div закрито `</div>`.
+- Шаблон **не успадковує** `base.html` — окрема повна сторінка зі своїм
+  Bootstrap (на відміну від наших шаблонів з `{% extends 'base.html' %}`).
+- Підкреслення в IDE (`!1`, `⚠1`) — незавершена розмітка.
+
+**У практиці** `process.html` приведено до цього вигляду; `completed.html` і
+`canceled.html` поки лишаються порожніми каркасами. **37 тестів, `OK`.**
