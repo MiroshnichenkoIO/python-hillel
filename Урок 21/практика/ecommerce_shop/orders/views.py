@@ -1,7 +1,7 @@
 import stripe
 from django.conf import settings
 from django.db import transaction
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
@@ -161,13 +161,15 @@ def payment_webhook(request: HttpRequest) -> HttpResponse:
         session = event['data']['object']
         if session.mode == 'payment' and session.payment_status == 'paid':
             order_id = session.get('client_reference_id')
-            with transaction.atomic():
-                order = Order.objects.select_for_update().filter(id=order_id).first()
-                if order is not None and not order.paid:
-                    order.status = 'paid'
+            if order_id:
+                try:
+                    order = Order.objects.get(id=order_id)
                     order.paid = True
-                    order.save(update_fields=['status', 'paid', 'updated_at'])
-    return HttpResponse(status=200)
+                    order.status = 'paid'
+                    order.save(update_fields=['paid', 'status'])
+                except Order.DoesNotExist:
+                    return HttpResponse(status=404)
+    return JsonResponse({'status': 'success'})
 
 
 @csrf_exempt

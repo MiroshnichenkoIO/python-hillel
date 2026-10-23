@@ -155,6 +155,12 @@ class StripeWebhookTests(TestCase):
         self.assertEqual(self.order.status, 'paid')
         self.assertEqual(self.post(self.event()).status_code, 200)
 
+    def test_unknown_order_404(self) -> None:
+        self.assertEqual(self.post(self.event(client_reference_id='99999')).status_code, 404)
+
+    def test_response_is_json(self) -> None:
+        self.assertEqual(self.post(self.event()).json(), {'status': 'success'})
+
     def test_unpaid_session_ignored(self) -> None:
         self.post(self.event(payment_status='unpaid'))
         self.order.refresh_from_db()

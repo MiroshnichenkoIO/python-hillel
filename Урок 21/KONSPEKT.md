@@ -1591,3 +1591,67 @@ TEMPLATES = [
 
 **У практиці** налаштування вже таке саме (від уроку 20) — нічого міняти
 не довелося.
+
+### 5.20. `payment_webhook` готовий (скриншоти 21:19)
+
+Повна версія викладача:
+
+```python
+@csrf_exempt
+def payment_webhook(request):
+    """Safety handler for webhook..."""
+    payload = request.body
+    sig_header = request.META.get("HTTP_STRIPE_SIGNATURE")
+    event = None
+
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
+        )
+    except ValueError:
+        return HttpResponse(status=400)
+    except stripe.error.SignatureVerificationError:
+        return HttpResponse(status=400)
+
+    if event["type"] == 'checkout.session.completed':
+        session = event['data']['object']
+        if session.mode == 'payment' and session.payment_status == 'paid':
+            order_id = session.get('client_reference_id')
+            if order_id:
+                try:
+                    order = Order.objects.get(id=order_id)
+                    order.paid = True
+                    order.status = 'paid'
+                    order.save(update_fields=['paid', 'status'])
+                except Order.DoesNotExist:
+                    return HttpResponse(status=404)
+    return JsonResponse({"status": "success"})
+```
+
+Те, що додалось порівняно з 5.16:
+
+- **`if order_id:`** — якщо Stripe не передав `client_reference_id`
+  (платіж не з нашого сайту), просто нічого не робимо.
+- **`Order.objects.get(id=order_id)` + `except Order.DoesNotExist` → `404`** —
+  замовлення з таким номером нема; Stripe отримає `404` і зробить повторну
+  спробу пізніше.
+- **`order.paid = True`, `order.status = 'paid'`,
+  `save(update_fields=['paid', 'status'])`** — зберігаються тільки ці два
+  поля.
+- **`return JsonResponse({"status": "success"})`** — відповідь `200` з JSON
+  (на інші події теж) — Stripe вважає webhook доставленим.
+
+**Різниця з нашою попередньою версією (5.15):** викладач **не** використовує
+`transaction.atomic` + `select_for_update` і не перевіряє `if not order.paid`.
+Наслідки:
+
+- повторний webhook **безпечний за змістом** (знову виставить `paid` і
+  `status='paid'` — результат той самий; це природна ідемпотентність
+  «встановити значення», розділ 3);
+- але він **перезапише** статус: якщо замовлення вже `shipped` або
+  `completed`, повторна подія поверне його в `paid`;
+- два одночасних webhook обробляться обидва (різниці в результаті нема).
+
+**У практиці** `payment_webhook` тепер **точно як у викладача** (замість
+нашої версії з блокуванням). Додані тести: невідоме замовлення → `404`,
+відповідь `{'status': 'success'}`. **41 тест, `OK`.**
