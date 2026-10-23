@@ -409,3 +409,79 @@ stripe_id = models.CharField(max_length=250, blank=True)
 У практиці поле `stripe_id` додано (міграція `0008`); `payment_id` поки
 лишається для FakePay. Далі за викладачем: бібліотека `stripe`, ключі в
 оточенні (не в git), створення Checkout Session, редірект, webhook.
+
+### 5.1. View `order_create` у викладача: `@transaction.atomic`
+
+Скриншот 20:02, `orders/views.py`:
+
+```python
+from django.db import transaction
+from .models import OrderItem, Customer
+from .forms import OrderCreateForm
+from cart.cart import Cart
+
+
+@transaction.atomic
+def order_create(request):
+    cart = Cart(request)
+    if len(cart) == 0:
+        return redirect('cart:cart_detail')
+    if request.method == 'POST':
+        form = OrderCreateForm(request.POST)
+        if form.is_valid():
+            order = form.save(commit=False)
+            if request.user.is_authenticated:
+                customer, _ = Customer.objects.get_or_create(
+                    user=request.user,
+                    defaults={
+                        'first_name': order.first_name,
+                        'last_name': order.last_name,
+                        'email': order.email,
+                        'phone': order.phone,
+                        'address': order.address,
+                        'city': order.city,
+                    }
+                )
+                order.customer = customer
+            order.save()
+
+            for item in cart:
+                ...        # далі рядки замовлення (поки не видно)
+```
+
+Що тут відбувається:
+
+- **`@transaction.atomic` на view:** уся функція — одна транзакція. Якщо
+  усередині вилетить виняток (500), `Order`, `Customer` і всі `OrderItem` з
+  сигналами списання **відкотяться разом**.
+- **Порожній кошик:** `len(cart) == 0` → `redirect('cart:cart_detail')`,
+  замовлення не створюється. У нас те саме робить `EmptyCartError`.
+- **`form.save(commit=False)`:** форма (`ModelForm`) будує об'єкт `Order`,
+  але **не пише в базу**: спершу треба дописати `customer`. Запис —
+  пізніше, `order.save()`.
+- **`get_or_create(user=..., defaults={...})`:** знайти профіль `Customer`
+  цього користувача, а якщо немає — створити з даними з форми. `defaults`
+  застосовуються **тільки при створенні**. Повертає пару `(об'єкт, created)`,
+  друге значення тут не потрібне → `_`.
+- **Гість:** якщо користувач не залогінений, `order.customer` лишається
+  `None` (у моделі `null=True`, `SET_NULL`).
+- **`for item in cart:`** далі створюються `OrderItem` з ціною-знімком;
+  при `post_save` кожного спрацьовує сигнал `reduce_product_stock`.
+
+**Порівняння з нашим варіантом (урок 20):**
+
+| | Викладач | Наш `create_order` |
+|---|---|---|
+| Де логіка | у view | у `orders/services.py` |
+| Транзакція | `@atomic` на view | `@atomic` на функції сервісу |
+| Перевірка залишку | немає (лише списання сигналом) | `select_for_update` + `OutOfStockError` |
+| Тестувати | лише через клієнта | функцію напряму |
+
+**Обережно:** `@atomic` на view тримає транзакцію відкритою і під час
+**рендеру шаблону та запитів до зовнішніх сервісів**. Для оплати
+(виклик API Stripe) краще викликати зовнішній сервіс **після** `COMMIT`
+(`transaction.on_commit`) або після виходу з атомарного блоку.
+
+Для Stripe це важливо: створення Checkout Session — мережевий запит, і
+тримати заради нього блокування рядків не варто.
+
