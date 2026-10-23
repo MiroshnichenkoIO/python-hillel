@@ -3,6 +3,7 @@ from django.conf import settings
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -68,13 +69,49 @@ def order_create(request: HttpRequest) -> HttpResponse:
 
 
 def payment_process(request: HttpRequest, order_id: int) -> HttpResponse:
-    """Payment start, FakePay until Stripe"""
-    get_object_or_404(Order, pk=order_id)
-    try:
-        payment_id = start_payment(order_id)
-    except PaymentNotAllowedError:
-        return redirect('orders:order_detail', pk=order_id)
-    return redirect('orders:gateway', payment_id=payment_id)
+    """Create session for paid in Stripe Checkout"""
+    order = get_object_or_404(Order, id=order_id)
+    if request.method == 'POST':
+        success_url = request.build_absolute_uri(reverse('orders:payment_completed', args=[order.id]))
+        cancel_url = request.build_absolute_uri(reverse('orders:payment_canceled', args=[order.id]))
+        session_data = {
+            'mode': 'payment',
+            'client_reference_id': order.id,
+            'success_url': success_url,
+            'cancel_url': cancel_url,
+            'line_items': [],
+        }
+        for item in order.items.all():
+            session_data['line_items'].append({
+                'price_data': {
+                    'unit_amount': int(item.price * 100),
+                    'currency': 'uah',
+                    'product_data': {
+                        'name': item.product.name,
+                    },
+                },
+                'quantity': item.quantity,
+            })
+        try:
+            session = stripe.checkout.Session.create(**session_data)
+            order.stripe_id = session.id
+            order.save(update_fields=['stripe_id'])
+            return redirect(session.url, code=303)
+        except Exception as ex:
+            return render(request, 'orders/payment_error.html', {'error': str(ex)})
+    return render(request, 'orders/process.html', {'order': order})
+
+
+def payment_completed(request: HttpRequest, order_id: int) -> HttpResponse:
+    """Page after Stripe Checkout, status is set by webhook"""
+    order = get_object_or_404(Order, id=order_id)
+    return render(request, 'orders/completed.html', {'order': order})
+
+
+def payment_canceled(request: HttpRequest, order_id: int) -> HttpResponse:
+    """Page after canceled Stripe Checkout"""
+    order = get_object_or_404(Order, id=order_id)
+    return render(request, 'orders/canceled.html', {'order': order})
 
 
 def order_detail(request: HttpRequest, pk: int) -> HttpResponse:

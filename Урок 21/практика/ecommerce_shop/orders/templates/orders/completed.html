@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Дякуємо! Замовлення №{{ order.pk }}</h1>
+<p>Статус: {{ order.get_status_display }}. Якщо ще не «Paid», оплата обробляється.</p>
+{% endblock %}

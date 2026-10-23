@@ -831,3 +831,57 @@ def payment_process(request, order_id):
   логувати її і показувати користувачу повідомлення;
 - Stripe-запит тут **не** у транзакції (`payment_process` без `@atomic`) —
   це правильно (див. 5.1): мережевий виклик не тримає блокувань бази.
+
+### 5.10. `payment_process` готовий: редірект, помилка, заготовки
+
+Скриншот 20:29 — функція дописана:
+
+```python
+        try:
+            session = stripe.checkout.Session.create(**session_data)
+            order.stripe_id = session.id
+            order.save(update_fields=['stripe_id'])
+            return redirect(session.url, code=303)
+        except Exception as ex:
+            return render(request, 'orders/payment_error.html', {'error': str(ex)})
+
+    return render(request, 'orders/process.html', {'order': order})
+
+
+def payment_completed_    # починає
+def payment_canceled()    # починає
+```
+
+- **`redirect(session.url, code=303)`** — клієнта ведуть на сторінку оплати
+  Stripe (`session.url`). Це другий (зовнішній) редірект зі схеми 2.2.
+- **`except Exception as ex`** — заглушку `pass` замінено: помилка Stripe
+  показується шаблоном `orders/payment_error.html` з текстом `str(ex)`.
+  Краще, ніж мовчати (5.9), хоч `Exception` ширший, ніж `stripe.StripeError`.
+- **Фінальний `return render(... 'orders/process.html', {'order': order})`**
+  — це гілка **GET**: сторінка з кнопкою «Сплатити» (форма `POST`).
+- **`payment_completed` і `payment_canceled`** — дві нові view, які
+  викладач починає писати (на екрані тільки заголовки).
+
+**Тонкість, перевірена тестом:** `code=303` у Django **не працює**. Параметра
+`code` у `django.shortcuts.redirect` немає (це прийом з Flask): значення
+тихо ігнорується і відповідь іде зі статусом **302**. Для оплати це не
+заважає — браузер після `302` на `POST` робить `GET` на Stripe. Якщо справді
+потрібен `303`, пишуть `HttpResponseRedirect(session.url, status=303)`
+(`HttpResponseRedirect` приймає `status`) або
+`redirect(...)` з окремим класом. Тест перевіряє `302`.
+
+**У нашій практиці перенесено:**
+
+| Що | Де |
+|---|---|
+| `payment_process` (GET — сторінка, POST — сесія Stripe) | `orders/views.py` |
+| `payment_completed`, `payment_canceled` (прості заглушки; тіла наші, викладач ще не показав) | `orders/views.py` |
+| url `payment/<id>/`, `.../completed/`, `.../canceled/` | `orders/urls.py` |
+| шаблони `process.html`, `payment_error.html`, `completed.html`, `canceled.html` | `orders/templates/orders/` |
+| тести з підміною `stripe.checkout.Session.create` (`unittest.mock.patch`): редірект на `session.url`, `stripe_id`, `unit_amount = 10000`, показ помилки | `orders/test_payments.py` |
+
+Підсумок: **32 тести, `OK`.** Справжній запит до Stripe у тестах **не
+робиться** (підмінено), з вигаданими ключами з 5.5 він і не пройшов би.
+
+Наша імітація FakePay (`order_pay`, `gateway`, webhook із HMAC) лишилась у
+коді як окремий шлях і не заважає; `payment_process` тепер веде на Stripe.

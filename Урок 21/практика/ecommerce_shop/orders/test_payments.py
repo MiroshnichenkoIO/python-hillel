@@ -1,4 +1,6 @@
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -100,3 +102,26 @@ class PaymentTests(TestCase):
         self.assertEqual(good.status_code, 200)
         self.order.refresh_from_db()
         self.assertTrue(self.order.paid)
+
+
+class StripeCheckoutTests(TestCase):
+    setUp = PaymentTests.setUp
+    def test_process_page_and_session(self) -> None:
+        url = reverse('orders:payment_process', args=[self.order.pk])
+        self.assertContains(self.client.get(url), 'Stripe')
+        session = SimpleNamespace(id='cs_test_1', url='https://checkout.stripe.com/pay/cs_test_1')
+        with patch('orders.views.stripe.checkout.Session.create', return_value=session) as create:
+            response = self.client.post(url)
+        self.assertRedirects(response, session.url, fetch_redirect_response=False)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.stripe_id, 'cs_test_1')
+        data = create.call_args.kwargs
+        self.assertEqual(data['client_reference_id'], self.order.pk)
+        self.assertEqual(data['line_items'][0]['price_data']['unit_amount'], 10000)
+        self.assertEqual(data['line_items'][0]['quantity'], 2)
+
+    def test_stripe_error_shown(self) -> None:
+        url = reverse('orders:payment_process', args=[self.order.pk])
+        with patch('orders.views.stripe.checkout.Session.create', side_effect=Exception('boom')):
+            response = self.client.post(url)
+        self.assertContains(response, 'boom')
