@@ -938,3 +938,33 @@ def payment_canceled():
   `render(... 'orders/canceled.html' ...)`.
 - Шаблони `completed.html` і `canceled.html` викладач, очевидно, покаже
   окремо; у нас вони вже є.
+
+### 5.13. `payment_canceled` готова, початок `payment_webhook`
+
+Скриншот 20:34:
+
+```python
+def payment_canceled(request, order_id):
+    """Page for cancel_url"""
+    order = get_object_or_404(Order, id=order_id)
+    return render(request, 'orders/canceled.html', {'order': order})
+
+
+@csrf_exempt
+def payment_webhook():
+    pass
+```
+
+- `payment_canceled` — як і передбачалось (5.12): `(request, order_id)`,
+  шаблон `orders/canceled.html`. Збігається з нашою.
+- **`@csrf_exempt` на `payment_webhook`** — повторення схеми 2.5: запит
+  надсилає **сервер Stripe**, у нього немає CSRF-токена нашої сесії, тож
+  без винятку Django відповів би `403`. Захист тут — не CSRF, а **підпис**
+  запиту (`STRIPE_WEBHOOK_SECRET`, 5.5).
+- Параметрів у функції поки нема (`()`) — буде `request`. Далі очікуємо:
+  читання `request.body`, заголовок `Stripe-Signature`,
+  `stripe.Webhook.construct_event(...)`, обробка події
+  `checkout.session.completed` — за `client_reference_id` знайти замовлення
+  і поставити `paid` (з ідемпотентністю, розділ 3).
+- У нашому коді вже є `payment_webhook` для FakePay (HMAC); коли викладач
+  допише Stripe-версію, замінимо її тіло, залишивши ім'я та `@csrf_exempt`.
