@@ -12,6 +12,6 @@ urlpatterns = [
     path('canceled/<int:order_id>/', views.payment_canceled, name='payment_canceled'),
     path('<int:pk>/pay/', views.order_pay, name='order_pay'),
     path('gateway/<str:payment_id>/', views.gateway, name='gateway'),
-    path('webhook/', views.payment_webhook, name='webhook'),
+    path('webhook/', views.payment_webhook, name='stripe_webhook'),
     path('fakepay-webhook/', views.fakepay_webhook, name='fakepay_webhook'),
 ]

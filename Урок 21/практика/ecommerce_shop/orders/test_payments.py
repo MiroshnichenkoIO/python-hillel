@@ -141,7 +141,7 @@ class StripeWebhookTests(TestCase):
     def post(self, event: dict):
         with patch('orders.views.stripe.Webhook.construct_event', return_value=event):
             return self.client.post(
-                reverse('orders:webhook'), b'{}', content_type='application/json',
+                reverse('orders:stripe_webhook'), b'{}', content_type='application/json',
                 headers={'Stripe-Signature': 't=1,v1=x'},
             )
 
@@ -164,7 +164,7 @@ class StripeWebhookTests(TestCase):
 
     def test_bad_signature_400(self) -> None:
         response = self.client.post(
-            reverse('orders:webhook'), b'{}', content_type='application/json',
+            reverse('orders:stripe_webhook'), b'{}', content_type='application/json',
             headers={'Stripe-Signature': 't=1,v1=bad'},
         )
         self.assertEqual(response.status_code, 400)
@@ -173,5 +173,5 @@ class StripeWebhookTests(TestCase):
 
     def test_broken_body_400(self) -> None:
         with patch('orders.views.stripe.Webhook.construct_event', side_effect=ValueError):
-            response = self.client.post(reverse('orders:webhook'), b'x', content_type='application/json')
+            response = self.client.post(reverse('orders:stripe_webhook'), b'x', content_type='application/json')
         self.assertEqual(response.status_code, 400)

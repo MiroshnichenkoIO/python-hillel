@@ -1164,3 +1164,41 @@ urlpatterns = [
 залишено скрізь). Імена (`payment_process`, `payment_completed`,
 `payment_canceled`) збігаються, тож `reverse` у view працюють. **37 тестів,
 `OK`.**
+
+### 5.19. `orders/urls.py`: готово, `stripe_webhook`
+
+Скриншот 20:48:
+
+```python
+urlpatterns = [
+    path('create/', views.order_create, name='order_create'),
+    path('process/<int:order_id>/', views.payment_process, name="payment_process"),
+    path("completed/<int:order_id>", views.payment_completed, name='payment_completed'),
+    path("canceled/<int:order_id>", views.payment_canceled, name='payment_canceled'),
+    path("webhook/", views.payment_webhook, name='stripe_webhook'),
+]
+```
+
+| Адреса (з префіксом `/orders/`) | View | Хто викликає |
+|---|---|---|
+| `create/` | `order_create` | клієнт: оформлення |
+| `process/<id>/` | `payment_process` | клієнт: кнопка «Сплатити» |
+| `completed/<id>` | `payment_completed` | **браузер клієнта**, повертає Stripe (`success_url`) |
+| `canceled/<id>` | `payment_canceled` | **браузер клієнта** (`cancel_url`) |
+| `webhook/` | `payment_webhook` | **сервер Stripe** (не браузер) |
+
+- Дві «клієнтські» адреси повернення і одна «серверна» — різниця з 2.3:
+  `completed` лише показує сторінку, а `paid` ставить `webhook/`.
+- **Ім'я `stripe_webhook`** (а не `webhook`) — у викладача так; корисно,
+  коли в проєкті буде ще й інший webhook (як наш FakePay). Адреса
+  `/orders/webhook/` — саме її вписують у кабінеті Stripe (Developers →
+  Webhooks) або в `stripe listen --forward-to`.
+- Різнобій лапок (`'...'` / `"..."`) і відсутність кінцевого `/` у
+  `completed` і `canceled` — у викладача; у нашій практиці лапки
+  одинарні (PEP 8 / стиль проєкту), `/` лишено.
+
+**У практиці:** ім'я `webhook` → `stripe_webhook`, тести оновлено.
+**37 тестів, `OK`.** Ліворуч в обох файлах, `urls.py` і `views.py`, набір
+функцій викладача вже відтворено; залишаються шаблони `process.html`,
+`payment_error.html`, `completed.html`, `canceled.html` (у нас прості,
+викладач їх ще не показав) і посилання з сайту на оплату.
