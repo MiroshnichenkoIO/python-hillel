@@ -103,13 +103,13 @@ def payment_process(request: HttpRequest, order_id: int) -> HttpResponse:
 
 
 def payment_completed(request: HttpRequest, order_id: int) -> HttpResponse:
-    """Page after Stripe Checkout, status is set by webhook"""
+    """Page for success_url"""
     order = get_object_or_404(Order, id=order_id)
     return render(request, 'orders/completed.html', {'order': order})
 
 
 def payment_canceled(request: HttpRequest, order_id: int) -> HttpResponse:
-    """Page after canceled Stripe Checkout"""
+    """Page for cancel_url"""
     order = get_object_or_404(Order, id=order_id)
     return render(request, 'orders/canceled.html', {'order': order})
 

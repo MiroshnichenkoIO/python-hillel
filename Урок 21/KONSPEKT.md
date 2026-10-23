@@ -912,3 +912,29 @@ def payment_canceled():
 Нагадування (2.3): ця сторінка лише **показує** результат; статус `paid`
 ставить webhook Stripe. У нашій практиці view та шаблони `completed.html` /
 `canceled.html` уже є (5.10); коли викладач допише своє — звіримо.
+
+### 5.12. `payment_completed` готова, початок `payment_canceled`
+
+Скриншот 20:32:
+
+```python
+def payment_completed(request, order_id):
+    """Page for success_url"""
+    order = get_object_or_404(Order, id=order_id)
+    return render(request, 'orders/completed.html', {'order': order})
+
+
+def payment_canceled():
+    """Page for cancel_url"""
+    order = get_object_or_404(Order, )      # пишеться
+```
+
+- `payment_completed` — рівно те, що ми вже мали: знайти замовлення,
+  показати `orders/completed.html`. Докстрінги в практиці вирівняно під
+  викладача («Page for success_url» / «Page for cancel_url»).
+- `payment_canceled` на екрані ще **без параметрів** (`()` — імовірно
+  дійде до `(request, order_id)`, інакше `reverse(..., args=[order.id])`
+  не зможе передати номер). Далі: `get_object_or_404(Order, id=order_id)` і
+  `render(... 'orders/canceled.html' ...)`.
+- Шаблони `completed.html` і `canceled.html` викладач, очевидно, покаже
+  окремо; у нас вони вже є.
