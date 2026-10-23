@@ -178,3 +178,17 @@ class StripeWebhookTests(TestCase):
         with patch('orders.views.stripe.Webhook.construct_event', side_effect=ValueError):
             response = self.client.post(reverse('orders:stripe_webhook'), b'x', content_type='application/json')
         self.assertEqual(response.status_code, 400)
+
+
+class ResultPagesTests(TestCase):
+    setUp = PaymentTests.setUp
+
+    def test_canceled_page_links_back_to_payment(self) -> None:
+        response = self.client.get(reverse('orders:payment_canceled', args=[self.order.pk]))
+        self.assertTemplateUsed(response, 'orders/canceled.html')
+        self.assertContains(response, f'Ви скасували платіж для замовлення №{self.order.pk}')
+        self.assertContains(response, reverse('orders:payment_process', args=[self.order.pk]))
+
+    def test_completed_page(self) -> None:
+        response = self.client.get(reverse('orders:payment_completed', args=[self.order.pk]))
+        self.assertTemplateUsed(response, 'orders/completed.html')
