@@ -777,3 +777,57 @@ def payment_process(request, order_id):
 - **Далі** імовірно: `'product_data': {'name': item.product.name}` — назва
   в чеку, і `'quantity': item.quantity` (на рівні позиції, поруч із
   `price_data`). Підтвердимо за наступним скриншотом.
+
+### 5.9. `payment_process`: створення сесії Stripe
+
+Скриншот 20:26 — продовження 5.8; припущення про `product_data` і `quantity`
+підтвердились:
+
+```python
+        for item in order.items.all():
+            session_data['line_items'].append({
+                'price_data': {
+                    'unit_amount': int(item.price * 100),
+                    'currency': 'uah',
+                    'product_data': {
+                        'name': item.product.name,
+                    },
+                },
+                'quantity': item.quantity,
+            })
+
+        try:
+            session = stripe.checkout.Session.create(**session_data)
+            order.stripe_id = session.id
+            order.save(update_fields=['stripe_id'])
+            return          # ← ще пишеться (імовірно редірект на session.url)
+        except:
+            pass            # ← заглушка
+```
+
+**Позиція чека** тепер повна: `price_data` (сума в копійках, валюта `'uah'`,
+`product_data.name` — назва в чеку) + `quantity` **поруч** з `price_data`,
+а не всередині. Загальна сума в Stripe = сума позицій `unit_amount × quantity`.
+
+**Створення сесії:**
+
+- `stripe.checkout.Session.create(**session_data)` — **мережевий запит** до
+  API Stripe; `**` розпаковує словник у іменовані аргументи. У відповіді —
+  об'єкт сесії з `id` (`cs_test_...`) і `url` (сторінка оплати на боці
+  Stripe).
+- `order.stripe_id = session.id` + `order.save(update_fields=['stripe_id'])` —
+  зберігаємо id сесії в замовленні (поле з 5, міграція 5.3).
+  `update_fields` оновлює **лише** цю колонку (швидше й не зачепить інші
+  поля, якщо вони змінились паралельно).
+- Далі, імовірно, `return redirect(session.url, code=303)` — другий редірект
+  зі схеми 2.2, цього разу на **зовнішній** сайт Stripe. Рядок `return` на
+  екрані ще порожній.
+
+**Зауваження до заглушки `except: pass`:**
+
+- голий `except` ловить **усе**, навіть помилку в самому коді, а `pass`
+  мовчки її ковтає — клієнт натисне «Сплатити», а нічого не станеться;
+- правильно ловити конкретну помилку Stripe (`stripe.StripeError`),
+  логувати її і показувати користувачу повідомлення;
+- Stripe-запит тут **не** у транзакції (`payment_process` без `@atomic`) —
+  це правильно (див. 5.1): мережевий виклик не тримає блокувань бази.
