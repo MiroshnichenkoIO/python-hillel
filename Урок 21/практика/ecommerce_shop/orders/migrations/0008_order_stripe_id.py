@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AddField(
-            model_name='customer',
+            model_name='order',
             name='stripe_id',
             field=models.CharField(blank=True, max_length=250, verbose_name='Stripe ID'),
         ),
