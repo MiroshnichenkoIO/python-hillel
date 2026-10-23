@@ -101,8 +101,8 @@ class ShopTests(TestCase):
             self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
             self.client.post(reverse('orders:order_create'), CUSTOMER)
         self.assertEqual(Customer.objects.filter(user=user).count(), 1)
-        self.assertEqual(Customer.objects.get(user=user).city, 'Kyiv')
         self.assertEqual(Order.objects.count(), 2)
+        self.assertEqual({o.customer.user for o in Order.objects.all()}, {user})
 
     def test_order_keeps_contacts_after_customer_deleted(self) -> None:
         self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
@@ -124,6 +124,7 @@ class ShopTests(TestCase):
     def test_checkout_form_prefilled_from_profile(self) -> None:
         user = get_user_model().objects.create_user('ihor', password='x')
         Customer.objects.filter(user=user).update(**CUSTOMER)
+        self.client.post(reverse('cart:cart_add', args=[self.phone.pk]), {'quantity': 1})
         self.assertNotContains(self.client.get(reverse('orders:order_create')), 'Shevchenka')
         self.client.force_login(user)
         self.assertContains(self.client.get(reverse('orders:order_create')), 'Shevchenka 1')

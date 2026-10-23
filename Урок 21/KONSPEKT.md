@@ -582,3 +582,53 @@ migrations.AddField(
 
 Виконано: у `Урок 21/практика/ecommerce_shop` створено нову `db.sqlite3` і
 застосовано `0001`–`0008`, статус `[X]` для всіх.
+
+### 5.4. Наш `order_create` переписано за викладачем
+
+`orders/views.py` тепер повторює скриншоти 5.1–5.2: `@transaction.atomic` на
+view, `form.save(commit=False)`, `get_or_create` профілю, цикл `OrderItem`,
+`cart.clear()`, `redirect('orders:payment_process', order_id=order.id)`.
+Шаблон `create.html` перейменовано в `created.html` (як у викладача).
+Додано `payment_process` + url `payment/<int:order_id>/` — поки він веде на
+імітацію FakePay (`start_payment` → `gateway`); коли викладач покаже Stripe,
+тіло цієї view замінимо на створення Checkout Session.
+
+Що змінилось порівняно з уроком 20 (два тести довелося поправити):
+
+1. **Порожній кошик → редірект** на `cart:cart_detail` навіть для GET.
+   Тест «форма підставляється з профілю» тепер спершу кладе товар у кошик.
+2. **Профіль не доповнюється.** Сигнал при реєстрації вже створив **порожній**
+   `Customer`; `get_or_create` його знаходить і нічого не записує
+   (`defaults` діють лише при створенні). Адреса з замовлення в профіль не
+   потрапляє, а в уроці 20 наш `create_order` її дописував. Тест тепер
+   перевіряє лише, що обидва замовлення прив'язані до одного користувача.
+3. **Немає перевірки залишку** (`OutOfStockError`): сервіс `create_order`
+   і його тести лишились, але view його більше не викликає.
+
+Підсумок: **30 тестів, `OK`.**
+
+### 5.5. Ключі Stripe в `settings.py`
+
+Скриншот 20:11, кінець `settings.py`:
+
+```python
+CART_SESSION_ID = 'cart'
+STRIPE_PUBLISHABLE_KEY = 'pk_test_51MockPublishableKeyForDevelopment'
+STRIPE_SECRET_KEY = "sk_test_51MockSecretKeyForDevelopment"
+STRIPE_WEBHOOK_SECRET = "whsec_MockWebhoo...   # рядок ще не дописаний
+```
+
+| Ключ | Префікс | Призначення |
+|---|---|---|
+| `STRIPE_PUBLISHABLE_KEY` | `pk_` | публічний, потрапляє в браузер |
+| `STRIPE_SECRET_KEY` | `sk_` | секретний, лише на сервері, для запитів до API |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_` | перевірка підпису webhook (наш `PAYMENT_SECRET` з FakePay — те саме за змістом) |
+
+`test` у префіксі — тестовий режим Stripe (гроші не списуються), `Mock...` —
+вигадані значення для розробки.
+
+**У нас:** ключі читаються з оточення, а в коді лежать лише такі самі
+вигадані значення за замовчуванням (`os.environ.get(...)`). Справжні
+`sk_live_...` у git класти не можна — тільки змінні оточення / `.env`.
+Рядок `whsec_` у викладача обірваний; ми взяли `whsec_MockWebhookSecretForDevelopment`
+(це наше припущення).

@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_exempt
@@ -6,34 +7,69 @@ from django.views.decorators.http import require_POST
 from cart.cart import Cart
 
 from .forms import OrderCreateForm
-from .models import Order
+from .models import Customer, Order, OrderItem
 from .payments import (
     InvalidSignatureError, PaymentNotAllowedError, build_event, handle_event, sign, start_payment,
 )
-from .services import EmptyCartError, OutOfStockError, create_order
 
 
+@transaction.atomic
 def order_create(request: HttpRequest) -> HttpResponse:
     """Checkout"""
-    error = ''
-    initial_data = {}
-    if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
-        c = request.user.customer_profile
-        initial_data = {
-            'first_name': c.first_name, 'last_name': c.last_name, 'email': c.email,
-            'phone': c.phone, 'address': c.address, 'city': c.city,
-        }
-    form = OrderCreateForm(request.POST or None, initial=initial_data)
-    if request.method == 'POST' and form.is_valid():
-        try:
-            order = create_order(Cart(request), form.cleaned_data, request.user)
-        except EmptyCartError:
-            error = 'Кошик порожній'
-        except OutOfStockError as exc:
-            error = f'Недостатньо на складі: {exc}'
-        else:
-            return redirect('orders:order_detail', pk=order.pk)
-    return render(request, 'orders/create.html', {'form': form, 'error': error})
+    cart = Cart(request)
+    if len(cart) == 0:
+        return redirect('cart:cart_detail')
+    if request.method == 'POST':
+        form = OrderCreateForm(request.POST)
+        if form.is_valid():
+            order = form.save(commit=False)
+            if request.user.is_authenticated:
+                customer, _ = Customer.objects.get_or_create(
+                    user=request.user,
+                    defaults={
+                        'first_name': order.first_name,
+                        'last_name': order.last_name,
+                        'email': order.email,
+                        'phone': order.phone,
+                        'address': order.address,
+                        'city': order.city,
+                    },
+                )
+                order.customer = customer
+            order.save()
+            for item in cart:
+                OrderItem.objects.create(
+                    order=order,
+                    product=item['product'],
+                    price=item['price'],
+                    quantity=item['quantity'],
+                )
+            cart.clear()
+            return redirect('orders:payment_process', order_id=order.id)
+    else:
+        initial_data = {}
+        if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
+            c = request.user.customer_profile
+            initial_data = {
+                'first_name': c.first_name,
+                'last_name': c.last_name,
+                'email': c.email,
+                'phone': c.phone,
+                'address': c.address,
+                'city': c.city,
+            }
+        form = OrderCreateForm(initial=initial_data)
+    return render(request, 'orders/created.html', {'cart': cart, 'form': form})
+
+
+def payment_process(request: HttpRequest, order_id: int) -> HttpResponse:
+    """Payment start, FakePay until Stripe"""
+    get_object_or_404(Order, pk=order_id)
+    try:
+        payment_id = start_payment(order_id)
+    except PaymentNotAllowedError:
+        return redirect('orders:order_detail', pk=order_id)
+    return redirect('orders:gateway', payment_id=payment_id)
 
 
 def order_detail(request: HttpRequest, pk: int) -> HttpResponse:

@@ -138,3 +138,7 @@ MAILERS = {
 
 
 PAYMENT_SECRET = os.environ.get('PAYMENT_SECRET', 'dev-only-secret')
+
+STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', 'pk_test_51MockPublishableKeyForDevelopment')
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_51MockSecretKeyForDevelopment')
+STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', 'whsec_MockWebhookSecretForDevelopment')
