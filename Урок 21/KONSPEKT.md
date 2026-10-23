@@ -1069,3 +1069,36 @@ def payment_webhook(request):
 **Як перевірити з реальним Stripe (коли будуть справжні тестові ключі):**
 `stripe listen --forward-to localhost:8000/orders/webhook/` — CLI друкує
 `whsec_...`; його кладуть у змінну оточення `STRIPE_WEBHOOK_SECRET`.
+
+### 5.16. `payment_webhook`: обробка `checkout.session.completed`
+
+Скриншот 20:40 — викладач дописує обробку події:
+
+```python
+    if event["type"] == 'checkout.session.completed':
+        session = event['data']['object']
+        if session.mode == 'payment' and session.payment_status == 'paid':
+            order_id = session.get('client_reference_id')
+            if_                      # пишеться: перевірка, що order_id є
+```
+
+- **`event["type"] == 'checkout.session.completed'`** — Stripe шле багато
+  типів подій; нас цікавить завершений Checkout.
+- **`session = event['data']['object']`** — сама сесія з тими полями, які
+  ми передавали в 5.7.
+- **`session.mode == 'payment'` і `session.payment_status == 'paid'`** —
+  тільки разова оплата і тільки якщо гроші справді отримані. Звернення
+  через **крапку** (`session.mode`), бо об'єкти бібліотеки (`StripeObject`)
+  підтримують і атрибути, і ключі словника; `session.get(...)` — як у
+  словника.
+- **`order_id = session.get('client_reference_id')`** — наш номер
+  замовлення (5.7). `.get` не падає, якщо ключа раптом нема (повертає
+  `None`) — тому наступний `if` (на екрані `if_`) ймовірно перевірить
+  `if order_id:` / знайде `Order`.
+- Далі очікуємо: знайти `Order`, поставити `paid = True`, зберегти.
+
+У практиці `payment_webhook` вирівняно під цей стиль (крапкова нотація,
+`.get('client_reference_id')`), блокування `select_for_update` і перевірка
+`not order.paid` лишились наші (ідемпотентність, розділ 3). У тестах
+сесія — `AttrDict` (словник з доступом через крапку, як `StripeObject`).
+**37 тестів, `OK`.**
