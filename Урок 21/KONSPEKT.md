@@ -1426,3 +1426,39 @@ templates/
 **У практиці:** посилання додано, тест перевіряє його адресу. **37 тестів,
 `OK`.** Сторінка оплати `process.html` у викладача готова; лишились
 `completed.html` і `canceled.html`.
+
+### 6.8. `completed.html`: початок
+
+Скриншот 21:07 — викладач переходить до сторінки після оплати
+(`success_url`):
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Дякуємо за замовлення!</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container mt-5 text-center">
+
+    </div>
+</body>
+</html>
+```
+
+- Шапка та Bootstrap — **така ж, як у `process.html`** (6.3): копіюється
+  і змінюється лише `<title>`.
+- **`container mt-5 text-center`** — на відміну від `process.html`, де
+  вирівнювання було на внутрішній картці (`card-body text-center`), тут
+  `text-center` поставлено **одразу на контейнер**: весь вміст по центру.
+- Тіло поки порожнє (курсор на рядку 10). Очікуємо повідомлення на кшталт
+  «Дякуємо!» і посилання на головну; змінну `order` view передає
+  (`{'order': order}`), номер замовлення можна вивести `{{ order.id }}`.
+- Нагадування (2.3): ця сторінка лише **показує** подяку. Статус `paid`
+  ставить webhook; тому тут краще не обіцяти «оплачено», а писати
+  нейтрально.
+
+**У практиці:** `completed.html` відтворено цією розміткою (поки порожнє
+тіло). **37 тестів, `OK`.**
