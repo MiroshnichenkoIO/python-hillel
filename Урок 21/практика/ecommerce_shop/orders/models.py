@@ -20,6 +20,7 @@ class Customer(models.Model):
     phone = models.CharField(max_length=20, verbose_name='Phone')
     address = models.CharField(max_length=100, verbose_name='Address')
     city = models.CharField(max_length=50, verbose_name='City')
+    stripe_id = models.CharField(max_length=250, blank=True, verbose_name='Stripe ID')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Created at')
 
     class Meta:
