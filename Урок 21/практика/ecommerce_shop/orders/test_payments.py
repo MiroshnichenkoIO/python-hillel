@@ -111,6 +111,7 @@ class StripeCheckoutTests(TestCase):
         response = self.client.get(url)
         self.assertTemplateUsed(response, 'orders/process.html')
         self.assertContains(response, 'Сплатити через Stripe')
+        self.assertContains(response, reverse('orders:payment_canceled', args=[self.order.pk]))
         session = SimpleNamespace(id='cs_test_1', url='https://checkout.stripe.com/pay/cs_test_1')
         with patch('orders.views.stripe.checkout.Session.create', return_value=session) as create:
             response = self.client.post(url)

@@ -17,6 +17,7 @@
                             {% csrf_token %}
                             <button type="submit" class="btn btn-success btn-lg w-100 mt-3">Сплатити через Stripe</button>
                         </form>
+                        <a href="{% url 'orders:payment_canceled' order.id %}" class="btn btn-link text-danger mt-3">Скасувати</a>
                     </div>
                 </div>
             </div>
