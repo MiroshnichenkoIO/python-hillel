@@ -1462,3 +1462,28 @@ templates/
 
 **У практиці:** `completed.html` відтворено цією розміткою (поки порожнє
 тіло). **37 тестів, `OK`.**
+
+### 6.9. `canceled.html`: початок
+
+Скриншот 21:11 — така сама заготовка для сторінки скасування (`cancel_url`):
+
+```html
+<head>
+    <meta charset="UTF-8">
+    <title>Оплату скасовано</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container mt-5 text-ce...">    <!-- набирається, імовірно text-center -->
+
+</body>
+```
+
+- Як і `completed.html` (6.8): копія шапки з Bootstrap, змінено `<title>`
+  («Оплату скасовано») і та сама розмітка `container mt-5 text-center`.
+- Тіло порожнє; закриваючий `</div>` ще не додано (IDE підкреслює
+  помилку). Очікуємо текст про скасування і посилання «Повернутись до
+  оплати» → `{% url 'orders:payment_process' order.id %}`.
+
+**У практиці:** `canceled.html` відтворено (з закритим `div`, клас —
+`text-center`, як у `completed.html`). **37 тестів, `OK`.**
