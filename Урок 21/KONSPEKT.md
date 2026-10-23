@@ -885,3 +885,30 @@ def payment_canceled()    # починає
 
 Наша імітація FakePay (`order_pay`, `gateway`, webhook із HMAC) лишилась у
 коді як окремий шлях і не заважає; `payment_process` тепер веде на Stripe.
+
+### 5.11. `payment_completed`: початок
+
+Скриншот 20:31 — викладач пише view для `success_url`:
+
+```python
+def payment_completed(request, ...):
+    """Page for success_url"""
+    order = get_object_or_404(...)      # аргументи ще не введені (IDE підказує klass, *args)
+
+
+def payment_canceled():
+    pass                                 # поки заглушка
+```
+
+- Докстрінг **«Page for success_url»** — це саме та адреса, яку ми передали
+  Stripe у `session_data['success_url']` (5.7). Після оплати Stripe повертає
+  клієнта сюди.
+- `get_object_or_404(Order, id=order_id)` — знову знайти замовлення за
+  номером з адреси (`args=[order.id]` у `reverse`).
+- `payment_canceled` ще порожня: `pass`, без параметрів.
+- Підказка IDE `klass: Type[_T] | Manager[_T] | QuerySet[_T]` — перший
+  аргумент `get_object_or_404` може бути моделлю, менеджером або QuerySet.
+
+Нагадування (2.3): ця сторінка лише **показує** результат; статус `paid`
+ставить webhook Stripe. У нашій практиці view та шаблони `completed.html` /
+`canceled.html` уже є (5.10); коли викладач допише своє — звіримо.
