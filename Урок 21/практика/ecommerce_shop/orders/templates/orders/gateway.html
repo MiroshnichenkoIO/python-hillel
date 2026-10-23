@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>FakePay — оплата замовлення №{{ order.pk }}</h1>
+<p>До сплати: {{ order.get_global_cost }} грн</p>
+<form method="post">{% csrf_token %}
+<button name="pay">Сплатити</button>
+<button name="cancel">Скасувати</button>
+</form>
+{% endblock %}
