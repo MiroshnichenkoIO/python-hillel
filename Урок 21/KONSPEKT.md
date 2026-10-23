@@ -1202,3 +1202,39 @@ urlpatterns = [
 функцій викладача вже відтворено; залишаються шаблони `process.html`,
 `payment_error.html`, `completed.html`, `canceled.html` (у нас прості,
 викладач їх ще не показав) і посилання з сайту на оплату.
+
+## 6. Шаблони оплати
+
+### 6.1. Файли шаблонів
+
+Скриншот 20:50: викладач створює три шаблони в **кореневій** папці
+`templates/orders/` (поруч із `templates/base.html`, а не в
+`orders/templates/orders/`):
+
+```
+templates/
+└── orders/
+    ├── canceled.html
+    ├── completed.html
+    └── process.html
+```
+
+- Імена збігаються з тими, що вже названі у view: `orders/process.html`
+  (`payment_process`), `orders/completed.html` (`payment_completed`),
+  `orders/canceled.html` (`payment_canceled`). `payment_error.html` буде
+  поруч.
+- PyCharm створює порожній каркас:
+  `<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8">
+  <title>Title</title> </head> <body></body> </html>` — `Title` треба
+  замінити, а `body` наповнити. Каркас без `{% extends 'base.html' %}`
+  означає окрему повну сторінку; чи успадковує він `base.html`, побачимо
+  далі.
+- **Два місця для шаблонів у Django:** `DIRS` у `TEMPLATES` (кореневі,
+  `BASE_DIR / 'templates'`) і `APP_DIRS=True` (папка `templates` у кожному
+  додатку). Шлях у `render(request, 'orders/process.html')` однаковий в
+  обох; Django шукає спочатку в `DIRS`, потім у додатках.
+
+**У практиці** `process.html`, `completed.html`, `canceled.html`,
+`payment_error.html` перенесено в `templates/orders/`, як у викладача.
+Решта шаблонів `orders/` (`created.html`, `order_detail.html`,
+`gateway.html`) лишаються в додатку. Тести: **37, `OK`.**
