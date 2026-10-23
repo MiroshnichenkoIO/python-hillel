@@ -968,3 +968,60 @@ def payment_webhook():
   і поставити `paid` (з ідемпотентністю, розділ 3).
 - У нашому коді вже є `payment_webhook` для FakePay (HMAC); коли викладач
   допише Stripe-версію, замінимо її тіло, залишивши ім'я та `@csrf_exempt`.
+
+### 5.14. `payment_webhook`: перевірка підпису Stripe
+
+Скриншот 20:38:
+
+```python
+@csrf_exempt
+def payment_webhook(request):
+    """Safety handler for webhook..."""
+    payload = request.body
+    sig_header = request.META.get("HTTP_STRIPE_SIGNATURE")
+    event = None
+
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
+        )
+    except ValueError:
+        return HttpResponse(status=400)
+    except stripe.error.SignatureVerificationError:
+        return HttpResponse(status=400)
+    ...                      # далі — обробка події
+```
+
+- **`request.body`** — **сирі байти** тіла запиту. Підпис рахується саме від
+  них, тому JSON не розбирають (`json.loads`) і не перекодовують до
+  перевірки: зміниться хоч пробіл — підпис не збіжиться.
+- **`request.META.get("HTTP_STRIPE_SIGNATURE")`** — заголовок
+  `Stripe-Signature`. У Django довільні заголовки лежать у `request.META`
+  з префіксом `HTTP_`, дефіси → підкреслення, регістр верхній.
+  (Сучасніше: `request.headers.get('Stripe-Signature')`, як у нашому
+  FakePay-webhook.) Містить мітку часу і підпис: `t=...,v1=...`.
+- **`stripe.Webhook.construct_event(payload, sig_header, secret)`** —
+  перевіряє підпис секретом `whsec_...` (`STRIPE_WEBHOOK_SECRET`, 5.5),
+  перевіряє, що запит не застарілий (захист від повтору старого), і повертає
+  об'єкт `event`. Те саме, що наш `hmac.compare_digest` у FakePay, але з
+  часом і форматом Stripe.
+- **Дві помилки → `400`:**
+  - `ValueError` — тіло не є коректним JSON;
+  - `SignatureVerificationError` — підпис невірний (підробка або не той
+    секрет).
+  `400` кажуть Stripe «запит поганий» — і він такий запит не повторює як
+  валідний. Нічого в базі при цьому не змінюється.
+- **`event = None`** до `try` — щоб змінна існувала в усіх гілках (звичка
+  з прикладу з документації Stripe).
+- Перед обробкою перевірка підпису **обов'язкова**: webhook-адреса
+  відкрита всьому інтернету і `@csrf_exempt`; без підпису будь-хто міг би
+  надіслати «оплачено» і отримати товар безкоштовно (2.3).
+
+**Перевірено в нашому середовищі:** у `stripe==16.0.0` є і
+`stripe.error.SignatureVerificationError`, і короткий
+`stripe.SignatureVerificationError` — це один і той самий клас, тож запис
+викладача працює.
+
+Далі очікуємо: `if event['type'] == 'checkout.session.completed':` — взяти
+`session = event['data']['object']`, за `session.client_reference_id`
+знайти `Order`, поставити `paid` і т. д. (з ідемпотентністю, розділ 3).
