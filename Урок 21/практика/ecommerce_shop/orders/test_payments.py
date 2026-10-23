@@ -95,7 +95,7 @@ class PaymentTests(TestCase):
         start_payment(self.order.pk)
         self.order.refresh_from_db()
         body = self.event()
-        url = reverse('orders:webhook')
+        url = reverse('orders:fakepay_webhook')
         bad = self.client.post(url, body, content_type='application/json', headers={'X-Signature': 'x'})
         self.assertEqual(bad.status_code, 400)
         good = self.client.post(url, body, content_type='application/json', headers={'X-Signature': sign(body)})
@@ -125,3 +125,49 @@ class StripeCheckoutTests(TestCase):
         with patch('orders.views.stripe.checkout.Session.create', side_effect=Exception('boom')):
             response = self.client.post(url)
         self.assertContains(response, 'boom')
+
+
+class StripeWebhookTests(TestCase):
+    setUp = PaymentTests.setUp
+
+    def event(self, **session: object) -> dict:
+        data = {'mode': 'payment', 'payment_status': 'paid', 'client_reference_id': str(self.order.pk)}
+        return {'type': 'checkout.session.completed', 'data': {'object': {**data, **session}}}
+
+    def post(self, event: dict):
+        with patch('orders.views.stripe.Webhook.construct_event', return_value=event):
+            return self.client.post(
+                reverse('orders:webhook'), b'{}', content_type='application/json',
+                headers={'Stripe-Signature': 't=1,v1=x'},
+            )
+
+    def test_completed_marks_paid_once(self) -> None:
+        self.assertEqual(self.post(self.event()).status_code, 200)
+        self.order.refresh_from_db()
+        self.assertTrue(self.order.paid)
+        self.assertEqual(self.order.status, 'paid')
+        self.assertEqual(self.post(self.event()).status_code, 200)
+
+    def test_unpaid_session_ignored(self) -> None:
+        self.post(self.event(payment_status='unpaid'))
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.paid)
+
+    def test_other_event_ignored(self) -> None:
+        self.post({'type': 'charge.refunded', 'data': {'object': {}}})
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.paid)
+
+    def test_bad_signature_400(self) -> None:
+        response = self.client.post(
+            reverse('orders:webhook'), b'{}', content_type='application/json',
+            headers={'Stripe-Signature': 't=1,v1=bad'},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.order.refresh_from_db()
+        self.assertFalse(self.order.paid)
+
+    def test_broken_body_400(self) -> None:
+        with patch('orders.views.stripe.Webhook.construct_event', side_effect=ValueError):
+            response = self.client.post(reverse('orders:webhook'), b'x', content_type='application/json')
+        self.assertEqual(response.status_code, 400)

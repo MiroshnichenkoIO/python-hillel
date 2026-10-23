@@ -1025,3 +1025,47 @@ def payment_webhook(request):
 Далі очікуємо: `if event['type'] == 'checkout.session.completed':` — взяти
 `session = event['data']['object']`, за `session.client_reference_id`
 знайти `Order`, поставити `paid` і т. д. (з ідемпотентністю, розділ 3).
+
+### 5.15. Webhook Stripe перенесено в практику
+
+`orders/views.py` тепер має `payment_webhook` за викладачем (5.14):
+`request.body` → `HTTP_STRIPE_SIGNATURE` → `stripe.Webhook.construct_event`
+→ `400` при `ValueError` / `SignatureVerificationError`.
+
+Те, що викладач ще **не показав** (написано нами за документацією Stripe —
+звіримо, коли він допише):
+
+```python
+    if event['type'] == 'checkout.session.completed':
+        session = event['data']['object']
+        if session['mode'] == 'payment' and session['payment_status'] == 'paid':
+            with transaction.atomic():
+                order = Order.objects.select_for_update().filter(
+                    id=session['client_reference_id']).first()
+                if order is not None and not order.paid:
+                    order.status = 'paid'
+                    order.paid = True
+                    order.save(update_fields=['status', 'paid', 'updated_at'])
+    return HttpResponse(status=200)
+```
+
+- подія **`checkout.session.completed`** — Stripe надсилає її, коли клієнт
+  завершив Checkout; `payment_status == 'paid'` — гроші справді отримані
+  (для відкладених методів оплати подія може прийти зі статусом `unpaid`);
+- замовлення шукаємо за **`client_reference_id`** (5.7) — наш номер, який
+  ми самі передали Stripe;
+- **ідемпотентність** (розділ 3): `select_for_update` + `if not order.paid`;
+  повторний webhook нічого не змінює і отримує той самий `200`;
+- на інші типи подій теж відповідаємо `200`, щоб Stripe не повторював їх.
+
+Через це FakePay-webhook перейменовано в `fakepay_webhook`
+(url `fakepay-webhook/`, ім'я `fakepay_webhook`); Stripe-версія займає
+`webhook/` (ім'я `webhook`).
+
+Тести (`StripeWebhookTests`, підпис підмінюється): оплата ставить `paid` і
+повтор нічого не ламає; `unpaid` та інші події ігноруються; невірний підпис
+і зіпсоване тіло → `400`. Разом **37 тестів, `OK`.**
+
+**Як перевірити з реальним Stripe (коли будуть справжні тестові ключі):**
+`stripe listen --forward-to localhost:8000/orders/webhook/` — CLI друкує
+`whsec_...`; його кладуть у змінну оточення `STRIPE_WEBHOOK_SECRET`.

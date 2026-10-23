@@ -144,9 +144,35 @@ def gateway(request: HttpRequest, payment_id: str) -> HttpResponse:
 
 
 @csrf_exempt
-@require_POST
 def payment_webhook(request: HttpRequest) -> HttpResponse:
-    """Webhook from the provider"""
+    """Safety handler for webhook"""
+    payload = request.body
+    sig_header = request.META.get('HTTP_STRIPE_SIGNATURE')
+    event = None
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET,
+        )
+    except ValueError:
+        return HttpResponse(status=400)
+    except stripe.error.SignatureVerificationError:
+        return HttpResponse(status=400)
+    if event['type'] == 'checkout.session.completed':
+        session = event['data']['object']
+        if session['mode'] == 'payment' and session['payment_status'] == 'paid':
+            with transaction.atomic():
+                order = Order.objects.select_for_update().filter(id=session['client_reference_id']).first()
+                if order is not None and not order.paid:
+                    order.status = 'paid'
+                    order.paid = True
+                    order.save(update_fields=['status', 'paid', 'updated_at'])
+    return HttpResponse(status=200)
+
+
+@csrf_exempt
+@require_POST
+def fakepay_webhook(request: HttpRequest) -> HttpResponse:
+    """Webhook of FakePay"""
     try:
         handle_event(request.body, request.headers.get('X-Signature', ''))
     except InvalidSignatureError:
