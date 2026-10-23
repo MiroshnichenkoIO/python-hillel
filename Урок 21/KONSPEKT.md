@@ -485,3 +485,65 @@ def order_create(request):
 Для Stripe це важливо: створення Checkout Session — мережевий запит, і
 тримати заради нього блокування рядків не варто.
 
+
+### 5.2. `order_create`: готово, редірект на оплату
+
+Скриншот 20:05 — продовження 5.1:
+
+```python
+            for item in cart:
+                OrderItem.objects.create(
+                    order=order,
+                    product=item['product'],
+                    price=item['price'],
+                    quantity=item['quantity'],
+                )
+            cart.clear()
+            # return render(request, 'orders/created.html', {'order': order})
+            return redirect("orders:payment_process", order_id=order.id)
+    else:
+        initial_data = {}
+        if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
+            c = request.user.customer_profile
+            initial_data = {
+                'first_name': c.first_name, 'last_name': c.last_name,
+                'email': c.email, 'phone': c.phone,
+                'address': c.address, 'city': c.city,
+            }
+        form = OrderCreateForm(initial=initial_data)
+    return render(request, 'orders/created.html', {'cart': cart, 'form': form})
+```
+
+Що важливо:
+
+- **Рядки замовлення:** для кожної позиції кошика — `OrderItem` з **ціною-
+  знімком** `item['price']` (урок 20, 2.4). Кожен `create` запускає
+  сигнал `reduce_product_stock`.
+- **`cart.clear()`** — кошик очищається вже після створення рядків.
+- **Було/стало:** закоментований `return render(... 'created.html' ...)` —
+  стара сторінка «замовлення створено». Тепер замість неї
+  **`redirect("orders:payment_process", order_id=order.id)`** — перший
+  редірект зі схеми 2.2: клієнта ведуть на **оплату**. Це PRG (2.1): після
+  `POST` не рендер, а редірект.
+- **`order_id=order.id`:** ключове слово має збігатися з іменем параметра в
+  `urls.py` (`path('<int:order_id>/payment/', ...)`) і в view
+  `payment_process(request, order_id)`. Цього url ще немає — його викладач
+  напише далі.
+- **Гілка `else` (GET):** порожня форма. Якщо користувач залогінений і має
+  `customer_profile`, поля **підставляються з профілю** (`initial=`) —
+  зручність, що ми вже робили в уроці 20.
+- **Фінальний `render`** показує форму: шаблон `orders/created.html` (назва
+  в нього така, хоч це форма оформлення) отримує `cart` і `form`.
+- **Помилка форми:** якщо `is_valid()` = `False`, виконання падає до того ж
+  `render` з уже заповненою формою (з помилками).
+
+**Транзакція і редірект:** `@atomic` фіксує `COMMIT` при виході з функції,
+тобто **до** того, як браузер піде на `payment_process`. Тому на сторінці
+оплати замовлення вже гарантовано є в базі. Якщо ж усередині станеться
+виняток — відкотиться все, і редіректу не буде.
+
+**Порівняйте з нашим варіантом:** у нас `order_create` після
+`create_order` редіректить на `order_detail`, а оплата — кнопка «Сплатити»
+(`order_pay`). У викладача оплата починається **автоматично** одразу після
+оформлення. Це легко повторити: у `else` гілки успіху замінити
+`redirect('orders:order_detail', ...)` на редірект у `payment_process`.
