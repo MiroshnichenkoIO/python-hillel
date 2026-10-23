@@ -159,9 +159,10 @@ def payment_webhook(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=400)
     if event['type'] == 'checkout.session.completed':
         session = event['data']['object']
-        if session['mode'] == 'payment' and session['payment_status'] == 'paid':
+        if session.mode == 'payment' and session.payment_status == 'paid':
+            order_id = session.get('client_reference_id')
             with transaction.atomic():
-                order = Order.objects.select_for_update().filter(id=session['client_reference_id']).first()
+                order = Order.objects.select_for_update().filter(id=order_id).first()
                 if order is not None and not order.paid:
                     order.status = 'paid'
                     order.paid = True

@@ -127,12 +127,16 @@ class StripeCheckoutTests(TestCase):
         self.assertContains(response, 'boom')
 
 
+class AttrDict(dict):
+    __getattr__ = dict.__getitem__
+
+
 class StripeWebhookTests(TestCase):
     setUp = PaymentTests.setUp
 
     def event(self, **session: object) -> dict:
         data = {'mode': 'payment', 'payment_status': 'paid', 'client_reference_id': str(self.order.pk)}
-        return {'type': 'checkout.session.completed', 'data': {'object': {**data, **session}}}
+        return {'type': 'checkout.session.completed', 'data': {'object': AttrDict({**data, **session})}}
 
     def post(self, event: dict):
         with patch('orders.views.stripe.Webhook.construct_event', return_value=event):
