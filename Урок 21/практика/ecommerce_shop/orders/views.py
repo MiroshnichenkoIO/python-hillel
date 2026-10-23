@@ -1,3 +1,5 @@
+import stripe
+from django.conf import settings
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +13,9 @@ from .models import Customer, Order, OrderItem
 from .payments import (
     InvalidSignatureError, PaymentNotAllowedError, build_event, handle_event, sign, start_payment,
 )
+
+
+stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
 @transaction.atomic

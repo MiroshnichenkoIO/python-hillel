@@ -632,3 +632,62 @@ STRIPE_WEBHOOK_SECRET = "whsec_MockWebhoo...   # рядок ще не допис
 `sk_live_...` у git класти не можна — тільки змінні оточення / `.env`.
 Рядок `whsec_` у викладача обірваний; ми взяли `whsec_MockWebhookSecretForDevelopment`
 (це наше припущення).
+
+### 5.6. `views.py` у викладача: підключення Stripe і початок `payment_process`
+
+Скриншот 20:19. Зверху файлу з'являються імпорти й налаштування ключа:
+
+```python
+import stripe
+from django.contrib.messages import success
+from django.shortcuts import render, redirect, get_object_or_404
+from django.db import transaction
+from django.conf import settings
+from django.urls import reverse
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from .models import OrderItem, Customer, Order
+from .forms import OrderCreateForm
+from cart.cart import Cart
+
+stripe.api_key = settings.STRIPE_SECRET_KEY
+```
+
+- **`import stripe`** — офіційна бібліотека (`pip install stripe`, у нас
+  `stripe==16.0.0` додано в `requirements.txt`).
+- **`stripe.api_key = settings.STRIPE_SECRET_KEY`** — один раз на рівні
+  модуля: усі наступні виклики `stripe.checkout.Session.create(...)` самі
+  підписуються цим секретним ключем. Ключ береться з `settings` (5.5), а не
+  пишеться в коді view.
+- **`JsonResponse`, `HttpResponse`, `csrf_exempt`** — заготовка під webhook
+  (`POST` від Stripe без CSRF-токена, відповідь `200`).
+- **`messages.success`** — повідомлення «оплачено» користувачу.
+- **`reverse`** — для побудови адрес повернення.
+
+Початок view:
+
+```python
+def payment_process(request, order_id):
+    """Create session for paid in Stripe Checkout"""
+    order = get_object_or_404(Order, id=order_id)
+
+    if request.method == "POST":
+        success_url = request.build_absolute_uri(reverse("orders:payment_completed", args=[order.id]))
+        canceled_url = request.build_absolute_uri(reverse("orders:payment_completed", args=[order.id]))
+        ...
+```
+
+- **Метод `POST`:** оплата стартує **кнопкою** («Сплатити») на сторінці
+  `payment_process`, а не автоматично. На `GET` сторінка лише показує
+  замовлення з кнопкою — тому до оплати не доходить від випадкового
+  відкриття адреси (див. 2.1).
+- **`build_absolute_uri(reverse(...))`** — повна адреса з доменом: Stripe
+  повертає клієнта саме туди (2.4). `args=[order.id]` — номер замовлення в
+  адресі.
+- У `canceled_url` на екрані тимчасово той самий `payment_completed` — рядок
+  ще пишеться (підказка IDE `canceled_url`); імовірно, далі буде окрема
+  адреса скасування (`payment_canceled`).
+
+Що з цього вже в нашій практиці: `import stripe`, `stripe.api_key` у
+`orders/views.py`. Наш `payment_process` поки лишається на FakePay — замінимо,
+коли побачимо створення сесії до кінця.
