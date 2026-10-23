@@ -547,3 +547,38 @@ def order_create(request):
 (`order_pay`). У викладача оплата починається **автоматично** одразу після
 оформлення. Це легко повторити: у `else` гілки успіху замінити
 `redirect('orders:order_detail', ...)` на редірект у `payment_process`.
+
+### 5.3. Міграція для `stripe_id`
+
+Після появи поля в моделі — дві команди (урок 20, розділ 7):
+
+```powershell
+python manage.py makemigrations orders -n order_stripe_id
+python manage.py migrate
+```
+
+Файл `orders/migrations/0008_order_stripe_id.py`:
+
+```python
+migrations.AddField(
+    model_name='order',
+    name='stripe_id',
+    field=models.CharField(blank=True, max_length=250, verbose_name='Stripe ID'),
+)
+```
+
+- **Чому не питає значення за замовчуванням:** `CharField(blank=True)` без
+  `default` — Django для вже наявних рядків підставляє `''` (порожній
+  рядок). Для `blank=True` у рядкових полях це дозволено. Для `IntegerField`
+  без `default` довелося б відповідати на запит.
+- **`sqlmigrate orders 0008`** показує SQL. У SQLite бачимо перебудову
+  таблиці (`new__orders_order` → `INSERT ... SELECT ... , ''` → `DROP` →
+  `RENAME`): SQLite не вміє `ALTER ... ADD` з усіма обмеженнями, тому Django
+  копіює таблицю. У PostgreSQL це був би один `ALTER TABLE ADD COLUMN`.
+- **Перевірка:** `showmigrations orders` — біля `0008` має стояти `[X]`.
+- **Пастка:** міграція лежить у git, а `db.sqlite3` — ні. На іншому
+  комп'ютері (і в цій папці уроку 21, де бази ще не було) потрібен свій
+  `migrate`; без нього адмінка впаде з `no such column: orders_order.stripe_id`.
+
+Виконано: у `Урок 21/практика/ecommerce_shop` створено нову `db.sqlite3` і
+застосовано `0001`–`0008`, статус `[X]` для всіх.
