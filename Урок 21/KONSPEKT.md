@@ -735,3 +735,45 @@ def payment_process(request, order_id):
   `paid` поставить webhook Stripe.
 - Адрес `orders:payment_completed` і `orders:payment_canceled` у `urls.py`
   ще треба буде додати — викладач їх покаже.
+
+### 5.8. `payment_process`: `line_items` — позиції чека
+
+Скриншот 20:23 — продовження 5.7 (код ще пишеться, є червоні підкреслення):
+
+```python
+        session_data = {
+            'mode': 'payment',
+            'client_reference_id': order.id,
+            'success_url': success_url,
+            'cancel_url': cancel_url,
+            'line_items': []
+        }
+
+        for item in order.items.all():
+            session_data['line_items'].append({
+                'price_data': {
+                    'unit_amount': int(item.price * 100),
+                    'currency': uah,          # без лапок — ще недописано
+                    'pr_...                    # імовірно 'product_data'
+                }
+            })
+```
+
+- **Цикл по `order.items.all()`:** по одному запису `line_items` на кожну
+  позицію замовлення (`OrderItem`). Це той самий зв'язок `related_name='items'`
+  з моделі.
+- **`price_data`** — ціна «на льоту», без заздалегідь створеного в кабінеті
+  Stripe товару (інакше довелося б вказувати `price: 'price_...'`).
+- **`unit_amount: int(item.price * 100)`** — Stripe приймає суму в **найменших
+  одиницях валюти** (копійки/центи), цілим числом: `199.99 грн` →
+  `19999`. Звідси `* 100` і `int()`.
+  - Працює точно, бо `item.price` — `Decimal` (урок 20, 2.1):
+    `Decimal('199.99') * 100 = Decimal('19999.00')` → `19999`. З `float` було б
+    `19998.999...` і `int()` дав би `19998` — ще одна причина не
+    використовувати `float` для грошей.
+- **`currency`:** код валюти **рядком в нижньому регістрі** — `'uah'`. На
+  екрані `uah` без лапок підкреслено червоним: це було б ім'я змінної, а не
+  рядок (`NameError`).
+- **Далі** імовірно: `'product_data': {'name': item.product.name}` — назва
+  в чеку, і `'quantity': item.quantity` (на рівні позиції, поруч із
+  `price_data`). Підтвердимо за наступним скриншотом.
