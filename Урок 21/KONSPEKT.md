@@ -1130,3 +1130,37 @@ urlpatterns = [
   аргументом view (`order_id`).
 - У нашій практиці всі ці адреси вже додані (`orders/urls.py`); коли
   викладач допише свій файл, звіримо імена шляхів.
+
+### 5.18. `orders/urls.py`: адреси оплати
+
+Скриншот 20:46:
+
+```python
+urlpatterns = [
+    path('create/', views.order_create, name='order_create'),
+    path('process/<int:order_id>/', views.payment_process, name="payment_process"),
+    path("completed/<int:order_id>", views.payment_completed, name='payment_completed'),
+    path("completed/<int:order_id>", views.payment_completed, name='payment_completed'),
+]
+```
+
+- **`process/<int:order_id>/`** → `payment_process` (сторінка з кнопкою і
+  створення сесії Stripe). Повна адреса: `/orders/process/5/`. Конвертер
+  `<int:order_id>` віддає у view **число**, ім'я збігається з параметром view.
+- **`completed/<int:order_id>`** → `payment_completed` (`success_url`).
+  Увага: **без кінцевого `/`** — на відміну від `process/.../`. Різнобій:
+  звичайно в Django адреси закінчують на `/` (інакше запит `/completed/5/`
+  дасть 404, а `APPEND_SLASH` працює лише в бік додавання).
+- **Четвертий рядок — копія третього** (копіпаст): імовірно, наступним кроком
+  його перейменують на `canceled/<int:order_id>` → `payment_canceled`.
+  Два шляхи з однаковим `name` — не помилка запуску, але `reverse` бере
+  один із них.
+- Адреси `webhook` ще нема — вона потрібна, бо Stripe має знати, куди
+  стукати: `path('webhook/', views.payment_webhook, name='stripe-webhook')`
+  (ім'я у викладача, імовірно, буде таким або схожим).
+
+**У практиці** шляхи вирівняно під викладача: `process/<int:order_id>/`,
+`completed/<int:order_id>/`, `canceled/<int:order_id>/` (кінцевий `/`
+залишено скрізь). Імена (`payment_process`, `payment_completed`,
+`payment_canceled`) збігаються, тож `reverse` у view працюють. **37 тестів,
+`OK`.**
