@@ -1549,3 +1549,45 @@ templates/
 результату (`payment_canceled`: шаблон, текст з номером замовлення,
 посилання на оплату; `payment_completed`: шаблон). **39 тестів, `OK`.**
 Лишається наповнити `completed.html`.
+
+### 6.12. `settings.py`: де Django бере шаблони
+
+Скриншот 21:17 — викладач відкрив блок `TEMPLATES` у `settings.py`:
+
+```python
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates']
+        ,
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+                'cart.context_processors.cart',
+            ],
+        },
+    },
+]
+```
+
+Навіщо він сюди зайшов — **пояснити, чому шаблони з `templates/orders/`
+знаходяться** (6.1):
+
+- **`'DIRS': [BASE_DIR / 'templates']`** — кореневу папку `templates` Django
+  переглядає **першою**. Саме тому `render(request, 'orders/process.html')`
+  знаходить файл у `templates/orders/process.html`, хоча жоден додаток
+  цієї папки не має. (Кома на окремому рядку на екрані — просто перенесена
+  після редагування, на роботу не впливає.)
+- **`'APP_DIRS': True`** — потім перебираються папки `templates` у
+  додатках (`orders/templates/...`).
+- **`context_processors`** — функції, які додають змінні в **кожен**
+  шаблон: `request`, `user` (`auth`), `messages` та наш
+  **`cart.context_processors.cart`** (урок 20, розділ 12) — тому змінна
+  `cart` доступна на всіх сторінках, а не лише там, де її передали view.
+  Підказка PyCharm показує сигнатуру: `cart(request) -> dict[str, Cart]`.
+
+**У практиці** налаштування вже таке саме (від уроку 20) — нічого міняти
+не довелося.
