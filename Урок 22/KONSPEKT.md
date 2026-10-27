@@ -384,7 +384,7 @@ avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
 - Однакові імена: Django сам додасть суфікс (`photo_aB3dE9f.jpg`), файл
   не перезапишеться.
 
-### 3.2. Що вміє `order.avatar` (об'єкт `FieldFile`)
+### 3.2. Що вміє `customer.avatar` (об'єкт `FieldFile`)
 
 | Вираз | Що дає |
 |---|---|
@@ -416,3 +416,27 @@ avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
 Як у 1С: `ImageField` ≈ присоединённый файл, що зберігається **в томі на
 диску**, а в довіднику — лише посилання на нього; `upload_to` — підпапка
 тому.
+
+### 3.4. За викладачем: поле `avatar` у `Customer` (скриншот 20:33)
+
+```python
+class Customer(models.Model):
+    ...
+    city = models.CharField(verbose_name="City", max_length=50)
+    avatar = models.ImageField(verbose_name="Avatar", upload_to="customers/avatars/%Y", null=True, blank=True)
+    created_at = models.DateTimeField(verbose_name="Created at", auto_now_add=True)
+```
+
+- **`upload_to="customers/avatars/%Y"`** — `%Y` Django замінює на рік
+  завантаження (як у `strftime`): файл ляже в
+  `media/customers/avatars/2026/photo.jpg`. Навіщо рік — щоб у одній папці
+  не накопичувались тисячі файлів.
+- **`null=True, blank=True`** — аватар необов'язковий. Для файлового поля
+  `null=True` зайве: Django зберігає «нема файлу» як порожній рядок `''`,
+  тож вистачає `blank=True` (як для `CharField`). Працює й так.
+- Поле додане **в модель покупця** (`Customer`), не в `Order`: аватар —
+  властивість людини, а не замовлення.
+
+Міграція: `python manage.py makemigrations orders` →
+`orders/migrations/0009_customer_avatar.py` (`+ Add field avatar to
+customer`), `migrate` — `OK`. **42 тести, `OK`.**
