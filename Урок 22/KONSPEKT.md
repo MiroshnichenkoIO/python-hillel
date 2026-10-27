@@ -830,3 +830,40 @@ python manage.py makemessages -l uk
 рядку статусу PyCharm `15:50 (12 chars)` — виділено 12 символів у рядку 15
 (рядок імпорту), найімовірніше `gettext_lazy`. Чи запустилась команда і
 точний вигляд імпорту — з наступного скриншота.
+
+### 4.9. Виправлення: `_` у `settings.py`, gettext, перший `.po`
+
+**1. Імпорт у `settings.py`** (помилка з 4.6):
+
+```python
+from django.utils.translation import gettext_lazy as _
+```
+
+`manage.py check` → `System check identified no issues`. **48 тестів, `OK`.**
+
+**2. GNU gettext на Windows** (4.7):
+
+```powershell
+winget install --id mlocati.GetText -e
+```
+
+Встановилось у `%LOCALAPPDATA%\Programs\gettext-iconv\bin` (`xgettext`
+1.0), шлях додано в `PATH` користувача. **Термінал/PyCharm, відкриті до
+встановлення, `xgettext` не бачать** — їх треба перезапустити.
+
+**3. `makemessages -l uk`** — створено `locale/uk/LC_MESSAGES/django.po`,
+8 рядків:
+
+| Рядок | Звідки |
+|---|---|
+| `Українська`, `English` | `settings.py` — `LANGUAGES` |
+| `Ім'я`, `Прізвище`, `Телефон`, `Адреса доставки`, `Місто` | `orders/forms.py` — `labels` |
+| `Оплата замовлення` | `templates/orders/process.html:6` і `:15` — **один** запис на два місця |
+
+Шапка файлу: `#, fuzzy` (поки не заповнено), `Plural-Forms` — правило
+множини для української (3 форми: 1 товар / 2 товари / 5 товарів; Django
+підставив сам).
+
+Попередження `vc-mtime: git diff returned an unexpected file name: РЈСЂРѕРє 22/...`
+— gettext 1.0 пробує взяти дату файлу з git і не розуміє кирилицю в
+шляху (`Урок 22`). На результат не впливає.
