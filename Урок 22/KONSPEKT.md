@@ -357,3 +357,62 @@ Python шукає атрибут на об'єкті під час виконан
 `test_utils.py` тепер перевіряє, що лист потрапляє в `mail.outbox`
 (тема, отримувач, сума, адреса). **42 тести, `OK`.** Зайвий імпорт
 `messages` і `fail_silently` лишились як у викладача.
+
+---
+
+## 3. Файли: аватар покупця
+
+Викладач додає покупцю (`Customer`) фото-аватар. Що для цього потрібно
+(код викладача — за скриншотами нижче):
+
+### 3.1. Поле в моделі — `ImageField`
+
+```python
+avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+```
+
+- **`ImageField`** = `FileField` + перевірка, що це справді картинка
+  (відкриває її через **Pillow**; без `pip install Pillow` —
+  помилка `fields.E210` при `makemigrations`). У нас Pillow 12.3.0 вже є
+  (з уроку 20, фото товарів).
+- **`upload_to='avatars/'`** — підпапка всередині `MEDIA_ROOT`: файл ляже в
+  `media/avatars/photo.jpg`. Можна з датою: `'avatars/%Y/%m/'`, або функцію
+  `upload_to(instance, filename)`.
+- **У базі лежить лише рядок-шлях** `avatars/photo.jpg` (колонка
+  `varchar(100)`), сам файл — на диску. Тому потрібна **міграція**.
+- `blank=True, null=True` — аватар необов'язковий, старі покупці без нього.
+- Однакові імена: Django сам додасть суфікс (`photo_aB3dE9f.jpg`), файл
+  не перезапишеться.
+
+### 3.2. Що вміє `order.avatar` (об'єкт `FieldFile`)
+
+| Вираз | Що дає |
+|---|---|
+| `customer.avatar.name` | `avatars/photo.jpg` (те, що в базі) |
+| `customer.avatar.url` | `/media/avatars/photo.jpg` — для `<img src>` |
+| `customer.avatar.path` | повний шлях на диску |
+| `customer.avatar.delete()` | видалити файл |
+| `{% if customer.avatar %}` | чи є файл (без нього `.url` кидає `ValueError`) |
+
+### 3.3. Ланцюжок завантаження
+
+1. **`settings.py`** — `MEDIA_ROOT` / `MEDIA_URL` (розділ 1.2, вже є).
+2. **`urls.py`** — роздача в розробці:
+   `urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)`
+   (у нас вже є, з уроку 20).
+3. **Форма в шаблоні** — обов'язково `enctype="multipart/form-data"`, інакше
+   браузер пошле лише **ім'я** файлу, а не вміст:
+   ```html
+   <form method="post" enctype="multipart/form-data">
+   ```
+4. **View** — файли приходять **окремо** від `request.POST`:
+   `form = CustomerForm(request.POST, request.FILES)`.
+5. **Шаблон** — показ: `<img src="{{ customer.avatar.url }}">`.
+
+Найчастіші помилки: забули `enctype` або `request.FILES` → форма
+«валідна», а аватар порожній; забули `static(...)` в `urls.py` → картинка
+404.
+
+Як у 1С: `ImageField` ≈ присоединённый файл, що зберігається **в томі на
+диску**, а в довіднику — лише посилання на нього; `upload_to` — підпапка
+тому.
