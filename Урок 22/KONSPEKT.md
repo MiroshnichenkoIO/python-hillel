@@ -157,3 +157,74 @@ MAILERS is defined: EMAIL_BACKEND, EMAIL_HOST.
 Для багатомовності додамо: `LANGUAGE_CODE = 'uk'`, список `LANGUAGES`,
 `LOCALE_PATHS = [BASE_DIR / 'locale']` і `LocaleMiddleware` у `MIDDLEWARE`
 (після `SessionMiddleware`, перед `CommonMiddleware`).
+
+### 1.4. Поштові бекенди — куди «йде» лист
+
+**Бекенд** — клас, який вирішує, що зробити з листом. Код відправки
+(`send_mail(...)`) однаковий, міняється лише налаштування. У Django 6.1 —
+п'ять вбудованих (`django/core/mail/backends/`):
+
+| Бекенд | Що робить | Коли |
+|---|---|---|
+| `console.EmailBackend` | друкує лист у консоль `runserver` | розробка (зараз у нас) |
+| `filebased.EmailBackend` | пише кожен лист у файл `.log` у папці | розробка, щоб переглянути пізніше |
+| `locmem.EmailBackend` | складає листи в список `mail.outbox` | **тести** (Django вмикає сам у `TestCase`) |
+| `dummy.EmailBackend` | нічого не робить | вимкнути пошту |
+| `smtp.EmailBackend` | **справді відправляє** через SMTP-сервер | продакшн |
+
+**Новий стиль (`MAILERS`, Django 6.1)** — параметри в `OPTIONS`:
+
+```python
+MAILERS = {
+    'default': {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.gmail.com',
+            'port': 587,
+            'use_tls': True,
+            'username': os.environ.get('EMAIL_USER', ''),
+            'password': os.environ.get('EMAIL_PASSWORD', ''),
+            'timeout': 10,
+        },
+    },
+    'file': {
+        'BACKEND': 'django.core.mail.backends.filebased.EmailBackend',
+        'OPTIONS': {'file_path': BASE_DIR / 'sent_emails'},
+    },
+}
+
+DEFAULT_FROM_EMAIL = 'shop@example.com'
+```
+
+- `host` для SMTP **обов'язковий** — без нього `InvalidMailer: OPTIONS
+  must define 'host'`.
+- `use_tls` (порт **587**, STARTTLS) і `use_ssl` (порт **465**) —
+  взаємовиключні; обидва `True` → помилка.
+- Кілька псевдонімів — як кілька баз у `DATABASES`: `'default'`
+  використовується завжди, інший — `send_mail(..., using='file')`.
+- `DEFAULT_FROM_EMAIL` **не** застарів — це адреса «Від кого», якщо в
+  `send_mail` не вказано `from_email`. `SERVER_EMAIL` — від кого листи
+  з помилками адмінам (`ADMINS`).
+
+**Старий стиль (до 6.1, у більшості підручників)** — без `MAILERS`:
+
+```python
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.environ.get('EMAIL_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_PASSWORD', '')
+```
+
+Працює в 6.1 з попередженням `RemovedInDjango70Warning`, але **разом із
+`MAILERS` не можна** (розділ 1.1).
+
+**Gmail:** звичайний пароль акаунта не підійде — потрібен **пароль
+застосунку** (App Password, при ввімкненій двоетапній перевірці). Логін і
+пароль — тільки з оточення, як ключі Stripe.
+
+Як у 1С: `MAILERS` ≈ налаштування `ИнтернетПочтовыйПрофиль`
+(`АдресСервераSMTP`, `ПортSMTP`, `ПользовательSMTP`, `ИспользоватьSSLSMTP`),
+а `console`/`locmem` — те, чого в 1С нема: «відправка» без справжнього
+сервера для налагодження й тестів.
