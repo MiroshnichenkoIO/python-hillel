@@ -912,3 +912,62 @@ processing locale uk
   (`C:\Users\User\PycharmProjects\ecommerce_shop`) немає кирилиці.
 
 **У практиці** — збігається з викладачем, нічого міняти не треба.
+
+### 4.12. За викладачем: `compilemessages` (скриншот 21:04)
+
+```powershell
+python manage.py compilemessages
+```
+
+- Збирає кожен `django.po` → **`django.mo`** (двійковий, швидкий для
+  читання). У дереві викладача поруч з'явився `locale/uk/LC_MESSAGES/django.mo`.
+  Django читає **тільки `.mo`**: змінив `.po` — знову `compilemessages` і
+  перезапуск `runserver`.
+- Порожні `msgstr ""` у `.mo` не потрапляють — для них показується
+  `msgid` як є.
+
+**Пастка у викладача — `.venv` всередині проєкту.** Без `-l` команда
+обходить **усі** папки від поточної — і в нього перекомпілювала сотні
+файлів самого Django:
+
+```
+processing file django.po in C:\Users\User\PycharmProjects\ecommerce_shop\.venv\Lib\site-packages\django\contrib\auth\locale\lv\LC_MESSAGES
+processing file django.po in ...\.venv\...\auth\locale\es\LC_MESSAGES
+...
+processing file django.po in C:\Users\User\PycharmProjects\ecommerce_shop\locale\uk\LC_MESSAGES
+```
+
+Довго і даремно (лізе в чужі пакети). Правильно — обмежити:
+
+```powershell
+python manage.py compilemessages -l uk                 # лише одна мова
+python manage.py compilemessages --ignore=.venv        # пропустити папку
+```
+
+(`makemessages` `.venv` пропускає сам, а `compilemessages` — ні.) У нас
+`.venv` лежить у `D:\PY`, поза проєктом, тому оброблено лише наш файл.
+
+**Нові рядки в `.po` викладача.** Внизу файлу видно рядки, яких у нас ще
+нема, — отже він обгорнув у `{% trans %}` ще частину `process.html`:
+
+```po
+#: .\templates\orders\process.html:16
+msgid "грн"
+
+#: .\templates\orders\process.html:19
+msgid "Сплатити через"
+
+#: .\templates\orders\process.html:21
+msgid "Скасувати та повернутися"
+```
+
+- `грн` — окремий `trans` для валюти (рядок 16, «Сума до сплати…»);
+- `Сплатити через` — без `Stripe`: назву сервісу не перекладають, вона
+  поза `trans`;
+- `Скасувати та повернутися` — **новий текст** посилання (було
+  «Скасувати»).
+
+Сам `process.html` після цих змін на скриншотах ще не видно — перенесу з
+наступного.
+
+**У практиці:** `compilemessages` → `django.mo` (602 байти).
