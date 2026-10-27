@@ -1079,7 +1079,7 @@ urlpatterns = [
 - Маршрут є (`''` → `cart_detail`), view виконалась, але
   `render(request, 'cart/detail.html', ...)` **не знайшла шаблон**: такого
   файлу нема ні в `templates/cart/`, ні в `cart/templates/cart/`. Шаблон
-  кошика у викладача не створено (урок 20 закінчився на view).
+  кошика у викладача нема.
 - **`TemplateDoesNotExist` → 500**, а не 404: адреса правильна, зламався
   сервер. На жовтій сторінці DEBUG є блок **Template-loader postmortem** —
   список усіх папок, де Django шукав файл (`DIRS`, потім `APP_DIRS`), з
