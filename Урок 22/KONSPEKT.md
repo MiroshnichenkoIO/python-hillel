@@ -1051,3 +1051,44 @@ Not Found: /favicon.ico
 
 Тест `orders/test_templates.py`: замовлення з 2 × 10500.00 → на сторінці
 `<strong>21000,00 грн</strong>`. **49 тестів, `OK`.**
+
+### 4.16. У викладача: `/cart/` → 500 `TemplateDoesNotExist` (скриншот 21:22)
+
+```
+  File ".../django/template/loader.py", line 19, in get_template
+    raise TemplateDoesNotExist(template_name, chain=chain)
+django.template.exceptions.TemplateDoesNotExist: cart/detail.html
+[27/Oct/2026 21:22:13] "GET /cart/ HTTP/1.1" 500 76045
+```
+
+`cart/urls.py` у викладача:
+
+```python
+from django.urls import path
+from . import views
+
+app_name = 'cart'
+
+urlpatterns = [
+    path('', views.cart_detail, name='cart_detail'),
+    path('add/<int:product_id>', views.cart_add, name='cart_add'),
+    path('remove/<int:product_id>', views.cart_remove, name='cart_remove'),
+]
+```
+
+- Маршрут є (`''` → `cart_detail`), view виконалась, але
+  `render(request, 'cart/detail.html', ...)` **не знайшла шаблон**: такого
+  файлу нема ні в `templates/cart/`, ні в `cart/templates/cart/`. Шаблон
+  кошика у викладача не створено (урок 20 закінчився на view).
+- **`TemplateDoesNotExist` → 500**, а не 404: адреса правильна, зламався
+  сервер. На жовтій сторінці DEBUG є блок **Template-loader postmortem** —
+  список усіх папок, де Django шукав файл (`DIRS`, потім `APP_DIRS`), з
+  позначкою `Source does not exist`. Перше, куди дивитись при цій помилці.
+- Виправлення — створити файл з **тим самим ім'ям**, що в `render`, або
+  змінити ім'я в `render`.
+- Дрібниця: `'add/<int:product_id>'` **без `/` у кінці** — працює, але
+  решта адрес проєкту зі слешем; `APPEND_SLASH` тут не допоможе (він
+  додає слеш, а не прибирає).
+
+**У нас** `/cart/` → **200**: view рендерить `cart/cart.html`, файл є
+(`cart/templates/cart/cart.html`, урок 20).
