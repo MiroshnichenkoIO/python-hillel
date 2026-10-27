@@ -440,3 +440,36 @@ class Customer(models.Model):
 Міграція: `python manage.py makemigrations orders` →
 `orders/migrations/0009_customer_avatar.py` (`+ Add field avatar to
 customer`), `migrate` — `OK`. **42 тести, `OK`.**
+
+### 3.5. За викладачем: `CustomerProfileForm` (скриншот 20:34)
+
+```python
+from django import forms
+from .models import Order, Customer
+
+
+class OrderCreateForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = ['first_name', 'last_name', 'email', 'phone', 'address', 'city']
+
+
+class CustomerProfileForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ['first_name', 'last_name', 'phone', 'address', 'city']
+```
+
+- **`CustomerProfileForm`** — форма редагування профілю покупця, `ModelForm`
+  на модель `Customer`: поля й валідацію бере з моделі.
+- **`email` у списку нема** — його не дають міняти в профілі (email
+  прив'язаний до користувача / використовується для листів).
+- **`avatar` у списку поки нема** — курсор викладача стоїть після
+  `'last_name',`, ймовірно, зараз допише. Без `'avatar'` у `fields` поле
+  у формі не з'явиться, і файл не збережеться, навіть якщо передати
+  `request.FILES`.
+- Нагадування (3.3): для форми з файлом у view —
+  `CustomerProfileForm(request.POST, request.FILES, instance=customer)`,
+  у шаблоні — `enctype="multipart/form-data"`.
+
+**У практиці** — форма точно як у викладача.
