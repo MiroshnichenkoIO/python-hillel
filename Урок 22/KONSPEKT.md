@@ -702,3 +702,58 @@ USE_TZ = True                 # дати в базі — в UTC, показ — 
 Як у 1С: `LANGUAGE_CODE` ≈ мова інтерфейсу / `ТекущийКодЛокализации()`;
 `USE_TZ` ≈ `МестноеВремя()` / `УниверсальноеВремя()` — зберігаємо в
 універсальному, показуємо в місцевому.
+
+### 4.6. За викладачем: `LANGUAGE_CODE`, `LANGUAGES`, `LOCALE_PATHS` (скриншот)
+
+Кінець `settings.py` викладача:
+
+```python
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@ecommerce.local'
+
+LANGUAGE_CODE = 'uk'
+LANGUAGES = [
+    ('uk', _('Українська')),
+    ('en', _('English')),
+]
+LOCALE_PATHS = [
+    os.path.join(BASE_DIR, 'locale')
+]
+```
+
+- **`EMAIL_BACKEND`** — старий (Django 5.2) спосіб із розділу 1.4; у нас
+  замість нього `MAILERS`, тому цей рядок **не переносимо** (разом
+  із `MAILERS` Django не стартує). **`DEFAULT_FROM_EMAIL`** — «від кого»
+  для листа з розділу 2 — переносимо.
+- **`LANGUAGE_CODE = 'uk'`** — **другий раз** у файлі: вище, в блоці
+  `# Internationalization`, лишилось `'en-us'`. Python просто перезапише
+  змінну — діє останнє присвоєння, тому `uk`. PyCharm підкреслює
+  дублікат. Охайніше — змінити значення в старому місці, а не дописувати.
+- **`LANGUAGES`** — список мов, між якими сайт може перемикатись:
+  `(код, назва)`. Без нього Django вважає доступними всі ~100 мов.
+  Назви — через `_()`, щоб у перемикачі «English» по-українськи
+  показалось як «Англійська».
+- **`LOCALE_PATHS`** — де шукати наші файли перекладів:
+  `locale/<мова>/LC_MESSAGES/django.po` (`.mo`). `os.path.join(BASE_DIR,
+  'locale')` = `BASE_DIR / 'locale'` (старий і новий стиль шляхів).
+- Часового поясу на скриншоті не видно — `TIME_ZONE` лишається `'UTC'`
+  (у нас), поки не буде скриншота.
+
+**Помилка викладача:** у `settings.py` імпортовано
+`from django.utils.translation import gettext` (4.1), а вжито **`_`**. Такого
+імені нема:
+
+```
+NameError: name '_' is not defined
+```
+
+Перевірено: `manage.py check` падає, сайт не запускається. Навіть якщо
+дописати `import gettext as _` — буде `AppRegistryNotReady` (4.1, звичайний
+`gettext` при імпорті). Правильно — один рядок:
+
+```python
+from django.utils.translation import gettext_lazy as _
+```
+
+**У практиці** — точно як у викладача (без `EMAIL_BACKEND`), тому проєкт
+зараз **не стартує** — `NameError`.
