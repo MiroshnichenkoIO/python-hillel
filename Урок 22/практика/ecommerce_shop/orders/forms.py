@@ -1,6 +1,7 @@
 from django import forms
 
 from .models import Order, Customer
+from django.utils.translation import gettext_lazy as _
 
 
 class OrderCreateForm(forms.ModelForm):
