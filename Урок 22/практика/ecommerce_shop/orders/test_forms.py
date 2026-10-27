@@ -27,6 +27,11 @@ def make_image(name: str, fmt: str, size: tuple[int, int] = (10, 10), noise: boo
 class CustomerProfileFormTests(TestCase):
     """Avatar tests"""
 
+    def test_labels(self) -> None:
+        form = CustomerProfileForm()
+        self.assertEqual(form.fields['address'].label, 'Адреса доставки')
+        self.assertEqual(form.fields['avatar'].label, 'Avatar')
+
     def test_without_avatar(self) -> None:
         self.assertTrue(CustomerProfileForm(DATA).is_valid())
 

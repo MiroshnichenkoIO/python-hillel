@@ -16,6 +16,13 @@ class CustomerProfileForm(forms.ModelForm):
     class Meta:
         model = Customer
         fields = ['first_name', 'last_name', 'phone', 'address', 'city', 'avatar']
+        labels = {
+            'first_name': _("Ім'я"),
+            'last_name': _("Прізвище"),
+            'phone': _("Телефон"),
+            'address': _("Адреса доставки"),
+            'city': _("Місто"),
+        }
 
     def clean_avatar(self):
         avatar = self.cleaned_data.get('avatar')
