@@ -13,7 +13,7 @@
                 <div class="card shadow-sm">
                     <div class="card-body text-center">
                         <h2 class="card-title mb-4">{% trans "Оплата замовлення" %} №{{ order.id }}</h2>
-                        <p class="text-muted">{% trans "Сума до сплати" %}: <strong>{{ order.get_total_cost }} {% trans "грн" %}</strong></p>
+                        <p class="text-muted">{% trans "Сума до сплати" %}: <strong>{{ order.get_global_cost }} {% trans "грн" %}</strong></p>
                         <form action="{% url 'orders:payment_process' order.id %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-success btn-lg w-100 mt-3">{% trans "Сплатити через" %} Stripe</button>
