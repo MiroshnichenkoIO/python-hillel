@@ -971,3 +971,38 @@ msgid "Скасувати та повернутися"
 наступного.
 
 **У практиці:** `compilemessages` → `django.mo` (602 байти).
+
+### 4.13. `process.html` — відновлено за `.po` викладача
+
+Самого шаблону викладач не показав; відновлено за рядками з його
+`django.po` (4.12) — номери рядків 16, 19, 21 збігаються з нашим файлом:
+
+```html
+{% load i18n %}
+...
+    <title>{% trans "Оплата замовлення" %} №{{ order.id }}</title>
+...
+                        <h2 class="card-title mb-4">{% trans "Оплата замовлення" %} №{{ order.id }}</h2>
+                        <p class="text-muted">{% trans "Сума до сплати" %}: <strong>{{ order.get_total_cost }} {% trans "грн" %}</strong></p>
+                        <form action="{% url 'orders:payment_process' order.id %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg w-100 mt-3">{% trans "Сплатити через" %} Stripe</button>
+                        </form>
+                        <a href="{% url 'orders:payment_canceled' order.id %}" class="btn btn-link text-danger mt-3">{% trans "Скасувати та повернутися" %}</a>
+```
+
+- **Що в `trans`, а що ні:** перекладається лише текст. Поза `trans` —
+  змінні (`{{ order.id }}`, сума), розділові знаки (`:`, `№`) і назва
+  сервісу `Stripe`.
+- **Два `trans` в одному рядку** (16) — у `.po` це два окремі записи з
+  однаковою позицією `process.html:16`.
+- Розрізаний текст («Сума до сплати» + «:» + сума + «грн») перекладачу
+  незручний: порядок слів в іншій мові не змінити. Цілим реченням —
+  `{% blocktranslate with total=order.get_total_cost %}Сума до сплати:
+  {{ total }} грн{% endblocktranslate %}`.
+- `{{ order.get_total_cost }}` — як і раніше, помилка з уроку 21 (6.6):
+  методу нема, сума порожня.
+
+`makemessages -l uk` → у `.po` 13 рядків, ті самі, що в викладача
+(`Сума до сплати`, `грн`, `Сплатити через`, `Скасувати та повернутися`
+додались), `compilemessages -l uk` → новий `.mo`. **48 тестів, `OK`.**
