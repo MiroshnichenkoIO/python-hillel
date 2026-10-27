@@ -1142,3 +1142,42 @@ urlpatterns = [
 **У нас** кошик — `cart/templates/cart/cart.html` (урок 20, короткий, на
 `base.html`), view рендерить `cart/cart.html`. Шаблон викладача
 перенесу, коли буде дописаний.
+
+### 4.18. `detail.html` — кінець таблиці (скриншот 21:40)
+
+Видно рядки 43–56 (середина 15–42 прокручена):
+
+```html
+                            <td>{{ item.total_price }} грн</td>
+                            <td>
+                                <form action="{% url 'cart:cart_remove' product.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger">Видалити</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                    {% endfor %}
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-end">Разом до </td>
+                    </tr>
+                </tr>
+```
+
+- **`{% for item in cart %}` … `{% endfor %}`** — рядок таблиці на кожну
+  позицію кошика. `Cart.__iter__` (урок 20) віддає словники з `product`,
+  `quantity`, `price`, **`total_price`** — звідси `item.total_price`.
+- **`{% with product=item.product %}` … `{% endwith %}`** — коротке ім'я
+  всередині блоку: далі `product.id` замість `item.product.id`. Діє лише до
+  `endwith`.
+- **Видалення — `form method="post"` + `{% csrf_token %}`**, не посилання:
+  дія змінює дані (кошик у сесії) → тільки POST (урок 20; GET-посиланням
+  товар міг би «видалитись» від префетчу браузера чи пошукового бота).
+  `btn-sm btn-danger` — маленька червона кнопка.
+- **Рядок «Разом»:** `fw-bold` — жирний шрифт; **`colspan="3"`** — комірка
+  на 3 колонки (Товар, Ціна, Кількість) → `text-end` притискає напис
+  праворуч, під колонку суми. Текст «Разом до …» ще набирається.
+- **Червоний маркер `1` у PyCharm** (вгорі праворуч) — помилка розмітки:
+  рядок 56 `</tr>` зайвий — після `<tr class="fw-bold">…</tr>` (53–55)
+  відкритого `<tr>` нема. Найімовірніше, лишився від автодоповнення
+  `<tr>` у `<thead>` (4.17). Браузер його проігнорує, але краще прибрати.
