@@ -14,4 +14,14 @@ class OrderCreateForm(forms.ModelForm):
 class CustomerProfileForm(forms.ModelForm):
     class Meta:
         model = Customer
-        fields = ['first_name', 'last_name', 'phone', 'address', 'city']
+        fields = ['first_name', 'last_name', 'phone', 'address', 'city', 'avatar']
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        if avatar:
+            if avatar.size > 2 * 1024 * 1024:
+                raise forms.ValidationError("Розмір файлу не повинен перевищувати 2Мб")
+            valid_extensions = ['.jpg', '.jpeg', 'png', 'webp']
+            if not any(avatar.name.lower().endswith(ext) for ext in valid_extensions):
+                raise forms.ValidationError("Дозволені лише формати зображень: JPG, PNG, WEBP")
+        return avatar

@@ -473,3 +473,58 @@ class CustomerProfileForm(forms.ModelForm):
   у шаблоні — `enctype="multipart/form-data"`.
 
 **У практиці** — форма точно як у викладача.
+
+### 3.6. За викладачем: `avatar` у формі + `clean_avatar` (скриншот 20:39)
+
+```python
+class CustomerProfileForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ['first_name', 'last_name', 'phone', 'address', 'city', 'avatar']
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        if avatar:
+            if avatar.size > 2 * 1024 * 1024:
+                raise forms.ValidationError("Розмір файлу не повинен перевищувати 2Мб")
+            valid_extensions = ['.jpg', '.jpeg', 'png', 'webp']
+            if not any(avatar.name.lower().endswith(ext) for ext in valid_extensions):
+                raise forms.ValidationError("Дозволені лише формати зображень: JPG, PNG, WEBP")
+        return avatar
+```
+
+- **`clean_<поле>()`** — власна перевірка одного поля (урок 10). Django
+  викликає її **після** вбудованої перевірки поля і кладе результат у
+  `cleaned_data['avatar']`. Помилка `ValidationError` прив'язується саме до
+  поля `avatar` (`form.errors['avatar']`). **Обов'язково `return avatar`** —
+  інакше в `cleaned_data` опиниться `None` і файл загубиться.
+- **`if avatar:`** — поле необов'язкове; без файлу перевірки пропускаються.
+- **`avatar.size`** — розмір у **байтах**; `2 * 1024 * 1024` = 2 МБ.
+- **`avatar.name.lower().endswith(ext)`** — перевірка розширення за **іменем**
+  файлу; `.lower()` — щоб пройшло `photo.JPG`.
+- **`any(... for ext in ...)`** — генератор: `True`, якщо хоч одне розширення
+  підійшло (зупиняється на першому збігу).
+
+Хто що перевіряє:
+
+| Перевірка | Хто | Помилка |
+|---|---|---|
+| файл узагалі картинка (`virus.png` з текстом) | вбудований `forms.ImageField` (Pillow) | «Завантажте правильне зображення…» |
+| розмір > 2 МБ | `clean_avatar` | «Розмір файлу не повинен перевищувати 2Мб» |
+| розширення не jpg/png/webp (напр. `.gif`) | `clean_avatar` | «Дозволені лише формати…» |
+
+**Неточність у викладача:** `'png'` і `'webp'` **без крапки**, а `'.jpg'`,
+`'.jpeg'` — з крапкою. Працює (`me.png` закінчується на `png`), але
+пропустить і `mepng` без розширення. Правильніше — однаково з крапкою.
+Готовий вбудований варіант тієї ж перевірки:
+`validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])]`.
+
+**Міграція.** Викладач запускає `makemigrations` — потрібна вона через
+**поле моделі** `avatar` (3.4), а не через форму: форми в базі не
+зберігаються. У нас міграція `0009_customer_avatar` вже є, повторний
+`makemigrations` → `No changes detected`.
+
+**У практиці** — точно як у викладача. Новий `orders/test_forms.py`
+(картинки генерує Pillow): без аватара — ок, PNG — ок, GIF — помилка
+розширення, PNG > 2 МБ — помилка розміру, текст під іменем `.png` —
+помилка вбудованої перевірки. **47 тестів, `OK`.**
