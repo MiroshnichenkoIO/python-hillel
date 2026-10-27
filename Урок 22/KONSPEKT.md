@@ -84,3 +84,76 @@ i18n — як `НСтр("ru = '...'; uk = '...'")`, але переклади в
 файли `.po` / `.mo`, а не живуть у рядку коду.
 
 ---
+
+## 1. `settings.py` проєкту — що в ньому
+
+Файл `ecommerce_shop/ecommerce_shop/settings.py` (практика уроку 21,
+Django **6.1.1**). Згори вниз:
+
+| Блок | Що задає | Для уроку 22 |
+|---|---|---|
+| `BASE_DIR` | корінь проєкту (`Path`), від нього рахуються всі шляхи | шляхи до `media`, `locale` |
+| `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` | підпис сесій/CSRF, режим розробки, дозволені хости | — |
+| `INSTALLED_APPS` | вбудовані `django.contrib.*` + наші `catalog`, `cart`, `orders` | — |
+| `MIDDLEWARE` | ланцюжок обробки запиту (сесії, CSRF, auth, messages…) | сюди додамо `LocaleMiddleware` |
+| `TEMPLATES` | `DIRS` = `templates/`, `APP_DIRS`, контекст-процесори (є `cart`) | шаблони листів |
+| `DATABASES` | SQLite `db.sqlite3` | — |
+| `AUTH_PASSWORD_VALIDATORS` | правила паролів | — |
+| `LANGUAGE_CODE='en-us'`, `TIME_ZONE='UTC'`, `USE_I18N`, `USE_TZ` | мова й часовий пояс | **i18n**: тут `uk`, `LANGUAGES`, `LOCALE_PATHS` |
+| `STATIC_URL` | адреса статики (CSS/JS) | — |
+| `CART_SESSION_ID='cart'` | ключ кошика в сесії (урок 20) | — |
+| `MEDIA_URL='/media/'`, `MEDIA_ROOT=BASE_DIR/'media'` | куди кладуться й звідки віддаються **завантажені** файли | **файли** |
+| `MAILERS` | поштові бекенди | **емейли** |
+| `PAYMENT_SECRET`, `STRIPE_*` | ключі оплати, беруться з оточення (урок 21) | — |
+
+### 1.1. `MAILERS` — нове в Django 6.1
+
+```python
+MAILERS = {
+    'default': {
+        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+```
+
+- Так згенерував `startproject` у Django 6.1 (шаблон
+  `project_template/settings.py-tpl`). Це **новий** спосіб налаштування
+  пошти: словник «псевдонім → бекенд + `OPTIONS`», як `DATABASES`.
+- `console.EmailBackend` — лист **не відправляється**, а друкується в
+  консоль `runserver`. Для розробки й навчання — саме те.
+- Старі налаштування `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`,
+  `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`/`SSL`,
+  `EMAIL_FILE_PATH`, `EMAIL_TIMEOUT` **застаріли** (видалять у Django 7.0).
+
+**Пастка:** у більшості підручників (і, ймовірно, у викладача) пишуть
+`EMAIL_BACKEND = ...`, `EMAIL_HOST = ...`. Якщо в тому ж `settings.py` є
+`MAILERS` — Django **не запуститься**:
+
+```
+ImproperlyConfigured: Deprecated email settings are not allowed when
+MAILERS is defined: EMAIL_BACKEND, EMAIL_HOST.
+```
+
+Тобто треба обрати **одне**: або `MAILERS` (новий стиль), або прибрати
+`MAILERS` і писати `EMAIL_*` (старий стиль, буде попередження про
+застарілість). Логін і пароль SMTP у новому стилі — в `OPTIONS`
+(`username`, `password`), і, як і ключі Stripe, — **з оточення**, не текстом.
+
+### 1.2. `MEDIA_*` — для файлів
+
+- `MEDIA_ROOT` — **папка на диску**, куди `FileField`/`ImageField`
+  збережуть файл (у базі лежить лише відносний шлях, напр.
+  `products/2026/10/photo.jpg`).
+- `MEDIA_URL` — **адреса**, за якою браузер його отримає
+  (`/media/products/...`). У розробці роздачу вмикають у `urls.py`
+  через `static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)`.
+
+Як у 1С: `MEDIA_ROOT` — це «том» для присоединённых файлов, у базі
+тільки посилання на файл.
+
+### 1.3. i18n — що вже є і чого бракує
+
+`USE_I18N = True` вже ввімкнено, але мова — `en-us`, перекладів нема.
+Для багатомовності додамо: `LANGUAGE_CODE = 'uk'`, список `LANGUAGES`,
+`LOCALE_PATHS = [BASE_DIR / 'locale']` і `LocaleMiddleware` у `MIDDLEWARE`
+(після `SessionMiddleware`, перед `CommonMiddleware`).
