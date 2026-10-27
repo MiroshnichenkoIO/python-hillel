@@ -1092,3 +1092,53 @@ urlpatterns = [
 
 **У нас** `/cart/` → **200**: view рендерить `cart/cart.html`, файл є
 (`cart/templates/cart/cart.html`, урок 20).
+
+### 4.17. За викладачем: шаблон кошика `templates/cart/detail.html` — початок (скриншот 21:28)
+
+Викладач створив файл **`templates/cart/detail.html`** (коренева папка
+`templates`, як і `orders/process.html`) — ім'я збігається з `render` у
+`cart_detail` (4.16). У терміналі після цього `GET /cart/` → **200**
+(спершу 123 байти — порожній файл, потім 127).
+
+Що вже написано:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Кошик товарів</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <h1 class="mb-4">Ваш кошик товарів</h1>
+
+        {% if cart %}
+            <div class="table-responsive bg-white p-4 rounded shadow-sm">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                    </thead>
+                </table>
+            </div>
+            ...
+```
+
+- Каркас той самий, що в `process.html`: Bootstrap 5.3 з CDN, `bg-light`,
+  `container mt-5` (урок 21, 6.3).
+- **`{% if cart %}`** — чи є щось у кошику. Об'єкт `Cart` (урок 20) має
+  `__len__` → порожній кошик у `if` = `False`. Далі, найімовірніше,
+  `{% else %}` «Кошик порожній».
+- **`table-responsive`** — обгортка, щоб широка таблиця на телефоні
+  прокручувалась вбік, а не ламала сторінку; `bg-white p-4 rounded
+  shadow-sm` — біла картка з відступом, заокругленням і тінню;
+  **`table align-middle`** — таблиця Bootstrap, вміст комірок по центру
+  по вертикалі (картинка товару й текст на одному рівні).
+- **`<thead>` / `<tr>`** — шапка таблиці, рядок; далі будуть `<th>` —
+  заголовки колонок.
+- `{% load i18n %}` і `{% trans %}` тут поки нема — текст звичайний.
+
+**У нас** кошик — `cart/templates/cart/cart.html` (урок 20, короткий, на
+`base.html`), view рендерить `cart/cart.html`. Шаблон викладача
+перенесу, коли буде дописаний.
