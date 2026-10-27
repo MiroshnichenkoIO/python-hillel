@@ -1218,3 +1218,39 @@ view його не передаємо.
 Тести `cart/tests.py`: порожній кошик → «Ваш кошик наразі порожній»,
 без «Оформити»; 2 × 100.00 → назва, «Оформити замовлення», `200,00 грн`.
 **51 тест, `OK`.**
+
+### 4.20. `order_create` у викладача — нагадування (скриншот 21:50)
+
+Викладач показав гілку `else` (GET) свого `order_create`:
+
+```python
+            cart.clear()
+            # return render(request, 'orders/created.html', {'order': order})
+            return redirect("orders:payment_process", order_id=order.id)
+    else:
+        initial_data = {}
+        if request.user.is_authenticated and hasattr(request.user, 'customer_profile'):
+            c = request.user.customer_profile
+            initial_data = {
+                'first_name': c.first_name,
+                'last_name': c.last_name,
+                'email': c.email,
+                'phone': c.phone,
+                'address': c.address,
+                'city': c.city
+            }
+```
+
+- **Автозаповнення форми замовлення** з профілю покупця: якщо користувач
+  увійшов і в нього є `Customer` (`related_name='customer_profile'`),
+  поля форми одразу заповнені — `OrderCreateForm(initial=initial_data)`.
+- **`hasattr(request.user, 'customer_profile')`** — для `OneToOneField`
+  звернення до неіснуючого профілю кидає `RelatedObjectDoesNotExist`;
+  `hasattr` ловить цей виняток і повертає `False`.
+- `initial` — лише **початкові значення** для показу (GET); при POST
+  форма бере дані з `request.POST`.
+- Закоментований `render(... 'orders/created.html' ...)` — стара версія до
+  оплати (урок 20); тепер після замовлення — редірект на оплату (урок 21).
+
+**У нас** — `order_create` уже такий самий (урок 21), нічого не міняли.
+Аватар (розділ 3) сюди не потрапляє — в `Order` поля `avatar` нема.
