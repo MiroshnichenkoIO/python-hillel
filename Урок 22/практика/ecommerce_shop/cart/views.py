@@ -31,4 +31,4 @@ def cart_remove(request: HttpRequest, product_id: int) -> HttpResponse:
 
 def cart_detail(request: HttpRequest) -> HttpResponse:
     """Cart page"""
-    return render(request, 'cart/cart.html')
+    return render(request, 'cart/detail.html')
