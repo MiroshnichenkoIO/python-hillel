@@ -757,3 +757,38 @@ from django.utils.translation import gettext_lazy as _
 
 **У практиці** — точно як у викладача (без `EMAIL_BACKEND`), тому проєкт
 зараз **не стартує** — `NameError`.
+
+### 4.7. За викладачем: папка `locale` (скриншот)
+
+У терміналі PyCharm (PowerShell), у корені проєкту (там, де `manage.py`):
+
+```powershell
+mkdir locale -ErrorAction SilentlyContinue
+```
+
+- **`mkdir locale`** — створює папку з `LOCALE_PATHS` (4.6). Сюди
+  `makemessages` покладе `locale/en/LC_MESSAGES/django.po`.
+- **`-ErrorAction SilentlyContinue`** — параметр PowerShell: якщо папка вже є,
+  не показувати червону помилку (аналог `mkdir -p` у Linux).
+- **Порожню папку git не зберігає** — з'явиться в коміті, коли в ній
+  будуть `.po`-файли.
+
+**Пастка наступного кроку — Windows.** `makemessages` і `compilemessages`
+самі не перекладають, а викликають програми **GNU gettext**: `xgettext`
+(знайти рядки `_()`/`{% trans %}`), `msgfmt` (зібрати `.po` → `.mo`). На
+Linux/macOS вони зазвичай є, на Windows — **ні**, і буде:
+
+```
+CommandError: Can't find xgettext. Make sure you have GNU gettext tools 0.19 or newer installed.
+```
+
+Перевірено: у нас `xgettext`/`msgfmt` не встановлені. Встановлення на
+Windows (збірка mlocati, офіційно рекомендована в документації Django):
+
+```powershell
+winget install mlocati.GetText
+```
+
+після чого **перезапустити** термінал/PyCharm, щоб оновився `PATH`.
+
+**У практиці** — папку `locale` створено.
