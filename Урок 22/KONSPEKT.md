@@ -228,3 +228,110 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_PASSWORD', '')
 (`АдресСервераSMTP`, `ПортSMTP`, `ПользовательSMTP`, `ИспользоватьSSLSMTP`),
 а `console`/`locmem` — те, чого в 1С нема: «відправка» без справжнього
 сервера для налагодження й тестів.
+
+---
+
+## 2. За викладачем: лист «замовлення оформлено»
+
+### 2.1. Виклик у `payment_webhook` (скриншот 20:14)
+
+Після збереження оплаченого замовлення викладач додав один рядок:
+
+```python
+                try:
+                    order = Order.objects.get(id=order_id)
+                    order.paid = True
+                    order.status = 'paid'
+                    order.save(update_fields=['paid', 'status'])
+                    send_order_confirmation_email(order)
+                except Order.DoesNotExist:
+                    return HttpResponse(status=404)
+```
+
+- лист іде **з webhook**, а не з `payment_completed`: лише webhook доводить
+  оплату (урок 21, 2.3);
+- транзакції тут нема (autocommit), тож `save()` уже зафіксовано до
+  відправки — `on_commit` не потрібен. Якби код був в `atomic`, лист
+  треба було б обгорнути в `transaction.on_commit(...)` (урок 21, 1.4);
+- у views.py зверху — імпорт `from .utils import send_order_confirmation_email`.
+
+### 2.2. `orders/utils.py` (скриншот 20:15)
+
+```python
+from django.contrib.messages.context_processors import messages
+from django.core.mail import send_mail
+from django.conf import settings
+
+
+def send_order_confirmation_email(order):
+    subject = f'Замовлення №{order.id} успішно оформлено'
+    message = (
+        f"Вітаю, {order.first_name} {order.last_name}!\n\n"
+        f"Дякуємо за ваше замовлення №{order.id}.\n"
+        f"Загальна вартість: {order.get_total_cost()} грн.\n"
+        f"Адреса доставки: {order.city}, {order.address} \n\n"
+        f"Ми зв'яжемося з Вами найближчим часом!"
+    )
+    recipient_list = [order.email]
+
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=recipient_list,
+            fail_silently=False,
+        )
+        return True
+    except Exception as ex:
+        print(f"Помилка відправки емейла: {ex}")
+        return False
+```
+
+Розбір:
+
+- **`send_mail(subject, message, from_email, recipient_list)`** — найпростіший
+  спосіб: один текстовий лист кільком отримувачам. Куди він «піде» —
+  вирішує бекенд з `MAILERS` (у нас `console` → друк у консоль `runserver`).
+- **`message = (f"..." f"...")`** — сусідні рядки в дужках Python склеює в
+  один (неявна конкатенація), `\n` — перенос рядка в тексті листа.
+- **`from_email=settings.DEFAULT_FROM_EMAIL`** — «від кого». У нашому
+  `settings.py` його нема, тож береться стандартне `webmaster@localhost`.
+- **`fail_silently=False`** — при збої `send_mail` кидає виняток (його ловить
+  `except`). У Django 6.1 параметр `fail_silently` **застарів** (буде
+  попередження) — замість нього радять власний `try/except`, який тут і так є.
+- **`return True / False`** — результат «відправилось / ні»; у webhook його не
+  перевіряють.
+- **`except Exception` + `print`** — помилка SMTP не валить webhook; але
+  `print` у продакшні ніхто не побачить — краще `logging`.
+
+### 2.3. Помилки в коді викладача
+
+1. **`order.get_total_cost()` — такого методу нема.** У моделі він
+   `get_global_cost()` (урок 20, 13.4; та сама помилка була в шаблоні
+   `process.html`, урок 21, 6.6). Наслідок гірший, ніж здається:
+   `get_total_cost()` викликається під час **складання тексту листа — до
+   `try`**, тому `except Exception` її **не ловить**:
+
+   ```
+   AttributeError: 'Order' object has no attribute 'get_total_cost'.
+   Did you mean: 'get_global_cost'?
+   ```
+
+   Виняток вилітає з `payment_webhook` → Stripe отримує **500** і повторює
+   webhook знову й знову. Замовлення при цьому вже `paid` (бо `save()` був
+   раніше), а лист не надходить ніколи.
+   Виправлення — одне з двох: у `utils.py` писати `order.get_global_cost()`,
+   або додати в модель псевдонім `get_total_cost`.
+2. **`from django.contrib.messages.context_processors import messages`** —
+   зайвий імпорт (PyCharm додав автоматично), ніде не використовується:
+   жовте попередження «1» у правому верхньому куті.
+3. Підказка «2 usages» біля функції — її викликають у двох місцях; друге
+   місце на скриншотах поки не видно.
+
+**У практиці** `utils.py` і виклик у webhook — **точно як у викладача**.
+Новий файл `orders/test_utils.py`: тест фіксує `AttributeError`, другий тест
+(з тимчасовим `get_total_cost` через `patch.object`) показує, що інакше лист
+доходить у `mail.outbox`. Два старі тести webhook (`test_payments.py`)
+**падають** через помилку 1 — **43 тести, 2 errors**, поки помилку не
+виправлено.

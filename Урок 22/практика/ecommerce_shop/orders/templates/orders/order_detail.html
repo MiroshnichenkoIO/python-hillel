@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Замовлення №{{ order.pk }} — {{ order.get_status_display }}</h1>
+<p>Покупець: {{ order.customer }}, {{ order.customer.city }}, {{ order.customer.address }}, {{ order.customer.phone }}</p>
+<ul>{% for i in order.items.all %}<li>{{ i.product.name }} × {{ i.quantity }} по {{ i.price }} = {{ i.get_cost }}</li>{% endfor %}</ul>
+<p>Разом: {{ order.get_global_cost }} грн</p>
+{% if order.status == 'created' or order.status == 'pending' %}
+<form method="post" action="{% url 'orders:order_pay' order.pk %}">{% csrf_token %}<button>Сплатити</button></form>
+{% elif order.paid %}<p>Оплачено</p>{% endif %}
+{% endblock %}
