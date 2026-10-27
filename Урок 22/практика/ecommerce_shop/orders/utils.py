@@ -8,7 +8,7 @@ def send_order_confirmation_email(order):
     message = (
         f"Вітаю, {order.first_name} {order.last_name}!\n\n"
         f"Дякуємо за ваше замовлення №{order.id}.\n"
-        f"Загальна вартість: {order.get_total_cost()} грн.\n"
+        f"Загальна вартість: {order.get_global_cost()} грн.\n"
         f"Адреса доставки: {order.city}, {order.address} \n\n"
         f"Ми зв'яжемося з Вами найближчим часом!"
     )
