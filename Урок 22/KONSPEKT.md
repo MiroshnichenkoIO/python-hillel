@@ -890,3 +890,25 @@ winget install --id mlocati.GetText -e
   буде на наступному запуску).
 
 У нас уже встановлено (4.9) — нічого не робимо.
+
+### 4.11. У викладача: імпорт виправлено, `makemessages` пройшов (скриншот)
+
+```python
+from django.utils.translation import gettext_lazy as _
+```
+
+```
+(.venv) PS ...\ecommerce_shop> python manage.py makemessages -l uk
+processing locale uk
+```
+
+- Рядок 15 `settings.py` у викладача тепер **точно такий, як наше
+  виправлення в 4.9** — `NameError` (4.6) він прибрав так само.
+- Термінал PyCharm перезапущено (новий заголовок `Windows PowerShell`) —
+  тому `xgettext` знайшовся (4.10).
+- `processing locale uk` — створено `locale/uk/LC_MESSAGES/django.po` (у дереві
+  проєкту зліва), як і в нас.
+- Попередження `vc-mtime` у викладача нема — у його шляху
+  (`C:\Users\User\PycharmProjects\ecommerce_shop`) немає кирилиці.
+
+**У практиці** — збігається з викладачем, нічого міняти не треба.
