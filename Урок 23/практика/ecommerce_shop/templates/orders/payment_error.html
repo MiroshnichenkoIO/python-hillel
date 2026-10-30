@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Помилка оплати</h1>
+<p style="color:red">{{ error }}</p>
+<p><a href="{% url 'orders:payment_process' request.resolver_match.kwargs.order_id %}">Спробувати ще раз</a></p>
+{% endblock %}
