@@ -972,3 +972,427 @@ DDD має сенс для **складної** предметної облас�
   з різним змістом «Номенклатури»; **агрегат** — документ з табличною
   частиною (рядки змінюються лише разом з документом); **domain service** —
   загальний модуль; **domain event** — підписка на подію.
+
+---
+
+## 10. Django Ninja — API у стилі FastAPI всередині Django
+
+**Django Ninja** — бібліотека для REST API в Django, зроблена «як
+FastAPI» (урок 7): типи-анотації, схеми Pydantic, автодокументація
+`/docs`, і **async з коробки**. Моделі, ORM, адмінка, авторизація —
+звичайні Django.
+
+```powershell
+pip install django-ninja
+```
+
+### 10.1. Приклад на нашому магазині
+
+`catalog/api.py`:
+
+```python
+from decimal import Decimal
+
+from django.shortcuts import aget_object_or_404
+from ninja import NinjaAPI, Schema
+
+from .models import Product
+
+api = NinjaAPI(title='Ecommerce API')
+
+
+class ProductOut(Schema):
+    id: int
+    name: str
+    slug: str
+    price: Decimal
+    stock: int
+
+
+@api.get('/products', response=list[ProductOut])
+async def product_list(request):
+    return [p async for p in Product.objects.filter(is_active=True)]
+
+
+@api.get('/products/{slug}', response=ProductOut)
+async def product_detail(request, slug: str):
+    return await aget_object_or_404(Product, slug=slug, is_active=True)
+```
+
+`ecommerce_shop/urls.py`:
+
+```python
+from catalog.api import api
+
+urlpatterns = [
+    ...
+    path('api/', api.urls),
+]
+```
+
+- `/api/products` → JSON зі списком товарів;
+- `/api/docs` → **Swagger UI** — інтерактивна документація, як у FastAPI;
+- `Schema` — це Pydantic-модель: перевіряє і перетворює дані, зайві
+  поля моделі (`description`, `category`) у відповідь не потрапляють;
+- `slug: str` в аргументах — береться зі шляху, неправильний тип → **422**
+  з описом помилки (як у FastAPI);
+- `async def` + async ORM (`async for`, `aget_object_or_404`) — розділи 3–4.
+
+### 10.2. Порівняння
+
+| | Django REST Framework (DRF) | Django Ninja | FastAPI |
+|---|---|---|---|
+| Основа | Django | Django | Starlette (без Django) |
+| Опис даних | `Serializer` (класи DRF) | Pydantic `Schema` | Pydantic `BaseModel` |
+| Async | обмежено | так, повністю | так |
+| Документація `/docs` | окремі пакети (drf-spectacular) | вбудована | вбудована |
+| ORM, адмінка | Django | Django | нема (SQLAlchemy окремо) |
+| Швидкість | нижча | вища | найвища |
+| Зрілість, пакети | найбільша екосистема | менша | велика, але без Django |
+
+Коли що: **DRF** — великий проєкт, багато готових пакетів (фільтри,
+права, ViewSet-и); **Ninja** — швидко зробити API до існуючого Django-сайту,
+async, знайомий синтаксис FastAPI; **FastAPI** — окремий API-сервіс
+(мікросервіс, розділ 8) без адмінки й шаблонів.
+
+### 10.3. Як у 1С
+
+Django Ninja — як **HTTP-сервіс** у конфігурації: шаблони URL
+(`/products/{slug}`), методи GET/POST, обробник отримує параметри і
+повертає JSON. Різниця: у Ninja схема даних (`ProductOut`) описана
+**кодом**, з неї автоматично будується перевірка і документація; в 1С
+структуру JSON збирають руками (`Структура` + `ЗаписатьJSON`), а опис —
+окремо (або через OpenAPI-розширення).
+
+---
+
+## 11. GraphQL
+
+**GraphQL** — мова запитів до API (Facebook, 2015), альтернатива REST.
+Замість багатьох адрес (`/products`, `/products/5`, `/categories/2`) —
+**одна** адреса `/graphql`, а **клієнт сам пише, які поля йому потрібні**.
+
+### 11.1. REST проти GraphQL
+
+Задача: картка товару з назвою, ціною і назвою категорії.
+
+REST — два запити, і кожен віддає **всі** поля (зайве):
+
+```text
+GET /api/products/phone      → {id, name, slug, price, stock, description, category_id, ...}
+GET /api/categories/2        → {id, name, slug, parent, ...}
+```
+
+GraphQL — **один** запит, рівно те, що попросили:
+
+```graphql
+query {
+  product(slug: "phone") {
+    name
+    price
+    category { name }
+  }
+}
+```
+
+```json
+{"data": {"product": {"name": "Phone", "price": "10500.00", "category": {"name": "Phones"}}}}
+```
+
+| | REST | GraphQL |
+|---|---|---|
+| Адреси | багато (ресурс = URL) | одна `/graphql` |
+| Що повертає | що вирішив сервер | що попросив клієнт |
+| Зайві/недостатні дані | часто (over/under-fetching) | ні |
+| Читання / запис | `GET` / `POST`, `PUT`, `DELETE` | `query` / `mutation` |
+| Живі оновлення | окремо (WebSocket) | `subscription` |
+| Схема, типи | опціонально (OpenAPI) | обов'язкова, строга |
+| Кешування HTTP | просто (GET за URL) | складніше (усе — POST на одну адресу) |
+| Пастка | — | N+1 запитів до бази, «важкі» запити від клієнта |
+
+### 11.2. У Django — Strawberry (або Graphene)
+
+```powershell
+pip install strawberry-graphql-django
+```
+
+```python
+import strawberry
+import strawberry_django
+
+from .models import Category, Product
+
+
+@strawberry_django.type(Category)
+class CategoryType:
+    name: strawberry.auto
+
+
+@strawberry_django.type(Product)
+class ProductType:
+    name: strawberry.auto
+    price: strawberry.auto
+    category: CategoryType
+
+
+@strawberry.type
+class Query:
+    products: list[ProductType] = strawberry_django.field()
+
+
+schema = strawberry.Schema(query=Query)
+```
+
+`urls.py`: `path('graphql/', AsyncGraphQLView.as_view(schema=schema))` —
+у браузері відкривається **GraphiQL**: редактор запитів з автодоповненням
+по схемі. Strawberry — на анотаціях типів (як Pydantic/Ninja), підтримує
+async; **Graphene** — старіша бібліотека.
+
+Коли брати: багато різних клієнтів (сайт, мобільний застосунок, партнери)
+з різними потребами в даних. Для простого магазину REST (DRF/Ninja)
+простіший.
+
+### 11.3. Як у 1С
+
+GraphQL-запит — як **мова запитів 1С з розіменуванням через крапку**:
+`ВЫБРАТЬ Наименование, Цена, Категория.Наименование ИЗ Справочник.Товары`
+— клієнт сам обирає поля і «проходить» по посиланнях одним запитом. Але в
+1С так пишуть на сервері, а в GraphQL — клієнт через HTTP.
+
+---
+
+## 12. За викладачем: Celery + Redis — залишки «в реальному часі» (скриншоти 21:37–21:40)
+
+Викладач у `catalog/views.py` пише **фонові задачі Celery**, які тримають
+залишки в **Redis** і періодично скидають їх у базу.
+
+```python
+from django_redis import get_redis_connection
+from celery import shared_task
+from django.db import transaction
+from .models import Product
+
+
+@shared_task
+def handle_realtime_stock_event(product_id, new_stock):
+    redis_conn = get_redis_connection('default')
+    redis_conn.set(f"product_stock: {product_id}", new_stock)
+    redis_conn.hset("pending_stock_updates", product_id, new_stock)
+
+
+@shared_task
+def flush_redis_stock_to_db():
+    redis_conn = get_redis_connection('default')
+    pipe = redis_conn.pipeline()
+    pipe.hgetall("pending_stock_updates")
+    pipe.delete("pending_stock_updates")
+    updates, _ = pipe.execute()
+
+    if not updates:
+        return
+
+    stock_map = {int(k): int(v) for k, v in updates.items()}
+
+    with transaction.atomic():
+        products = list(
+            Product.objects.filter()
+        )
+```
+
+(далі викладач не дописав — кінець функції придумано нами, розділ 12.5).
+
+### 12.1. Нові інструменти
+
+- **Redis** — база даних **в оперативній пам'яті**: «ключ → значення»,
+  дуже швидка (сотні тисяч операцій за секунду). Використовують як кеш,
+  чергу задач, лічильники, сесії. Окремий сервер (у нас — через Docker,
+  урок 18: `docker run -p 6379:6379 redis`).
+- **`django-redis`** — підключає Redis як кеш Django (`CACHES` у
+  `settings.py`); `get_redis_connection('default')` дає **сирий клієнт**
+  Redis (`redis-py`) для кешу з псевдонімом `'default'`.
+- **Celery** — черга **фонових задач**: в'юха кладе задачу в чергу
+  (брокер — Redis), окремий процес-**воркер** її виконує. Користувач не
+  чекає (розділ 0.5 — лист, звіт).
+- **`@shared_task`** — робить функцію задачею Celery, не прив'язуючись до
+  конкретного об'єкта `Celery()` (зручно в застосунках Django). Виклик:
+  - `handle_realtime_stock_event(5, 10)` — просто виконати зараз;
+  - `handle_realtime_stock_event.delay(5, 10)` — **покласти в чергу**,
+    виконає воркер.
+
+### 12.2. Що робить код
+
+**Задача 1 — `handle_realtime_stock_event`** (подія «залишок змінився»):
+
+- `set("product_stock: 5", 10)` — поточний залишок товару в Redis, щоб
+  сайт читав його миттєво, не ходячи в базу;
+- `hset("pending_stock_updates", 5, 10)` — **хеш** (як словник усередині
+  Redis): «товар 5 → 10» — список змін, які ще **не записані в базу**.
+  Повторна подія для того ж товару перезапише значення — в базу піде лише
+  останнє.
+
+**Задача 2 — `flush_redis_stock_to_db`** (запускається, напр., раз на
+хвилину через Celery Beat):
+
+- **`pipeline()`** — пачка команд Redis за **один** мережевий обмін
+  (як `bulk_create`, розділ 7). У `redis-py` pipeline за замовчуванням
+  **транзакційний** (`MULTI ... EXEC`): `hgetall` і `delete` виконуються
+  атомарно — між «прочитали» і «видалили» нова подія не загубиться.
+- `updates, _ = pipe.execute()` — `execute()` повертає список результатів
+  команд: `[результат hgetall, результат delete]`. Перший — словник змін,
+  другий (кількість видалених ключів) не потрібен — `_`.
+- `if not updates: return` — змін нема, базу не чіпаємо.
+- `stock_map = {int(k): int(v) ...}` — Redis повертає **байти**
+  (`{b'5': b'10'}`), `int(b'10')` → `10`. Отримуємо `{5: 10}`.
+- `with transaction.atomic():` — далі, найімовірніше, вибрати товари
+  `filter(id__in=stock_map)`, проставити `stock` і зберегти пачкою
+  (`bulk_update`, розділ 7.4) — все або нічого.
+
+Ідея патерну — **write-behind (відкладений запис)**: часті зміни
+приймає швидкий Redis, а повільна база отримує їх **пачкою** раз на N
+секунд. Ціна: якщо Redis впаде до скидання — останні зміни втрачено.
+
+### 12.3. Що видно і що не так
+
+- Праворуч угорі **5 помилок**: `django_redis`, `celery` підкреслені —
+  пакети ще не встановлені (`pip install celery django-redis`).
+- **Задачі в `views.py`** — Celery шукає задачі у файлах **`tasks.py`**
+  застосунків (`app.autodiscover_tasks()`). З `views.py` воркер їх може не
+  побачити → `Received unregistered task`. Правильно — `catalog/tasks.py`.
+- `f"product_stock: {product_id}"` — **пробіл після двокрапки** в ключі
+  (`product_stock: 5`). Працює, але прийнято без пробілу
+  (`product_stock:5`); хто читатиме ключ в іншому місці без пробілу —
+  не знайде.
+- Ще бракує: `celery.py` (об'єкт `Celery`, підключення до Django),
+  `CELERY_BROKER_URL` і `CACHES` з Redis у `settings.py`, запуск воркера.
+  **На Windows** Celery 5 офіційно не підтримується — воркер запускати з
+  `--pool=solo`: `celery -A ecommerce_shop worker --pool=solo -l info`.
+- `transaction`, `Product` — поки сірі (не використані), бо функцію не
+  дописано.
+
+### 12.4. Як у 1С
+
+| Celery / Redis | 1С |
+|---|---|
+| `@shared_task` + `.delay()` | `ФоновыеЗадания.Выполнить("Модуль.Процедура", Параметры)` |
+| воркер Celery | сервер 1С, що виконує фонові завдання |
+| Celery Beat (за розкладом) | регламентне завдання |
+| Redis-кеш залишків | повторне використання значень загального модуля / кеш сеансу |
+| `pending_stock_updates` + скидання пачкою | регістр «черга змін», який регламентне завдання раз на N хвилин проводить у облік |
+
+### 12.5. Дописали самі: кінець `flush_redis_stock_to_db` і запуск
+
+Викладач функцію не закінчив. Наш варіант (`catalog/views.py`, перші
+рядки — точно як у викладача):
+
+```python
+    with transaction.atomic():
+        products = list(
+            Product.objects.filter(id__in=stock_map).select_for_update()
+        )
+        for product in products:
+            product.stock = stock_map[product.id]
+        Product.objects.bulk_update(products, ['stock'])
+    return len(products)
+```
+
+- `filter(id__in=stock_map)` — `in` по словнику = по його ключах (id
+  товарів). Товари, яких нема в базі (видалені), просто не знайдуться.
+- `select_for_update()` — заблокувати рядки до кінця `atomic` (розділ
+  6.5), щоб паралельне оформлення замовлення не перезаписало залишок
+  посередині (на SQLite ігнорується, на PostgreSQL працює).
+- `bulk_update(products, ['stock'])` — **один** `UPDATE` на всі товари
+  (розділ 7.4), а не `save()` у циклі. Сигнали `post_save` не
+  спрацюють — тут це й треба.
+- `return len(products)` — скільки товарів оновлено (видно в лозі воркера).
+
+Щоб це запускалось, додано обв'язку Celery (у викладача поки нема):
+
+`ecommerce_shop/celery.py`:
+
+```python
+import os
+
+from celery import Celery
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'ecommerce_shop.settings')
+
+app = Celery('ecommerce_shop')
+app.config_from_object('django.conf:settings', namespace='CELERY')
+app.autodiscover_tasks()
+```
+
+`ecommerce_shop/__init__.py` — `from .celery import app as celery_app`
+(щоб Celery піднімався разом з Django).
+
+`settings.py` — Redis з оточення, кеш, брокер і розклад:
+
+```python
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379')
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'{REDIS_URL}/1',
+    },
+}
+
+CELERY_BROKER_URL = f'{REDIS_URL}/0'
+CELERY_BEAT_SCHEDULE = {
+    'flush-stock-every-minute': {
+        'task': 'catalog.views.flush_redis_stock_to_db',
+        'schedule': 60.0,
+    },
+}
+```
+
+- `namespace='CELERY'` — Celery бере з `settings.py` лише змінні з
+  префіксом `CELERY_` (`CELERY_BROKER_URL` → `broker_url`).
+- `/0` і `/1` — номери баз усередині одного Redis: черга задач окремо від
+  кешу.
+- `CELERY_BEAT_SCHEDULE` — розклад для **Celery Beat** (окремий процес
+  `celery -A ecommerce_shop beat`): скидати залишки в базу раз на 60 с.
+
+`catalog/tasks.py` — лише імпорт задач з `views.py`, щоб
+`autodiscover_tasks()` їх знайшов (пастка з 12.3). Ім'я задачі при цьому
+лишається `catalog.views.flush_redis_stock_to_db` — за модулем, де
+функцію оголошено.
+
+**Тести** `catalog/test_tasks.py` (Redis підмінено `unittest.mock`):
+подія пише `set`/`hset`; flush оновлює два товари (неіснуючий id 999
+пропускає); без змін — нічого не робить; обидві задачі зареєстровані в
+Celery. **55 тестів, `OK`.**
+
+**Живий запуск** (Redis у Docker, воркер на Windows):
+
+```powershell
+docker run -d --rm --name lesson23-redis -p 6379:6379 redis:7-alpine
+celery -A ecommerce_shop worker --pool=solo -l info
+```
+
+Воркер при старті показав:
+
+```text
+[tasks]
+  . catalog.views.flush_redis_stock_to_db
+  . catalog.views.handle_realtime_stock_event
+celery@DEV ready.
+```
+
+Сценарій: дві події `.delay()` для товару 1 (залишок 10 → 15 → 17), потім
+`flush_redis_stock_to_db.delay()`:
+
+```text
+Redis product_stock: b'17'
+Redis pending: {b'1': b'17'}            ← дві події, в черзі лише остання
+stock у базі до flush: 10               ← база ще не знає
+stock у базі після flush: 17            ← скинуто пачкою
+Redis pending після flush: {}           ← черга змін очищена
+```
+
+У лозі воркера: `handle_realtime_stock_event ... succeeded`,
+`flush_redis_stock_to_db ... succeeded in 0.047s: 1`. Залишок товару
+після перевірки повернуто на 10, контейнер Redis зупинено.
+
+Пакети: `celery 5.6.3`, `django-redis 7.0.0` (тягне `redis 8.1.0`) — у
+`requirements.txt`. Без запущеного Redis сайт працює (кеш ніде не
+використовується), але `.delay()` впаде з помилкою з'єднання.

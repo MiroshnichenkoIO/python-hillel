@@ -154,3 +154,20 @@ LANGUAGES = [
 LOCALE_PATHS = [
     os.path.join(BASE_DIR, 'locale')
 ]
+
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379')
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'{REDIS_URL}/1',
+    },
+}
+
+CELERY_BROKER_URL = f'{REDIS_URL}/0'
+CELERY_BEAT_SCHEDULE = {
+    'flush-stock-every-minute': {
+        'task': 'catalog.views.flush_redis_stock_to_db',
+        'schedule': 60.0,
+    },
+}
