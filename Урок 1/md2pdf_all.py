@@ -27,6 +27,9 @@ TOPICS = {
     18: "Docker, контейнеризація Python-додатків",
     19: "Docker Compose, оркестрація та міграція на PostgreSQL",
     20: "Бізнес-логіка, моделі e-commerce та кошик товарів",
+    21: "Інтеграція платежів та транзакційність",
+    22: "Емейли, файлові операції та інтернаціоналізація",
+    23: "Асинхронність у Django",
 }
 
 
@@ -34,7 +37,10 @@ def main() -> None:
     """Зібрати PDF для кожного уроку."""
     work = Path(sys.argv[1])
     work.mkdir(parents=True, exist_ok=True)
+    only = {int(arg) for arg in sys.argv[2:]}
     for n, topic in TOPICS.items():
+        if only and n not in only:
+            continue
         lesson = Path(rf"D:\PY\Урок {n}")
         files = {
             "KONSPEKT.md": f"Урок {n} - {topic} (конспект)",
