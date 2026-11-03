@@ -1772,6 +1772,51 @@ class TestUserUpdateSerializer:
   корпоративна адреса).
 - Поки тест без `assert` → `8 passed` (пастка 4.6).
 
+**Дописані тести (скриншот 21:12):**
+
+```python
+    def test_serializer_valid_data(self):
+        data = {..., "email": "ivan.d@company.com"}
+        serializer = UserUpdateSerializer(data=data)
+        assert serializer.is_valid() is True
+        assert serializer.validated_data['email'] == "ivan.d@company.com"
+
+    def test_serializer_invalid_corporate_email(self):
+        data = {..., "email": "ivan.d@gmail.com"}
+        serializer = UserUpdateSerializer(data=data)
+        assert serializer.is_valid() is False
+        assert "email" in serializer.errors
+        assert "Дозволені лише корпоративні email-адреси" == "ivan.d@company.com"   # ще правка
+```
+
+Рядок 26 — викладач скопіював рядок 15 і саме його переробляє (курсор
+після «адреси»); найімовірніше, буде
+`... in serializer.errors["email"]`.
+
+**Запуск — `2 failed`:**
+
+```text
+test_serializer_valid_data:
+E  AssertionError: assert None == 'ivan.d@company.com'        ← рядок 15
+
+test_serializer_invalid_corporate_email:
+E  AssertionError: assert 'Дозволені ли... email-адреси' == 'ivan.d@company.com'   ← рядок 26
+```
+
+- **Перший тест зловив помилку з 4.17.** `is_valid() is True` пройшов
+  (рядок 14), а `validated_data['email']` — `None`, бо `validate_email`
+  без `return value`. Саме тому викладач перевіряє **значення**, а не
+  лише `True` — інакше помилка дійшла б до `save()`.
+- Другий падає на недописаному рядку: порівнюються дві різні
+  константи — такий `assert` завжди `False`, хоч би що робив код.
+  (Перші два `assert` цього тесту пройшли: gmail відсікається.)
+
+Що виправить обидва: у серіалізаторі `return value`, у тесті —
+`assert "Дозволені лише корпоративні email-адреси" in serializer.errors["email"]`.
+`serializer.errors["email"]` — список `ErrorDetail`; `ErrorDetail` —
+підклас `str`, тому `"текст" in [...]` порівнює як рядки (як `ErrorList`
+у формі, 4.9).
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
