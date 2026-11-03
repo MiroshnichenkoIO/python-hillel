@@ -1404,6 +1404,96 @@ test_forms.py::TestUserRegistrationForm::test_form_invalid_username_constrains_a
 6 passed
 ```
 
+### 4.13. Сервіс з зовнішнім API і мок `requests.post` (скриншот 20:50)
+
+Викладач додав `accounts/services.py` і `accounts/tests/test_services.py`.
+
+**Тест — точно як у викладача:**
+
+```python
+from accounts.services import send_welcome_email
+
+
+def test_send_welcome_email_success(mocker):
+    mock_post = mocker.patch('accounts.services.requests.post')
+    mock_post.return_value.status_code = 200
+    result = send_welcome_email("test@example.com")
+    assert result is True
+    mock_post.assert_called_once()
+    _, kwargs = mock_post.call_args
+    assert kwargs['data']['to'] == "test@example.com"
+```
+
+**`services.py` у кадрі не видно** — відновили за тестом і за звітом
+покриття викладача (`accounts\services.py  4  0  100%` — 4 оператори):
+
+```python
+import requests
+
+
+def send_welcome_email(email):
+    response = requests.post("https://api.example.com/send-email", data={"to": email}, timeout=10)
+    return response.status_code == 200
+```
+
+(Адреса — вигадана; `timeout=10` — наше: без нього `requests` чекає
+відповіді **вічно**, і в'юха зависне разом із сервісом листів.)
+
+**Розбір тесту рядок за рядком:**
+
+- **`def test_...(mocker)`** — без класу і без `django_db`: сервіс у
+  базу не ходить → чистий unit-тест. `mocker` — фікстура `pytest-mock`
+  (5.4).
+- **`mocker.patch('accounts.services.requests.post')`** — підмінили
+  `post` **на час цього тесту**. Шлях — через модуль, **де викликають**
+  (5.3): `services.py` робить `import requests` і звертається
+  `requests.post(...)`. Реального HTTP-запиту **нема**.
+- **`mock_post.return_value.status_code = 200`** — `requests.post(...)`
+  повертає `response`; `return_value` — це і є той «response». Задали
+  йому `status_code`. Решта атрибутів (`.json()`, `.text`) — теж
+  існують, бо це `MagicMock`.
+- **`assert result is True`** — наша логіка: 200 → `True`.
+- **`assert_called_once()`** — запит пішов **рівно один раз** (не 0 і не
+  два — захист від дублів листа).
+- **`_, kwargs = mock_post.call_args`** — `call_args` розпаковується в
+  `(args, kwargs)`: позиційні аргументи (`_` — не потрібні, там URL) і
+  іменовані. Перевіряємо, що **в тілі запиту** правильний адресат:
+  `kwargs['data']['to']`.
+- Це перевірка «**як наш код говорить із зовнішнім світом**»: що
+  відправили і як обробили відповідь, — без самого світу.
+
+**Чого бракує (парний негативний тест, як у 4.12):**
+
+```python
+def test_send_welcome_email_failure(mocker):
+    mock_post = mocker.patch('accounts.services.requests.post')
+    mock_post.return_value.status_code = 500
+    assert send_welcome_email("test@example.com") is False
+```
+
+і `side_effect=requests.ConnectionError` — зараз сервіс у такому
+випадку **кидає виняток** далі (нема `try`), тест це б і показав.
+
+**Звіт покриття викладача** (видно в терміналі — запускав з
+`--cov` і `term-missing`, тобто `addopts` у `pytest.ini` уже заповнено):
+
+| Файл | У викладача | Що означає |
+|---|---|---|
+| `accounts\services.py` | 4 / 0 / 100 % | новий сервіс покритий тестом |
+| `accounts\views.py` | 1 / 1 / **0 %** | в'юхи в нього **нема** (порожній `views.py` з `startapp`) |
+| `accounts\tests\test_views.py` | 17 / 6 / **65 %**, `12-14, 18-20` | обидва тести в'юхи падають на `reverse('dashboard')` (`NoReverseMatch`) — рядки після нього не виконувались |
+| `accounts\admin.py` | 0 % | рядок `from django.contrib import admin` не виконано — `admin.py` не імпортувався: `accounts` у нього, схоже, **не** в `INSTALLED_APPS` |
+| `manage.py` | 0 % | pytest не запускає `manage.py` — це нормально |
+
+Покриття **тестових файлів** теж корисне: рядки тесту, які не
+виконались, = тест упав посередині.
+
+**У нас** (`pytest --cov=. --cov-report=term-missing`) — `7 passed`,
+усе в `accounts` 100 %, разом 86 % (не покриті лише `manage.py`,
+`asgi.py`, `wsgi.py` — їх тести й не запускають). Зазвичай їх
+виключають у `.coveragerc` (`omit = manage.py, */asgi.py, */wsgi.py,
+*/migrations/*`).
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
