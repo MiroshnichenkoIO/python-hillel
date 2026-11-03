@@ -1482,7 +1482,7 @@ def test_send_welcome_email_failure(mocker):
 | `accounts\services.py` | 4 / 0 / 100 % | новий сервіс покритий тестом |
 | `accounts\views.py` | 1 / 1 / **0 %** | в'юхи в нього **нема** (порожній `views.py` з `startapp`) |
 | `accounts\tests\test_views.py` | 17 / 6 / **65 %**, `12-14, 18-20` | обидва тести в'юхи падають на `reverse('dashboard')` (`NoReverseMatch`) — рядки після нього не виконувались |
-| `accounts\admin.py` | 0 % | рядок `from django.contrib import admin` не виконано — `admin.py` не імпортувався: `accounts` у нього, схоже, **не** в `INSTALLED_APPS` |
+| `accounts\admin.py` | 0 % | `admin.py` не імпортувався під час тестів (у нас — 100 %, бо адмінка робить `autodiscover`); причину зі скриншота не видно — `models.py` у нього 100 %, тож застосунок, найімовірніше, підключений |
 | `manage.py` | 0 % | pytest не запускає `manage.py` — це нормально |
 
 Покриття **тестових файлів** теж корисне: рядки тесту, які не
