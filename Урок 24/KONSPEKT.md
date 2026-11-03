@@ -1494,6 +1494,50 @@ def test_send_welcome_email_failure(mocker):
 виключають у `.coveragerc` (`omit = manage.py, */asgi.py, */wsgi.py,
 */migrations/*`).
 
+### 4.14. Як запускати тести pytest
+
+**Терміналом** (PowerShell у PyCharm/VS Code), з папки, де `pytest.ini`:
+
+```powershell
+cd "D:\PY\Урок 24\практика\my_django_project"
+D:\PY\.venv\Scripts\Activate.ps1        # або одразу: D:\PY\.venv\Scripts\python.exe -m pytest
+
+pytest                                   # усі тести
+pytest -v                                # ім'я кожного тесту + PASSED/FAILED
+pytest accounts/tests/test_services.py   # один файл
+pytest accounts/tests/test_views.py::TestUserDashboardViews::test_dashboard_redirect_unauthenticated
+pytest -k email                          # лише тести, де в імені є "email"
+pytest -x                                # зупинитись на першому падінні
+pytest --lf                              # лише ті, що впали минулого разу (last failed)
+pytest --cov=accounts --cov-report=term-missing    # з покриттям, як у викладача
+pytest --cov=accounts --cov-report=html            # htmlcov/index.html
+```
+
+- Запускати **з кореня проєкту** (де `pytest.ini` і `manage.py`) — інакше
+  pytest не знайде `pytest.ini`, і `DJANGO_SETTINGS_MODULE` не
+  підхопиться.
+- `pytest` = `python -m pytest`; другий варіант надійніший — точно бере
+  pytest з **того** venv, чий `python`.
+- `manage.py test` ці тести **не запустить** (функції `def test_...` і
+  класи без `TestCase` він не бачить).
+- Помилка `Activate.ps1 cannot be loaded because running scripts is
+  disabled` — один раз: `Set-ExecutionPolicy -Scope CurrentUser
+  RemoteSigned`.
+
+**Кнопкою ▶ біля тесту:**
+
+- **PyCharm:** Settings → Tools → Python Integrated Tools → **Default
+  test runner = pytest**; інтерпретатор проєкту — `D:\PY\.venv`. Тоді
+  зелений трикутник біля `def test_...`/`class Test...` (як у викладача
+  на скриншотах) запускає один тест або клас.
+- **VS Code:** Ctrl+Shift+P → *Python: Select Interpreter* →
+  `D:\PY\.venv`; далі *Python: Configure Tests* → **pytest** → папка
+  `Урок 24/практика/my_django_project`. З'явиться вкладка «Testing»
+  (колба) і ▶ над кожним тестом. Оскільки `d:\PY` — корінь
+  робочої області, а `pytest.ini` лежить глибше, у
+  `.vscode/settings.json` вказують:
+  `"python.testing.cwd": "${workspaceFolder}/Урок 24/практика/my_django_project"`.
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
