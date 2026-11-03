@@ -1662,6 +1662,82 @@ INSTALLED_APPS = [
 У нас: `'rest_framework'` додано, `manage.py check` — без помилок,
 `7 passed` (DRF 3.15.2 + Django 6.1.1 поки уживаються).
 
+### 4.17. `accounts/serializers.py` — серіалізатор DRF (скриншот 21:05)
+
+```python
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+
+User = get_user_model()
+
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email"]
+
+    def validate_email(self, value):
+        if not value.endswith("@company.com"):
+            raise serializers.ValidationError("Дозволені лише корпоративні email-адреси")
+```
+
+**Що це.** Серіалізатор — «`ModelForm` для JSON»:
+
+| Форма Django (урок 12) | Серіалізатор DRF |
+|---|---|
+| `forms.ModelForm` | `serializers.ModelSerializer` |
+| `class Meta: model, fields` | те саме |
+| `clean_email(self)` → `self.cleaned_data["email"]` | `validate_email(self, value)` — значення приходить **аргументом** |
+| `forms.ValidationError` | `serializers.ValidationError` |
+| `form.is_valid()`, `form.cleaned_data`, `form.errors` | `s.is_valid()`, `s.validated_data`, `s.errors` |
+| `form.save()` | `s.save()` → `create()` / `update()` |
+| дані з `request.POST` | дані з JSON (`request.data`) |
+
+- `UserUpdateSerializer` — **оновлення профілю**: лише ім'я, прізвище,
+  email (пароль, `is_staff` змінити через нього не можна — їх нема у
+  `fields`; це і є захист).
+- `validate_email` — бізнес-правило «тільки корпоративна пошта
+  `@company.com`».
+
+**Перевірили вручну (`is_valid()`):**
+
+| email | `is_valid()` | Результат |
+|---|---|---|
+| `ihor@company.com` | `True` | `validated_data['email']` = **`None`** ✘ |
+| `ihor@gmail.com` | `False` | «Дозволені лише корпоративні email-адреси» ✔ |
+| `Ihor@Company.com` | `False` | відмова — `endswith` чутливий до регістру |
+| `x@mycompany.com` | `False` | ✔ правильно — `@` у шаблоні рятує від «mycompany» |
+
+**Помилка: нема `return value`.** `validate_<поле>` у DRF (як
+`clean_<поле>` у формах, 4.8) **мусить повернути значення** — те, що
+повернули, і кладеться у `validated_data`. Функція без `return`
+повертає `None` → **правильний** email стирається. Далі `s.save()`:
+
+- у нас — `User.save()` робить `self.email.lower()` →
+  `AttributeError: 'NoneType' object has no attribute 'lower'`;
+- без нашого `save()` — `IntegrityError: NOT NULL constraint failed:
+  accounts_user.email` (поле `email` у `AbstractUser` — `blank=True`,
+  але не `null=True`).
+
+Тобто перевірка «пропускає» хороші адреси і ламає збереження — а
+погані відсікає правильно. Саме те, що мають зловити тести: тест
+«валідний email → `is_valid()` is True» **пройде**, і лише перевірка
+`validated_data["email"] == ...` або `save()` покаже помилку. Ще один
+аргумент перевіряти **результат**, а не лише `True/False`.
+
+Правильно:
+
+```python
+    def validate_email(self, value):
+        if not value.lower().endswith("@company.com"):
+            raise serializers.ValidationError("Дозволені лише корпоративні email-адреси")
+        return value
+```
+
+(Жовте `⚠1` у PyCharm на скриншоті — найімовірніше, саме про це:
+функція не завжди повертає значення.) Код викладача поки не правили —
+чекаємо тести.
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
