@@ -1738,6 +1738,40 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 функція не завжди повертає значення.) Код викладача поки не правили —
 чекаємо тести.
 
+### 4.18. `accounts/tests/test_serializers.py` (скриншот 21:09, у процесі)
+
+```python
+import pytest
+from accounts.serializers import UserUpdateSerializer
+
+
+@pytest.mark.django_db
+class TestUserUpdateSerializer:
+    def test_serializer_valid_data(self):
+        data = {
+            "first_name": "Іван",
+            "last_name": "Довженко",
+            "email": "ivan.d@company.cp",     # курсор після «cp» — ще набирає, мабуть «com»
+        }
+```
+
+- **`@pytest.mark.django_db` тут потрібен?** Для `is_valid()` — ні:
+  `ModelSerializer` у базу не ходить, поки нема `unique`-полів у `fields`
+  (у `first_name`, `last_name`, `email` їх нема). Але якщо тест
+  зробить `serializer.save()` — потрібна. Маркер «на всяк випадок» не
+  шкодить, лише трохи сповільнює.
+- `data` — те, що прийшло б JSON-ом у `request.data`. Далі буде
+  `serializer = UserUpdateSerializer(data=data)` і
+  `assert serializer.is_valid()`.
+- Кирилиця в іменах — нормально: `CharField` зберігає Unicode.
+- **Чого чекати (4.17):** з `@company.com` тест `is_valid() is True`
+  **пройде**, хоча `validated_data["email"]` буде `None` (нема
+  `return value`). Помилку покаже лише перевірка
+  `serializer.validated_data["email"] == "ivan.d@company.com"` або
+  `save()`. Якщо ж лишиться `company.cp` — `is_valid()` → `False` (не
+  корпоративна адреса).
+- Поки тест без `assert` → `8 passed` (пастка 4.6).
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
