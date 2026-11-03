@@ -1583,6 +1583,45 @@ pytest --cov=accounts --cov-report=html            # htmlcov/index.html
   `.vscode/settings.json` вказують:
   `"python.testing.cwd": "${workspaceFolder}/Урок 24/практика/my_django_project"`.
 
+### 4.15. DRF і JWT у залежностях (скриншот 20:58)
+
+```text
+pytest==8.3.2
+pytest-django==4.8.0
+factory-boy==3.3.1
+pytest-cov==5.0.0
+pytest-mock==3.14.0
+djangorestframework==3.15.2
+djangorestframework-simplejwt==5.3.1
+```
+
+| Пакет | Що це |
+|---|---|
+| `djangorestframework` (DRF) | API поверх Django: серіалізатори (модель ↔ JSON), `APIView`/`ViewSet`, права доступу; для тестів — **`APIClient`** (`rest_framework.test`), який шле й читає JSON (`client.post(url, data, format="json")`, `response.data`) |
+| `djangorestframework-simplejwt` | вхід за **JWT-токеном**: `POST /api/token/` з логіном і паролем → `{"access": "...", "refresh": "..."}`; далі кожен запит з заголовком `Authorization: Bearer <access>`. Сесій і cookies нема — так працюють мобільні застосунки й фронтенд на React |
+
+Найімовірніше, далі — **тести API**: отримати токен, звернутися до
+захищеного ендпоінта з токеном (200) і без нього (401). У тестах токен
+можна не отримувати через `/api/token/`, а зробити одразу:
+`RefreshToken.for_user(user).access_token` або
+`api_client.force_authenticate(user=user)` (аналог `force_login`, 4.10).
+
+- **Не та папка:** DRF і SimpleJWT — залежності **самого застосунку**
+  (без них сайт не запуститься на сервері), їм місце в
+  `requirements.txt`, а не в `requirements.dev.txt` (там — лише
+  інструменти розробника, 4.1). На продакшні ставлять тільки
+  `requirements.txt` → `ModuleNotFoundError: No module named
+  'rest_framework'`. Звично: `requirements.dev.txt` починається з
+  `-r requirements.txt` і додає тестові пакети.
+- **Сумісність:** DRF 3.15.2 офіційно підтримує Django до 5.1, у нас
+  Django 6.1.1. Поставилось, імпорти (`APIClient`, `RefreshToken`)
+  працюють, 7 тестів зелені — далі побачимо на ділі. `PyJWT 2.15.1` уже
+  був (залежність з попередніх уроків).
+- Щоб DRF запрацював, треба ще `'rest_framework'` (і для токенів
+  `'rest_framework_simplejwt'` за бажанням) в `INSTALLED_APPS` і
+  `REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES": [...JWTAuthentication]}`
+  у `settings.py` — чекаємо, як зробить викладач.
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
