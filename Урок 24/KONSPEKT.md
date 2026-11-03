@@ -1817,6 +1817,70 @@ E  AssertionError: assert 'Дозволені ли... email-адреси' == 'iv
 підклас `str`, тому `"текст" in [...]` порівнює як рядки (як `ErrorList`
 у формі, 4.9).
 
+### 4.19. `accounts/tests/conftest.py` — свої фікстури (скриншот, у процесі)
+
+```python
+import pytest
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
+from accounts.tests.factories import UserFactory
+
+
+@pytest.fixture
+def api_client():
+    return APIClient()
+
+
+@pytest.fixture
+def authenticated_api_client(api_client):
+    user = UserFactory()         # сіре на скриншоті — підказка PyCharm «Tab to complete»
+```
+
+**Фікстура** — функція з `@pytest.fixture`, яка **готує щось для
+тесту**. Тест просить її **іменем параметра**:
+`def test_x(api_client): ...` — pytest сам викличе `api_client()` і
+передасть результат. Як `setUp` (розділ 1), але:
+
+- кожен тест бере **лише потрібне**, а не все з `setUp`;
+- фікстура може просити **іншу фікстуру** —
+  `authenticated_api_client(api_client)`: спершу pytest зробить
+  `api_client`, потім передасть його сюди (ланцюжок залежностей);
+- з `conftest.py` фікстури видно **всім тестам цієї папки і нижче**
+  без `import` (тому `conftest.py` — спеціальне ім'я, розділ 4);
+- нова фікстура — **на кожен тест** (за замовчуванням `scope="function"`),
+  тож тести не діляться станом.
+
+Переглянути доступні фікстури: `pytest --fixtures accounts/tests` — у
+списку з'явились `api_client` і `authenticated_api_client` («no
+docstring available» — без docstring, тому опису нема).
+
+- **`APIClient`** (DRF) — як тестовий `client` Django (4.10), але для
+  API: `api_client.post(url, {...}, format="json")` шле JSON, а
+  `response.data` — уже розібраний словник. Ще вміє
+  `force_authenticate(user=...)` і `credentials(HTTP_AUTHORIZATION=...)`.
+- **`RefreshToken`** (SimpleJWT) — поки сірий (не використаний).
+  Найімовірніше далі:
+
+  ```python
+      refresh = RefreshToken.for_user(user)
+      api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
+      return api_client
+  ```
+
+  `RefreshToken.for_user(user)` — видати токени **без** логіну й пароля;
+  `.access_token` — короткоживучий токен для запитів;
+  `credentials(...)` — додавати заголовок `Authorization: Bearer ...` до
+  **кожного** наступного запиту цього клієнта.
+- **Пастка:** фікстура створює користувача (`UserFactory()` → база), тож
+  тест, який її бере, мусить мати `@pytest.mark.django_db` — інакше
+  `RuntimeError: Database access not allowed`. Маркер ставлять на тест,
+  не на фікстуру.
+- Поки фікстура нічого не повертає (`None`) — тест, що її візьме,
+  отримає `None` замість клієнта.
+
+Запуск: `2 failed, 7 passed` — падають ті самі два тести серіалізатора
+(4.18); новий `conftest.py` нічого не зламав.
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
