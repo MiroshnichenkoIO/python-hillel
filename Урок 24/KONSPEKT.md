@@ -1403,3 +1403,184 @@ test_forms.py::TestUserRegistrationForm::test_form_valid_data PASSED
 test_forms.py::TestUserRegistrationForm::test_form_invalid_username_constrains_admin PASSED
 6 passed
 ```
+
+---
+
+## 5. Моки (mock) — підробки для тестів
+
+### 5.1. Що це
+
+**Мок** — **об'єкт-підробка**, який підставляють у тест **замість
+справжньої залежності**: платіжного сервісу, пошти, Redis, зовнішнього
+API, часу, випадкових чисел. Він:
+
+1. **відповідає**, що скажемо (`return_value`), або **кидає** помилку
+   (`side_effect`);
+2. **запам'ятовує**, як його викликали (`call_args`, `call_count`) — і
+   це можна перевірити.
+
+Аналогія — **манекен для краш-тесту**: машину перевіряють не на живій
+людині, але манекен записує, які удари отримав.
+
+**Навіщо:**
+
+| Без мока | З моком |
+|---|---|
+| тест реально знімає гроші в Stripe | Stripe не викликається, гроші цілі |
+| потрібна мережа, ключі, Redis у Docker | тест працює будь-де, в CI |
+| SMTP відповідає 5 с — тест повільний | мілісекунди |
+| як перевірити «а якщо Stripe впав»? | `side_effect=Exception(...)` — падає на замовлення |
+| результат залежить від часу/випадку | `now()` і `random` підмінені — стабільно |
+
+**Правило:** мокати **зовнішнє** (мережа, гроші, пошта, час), а **не**
+свій код, який і тестуємо. Замокаєш усе — тест перевіряє лише сам себе.
+
+### 5.2. `Mock` — основні вміння (перевірено на Python 3.12)
+
+```python
+from unittest.mock import Mock
+
+m = Mock()
+m.anything.deep(5)                     # → <Mock name='mock.anything.deep()'> — будь-який атрибут «є»
+
+m.charge.return_value = {"id": "ch_1"}
+m.charge(100, currency="uah")          # → {'id': 'ch_1'}
+m.charge.assert_called_once_with(100, currency="uah")   # ✔ (інакше AssertionError)
+m.charge.call_count                    # → 1
+m.charge.call_args                     # → call(100, currency='uah')
+
+m.fail.side_effect = ConnectionError("no net")
+m.fail()                               # → ConnectionError: no net
+
+m.seq.side_effect = [1, 2]
+m.seq(), m.seq()                       # → 1, 2 — по черзі
+```
+
+| Що | Навіщо |
+|---|---|
+| `return_value` | що поверне виклик |
+| `side_effect = Exception(...)` | виклик кидає виняток — тестуємо гілку `except` |
+| `side_effect = [..]` | різні відповіді на 1-й, 2-й виклик («впав, потім вийшло») |
+| `side_effect = функція` | відповідь залежить від аргументів |
+| `assert_called_once_with(...)` | викликали рівно раз і саме з цими аргументами |
+| `assert_not_called()` | **не** викликали (напр., лист не пішов при помилці) |
+| `call_args`, `call_args_list`, `call_count` | подивитися виклики вручну |
+
+- **`MagicMock`** — `Mock` + «магічні» методи (`len()`, `iter`, `with`,
+  `[]`): `len(MagicMock())` → `0`, `list(MagicMock())` → `[]`. Потрібен,
+  коли код робить `with conn.pipeline() as pipe:` (Redis, урок 23).
+- **`spec`** — мок знає лише справжні атрибути: `Mock(spec=["charge"]).chrge()`
+  → `AttributeError: Mock object has no attribute 'chrge'`. Без `spec`
+  опечатка в коді **пройшла б тест**. Ще краще `autospec=True` у `patch` —
+  перевіряє і кількість аргументів.
+- Опечатки в самих **перевірках** (`m.assret_called_once()`,
+  `m.called_once_with(...)`) Python 3.12 ловить сам:
+  `AttributeError: 'called_once_with' is not a valid assertion ... Did you
+  mean: 'assert_called_once_with'?` (у старих версіях частина таких
+  рядків мовчки «проходила» — тест нічого не перевіряв).
+
+### 5.3. `patch` — підмінити на час тесту
+
+Мок мало створити — його треба **підставити** туди, звідки код бере
+залежність. `patch("шлях.до.імені")` на час тесту замінює ім'я моком і
+**сам повертає** справжнє після тесту.
+
+```python
+from unittest.mock import patch
+
+# як декоратор — мок приходить аргументом
+@patch("orders.utils.send_mail")
+def test_text(self, send_mail):
+    ...
+
+# як with — підміна лише всередині блоку
+with patch("orders.views.stripe.checkout.Session.create", return_value=session) as create:
+    response = self.client.post(url)
+create.assert_called_once()
+```
+
+**Головна пастка — де патчити.** Патчити **там, де ім'я
+використовують**, а не там, де його оголошено:
+
+```python
+# orders/utils.py
+from django.core.mail import send_mail     # utils отримав СВОЄ посилання на функцію
+```
+
+- `patch("django.core.mail.send_mail")` — ✘ підмінили оригінал, а
+  `utils.py` тримає старе посилання → лист «справжній».
+- `patch("orders.utils.send_mail")` — ✔ підмінили ім'я в модулі, де
+  його викликають.
+
+Якщо ж у коді `import stripe` і виклик `stripe.checkout.Session.create(...)` —
+патчимо атрибут модуля (`"orders.views.stripe.checkout.Session.create"`),
+бо ім'я шукається через `stripe.` у момент виклику.
+
+### 5.4. `pytest-mock` — фікстура `mocker` (пакет викладача)
+
+Те саме, що `patch`, але без декораторів і `with` — підміна знімається
+сама після тесту:
+
+```python
+def test_email_error(mocker):
+    send_mail = mocker.patch("orders.utils.send_mail", side_effect=SMTPException("down"))
+    assert send_order_confirmation_email(order) is False
+    send_mail.assert_called_once()
+
+
+def test_spy(mocker):
+    spy = mocker.spy(Cart, "add")       # справжній метод працює, виклики записуються
+    ...
+    spy.assert_called_once()
+```
+
+### 5.5. Де ми вже мокали
+
+| Урок / файл | Що підмінено | Чим |
+|---|---|---|
+| 22–23, `orders/test_payments.py` | `stripe.checkout.Session.create`, `stripe.Webhook.construct_event` | `patch(..., return_value=...)` / `side_effect=ValueError` |
+| 23, `catalog/test_tasks.py` | Redis (`get_redis_connection`) | `@patch` + `MagicMock` (бо `pipeline()` у `with`) |
+| 24, `orders/test_unit.py` | `send_mail` + замовлення-підробка | `@patch(..., side_effect=SMTPException)`, `Mock(id=7, ...)` |
+| 24, `orders/test_integration.py` | Stripe у наскрізному сценарії | `patch` — решта справжня |
+
+### 5.6. Родичі мока (test doubles)
+
+| Термін | Що робить | Приклад у нас |
+|---|---|---|
+| **Dummy** | лише заповнює параметр, не використовується | `None` замість непотрібного аргументу |
+| **Stub** (заглушка) | повертає заготовлену відповідь, нічого не перевіряє | `patch(..., return_value=session)` |
+| **Fake** (спрощена справжня реалізація) | працює по-справжньому, але просто | `locmem`-пошта (`mail.outbox`), SQLite у пам'яті, наш FakePay |
+| **Spy** | справжній код + запис викликів | `mocker.spy` |
+| **Mock** | підробка + **перевірка викликів** | `assert_called_once_with(...)` |
+
+У Python `Mock` уміє бути всім цим; «мок» кажуть про будь-яку з ролей.
+
+### 5.7. Пастки
+
+- **Перемокали** — тест перевіряє моки, а не код (усе зелене, сайт не
+  працює). Для цього й потрібні integration-тести (1.5).
+- **Мок не схожий на оригінал** — Stripe змінив відповідь, мок старий →
+  тести зелені, прод падає. Ліки: `spec`/`autospec`, контрактні тести
+  (2.6), хоч один живий прогін (як Redis у Docker в уроці 23).
+- **Не той шлях у `patch`** (5.3) — найчастіша помилка.
+- Мок без жодного `assert_called...` — лише заглушка; іноді цього досить,
+  іноді тест нічого не каже.
+
+### 5.8. Як у 1С
+
+| Python | 1С |
+|---|---|
+| `Mock` / `patch` | **Мокито** в YAxUnit: `Мокито.Обучение(Модуль).Когда(...).Вернуть(...)` |
+| `assert_called_once_with` | `Мокито.Проверить(Модуль)...` — перевірка кількості викликів |
+| підміна на час тесту | розширення з `&Вместо` у тестовій базі |
+| fake-пошта, fake-платіжка | тестова обробка-заглушка замість HTTP-сервісу банку |
+
+### 5.9. Питання для самоперевірки
+
+1. Що таке мок і навіщо він? Що **не** варто мокати?
+2. Чим `return_value` відрізняється від `side_effect`?
+3. Чому `patch("orders.utils.send_mail")`, а не `patch("django.core.mail.send_mail")`?
+4. Навіщо `spec` / `autospec`?
+5. Коли потрібен `MagicMock` замість `Mock`?
+6. Чим stub відрізняється від mock, а fake — від stub?
+7. Як перемокані тести можуть бути зеленими при зламаному сайті?
