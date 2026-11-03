@@ -624,3 +624,726 @@ orders ──► cart ──► catalog
 3. Як модульність допомагає писати unit-тести?
 4. Чим модульний моноліт відрізняється від мікросервісів?
 5. Що в Django є модулем? А в 1С?
+
+---
+
+## 4. За викладачем: тести на pytest (скриншот 20:01)
+
+Викладач почав **новий проєкт** `my_django_project` (Python 3.11 у нього,
+у нас 3.12) і тестує його не `manage.py test`, а **pytest**.
+
+Повторили: `Урок 24/практика/my_django_project`.
+
+```powershell
+django-admin startproject my_django_project
+python manage.py startapp accounts
+```
+
+Структура, як на скриншоті:
+
+```text
+my_django_project/
+├── accounts/
+│   ├── tests/              ← пакет тестів замість одного tests.py
+│   │   ├── __init__.py
+│   │   ├── conftest.py     ← фікстури pytest (видно у вкладці)
+│   │   ├── test_models.py
+│   │   ├── test_forms.py
+│   │   └── test_views.py
+│   ├── admin.py, apps.py, models.py, views.py
+├── my_django_project/      ← settings, urls
+├── templates/
+├── manage.py
+├── pytest.ini              ← налаштування pytest
+└── requirements.dev.txt    ← залежності лише для розробки: pytest==8.…
+```
+
+- **`tests/` пакетом** — коли тестів багато, їх ділять за тим, що
+  перевіряють: моделі / форми / в'юхи. `tests.py`, створений `startapp`,
+  видалено (інакше `tests.py` і `tests/` конфліктують: два модулі з одним
+  ім'ям `accounts.tests`).
+- **`requirements.dev.txt`** — окремо від `requirements.txt`: pytest
+  потрібен розробнику і CI, але **не** на продакшн-сервері.
+- **`pytest.ini`** — сюди піде `DJANGO_SETTINGS_MODULE` для
+  `pytest-django`.
+- **`conftest.py`** — спеціальне ім'я: pytest сам підвантажує з нього
+  **фікстури** (заготовки даних/об'єктів) для всіх тестів у цій папці й
+  нижче, без `import`.
+
+### 4.1. `requirements.dev.txt` (скриншот 20:02)
+
+```text
+pytest==8.3.2
+pytest-django==4.8.0
+factory-boy==3.3.1
+pytest-cov==5.0.0
+pytest-mock==3.14.0
+```
+
+```powershell
+pip install -r requirements.dev.txt
+```
+
+| Пакет | Навіщо | Аналог з розділу 1 |
+|---|---|---|
+| `pytest` | запускач тестів: прості функції `def test_...()` і звичайний `assert` замість `self.assertEqual` | `manage.py test` + `unittest` |
+| `pytest-django` | піднімає Django, тестову базу; фікстури `client`, `db`, `admin_client`, `rf`, `settings`, `mailoutbox`; маркер `@pytest.mark.django_db` | `django.test.TestCase` |
+| `factory-boy` | **фабрики** тестових об'єктів: `UserFactory()` замість `User.objects.create(...)` з усіма полями в кожному тесті; тягне за собою **Faker** (випадкові імена, email, адреси) | ручні `objects.create` у `setUp` |
+| `pytest-cov` | покриття прямо з pytest: `pytest --cov=accounts` | `coverage run` + `coverage report` (1.7) |
+| `pytest-mock` | фікстура `mocker`: `mocker.patch(...)` без декораторів і `with`, сам відкочує підміну після тесту | `unittest.mock.patch` (1.4) |
+
+- Версії **зафіксовані через `==`** — щоб у всіх (і в CI) стояло те саме;
+  оновлювати свідомо.
+- У нашому спільному `.venv` стояли новіші `pytest 9.1.1` /
+  `pytest-django 4.14.0` — `pip install -r` **понизив** їх до версій
+  викладача. Окремий venv на проєкт цього б уникнув.
+- `coverage 7.17.1` встановився як залежність `pytest-cov`.
+
+### 4.2. Що взагалі робить викладач (план)
+
+Він будує **інфраструктуру тестів** для нового застосунку `accounts`
+(користувачі: реєстрація, вхід, профіль — найімовірніше) за схемою, яка
+трапляється в реальних проєктах:
+
+1. **Порожній проєкт + застосунок** — щоб тести було на чому показати.
+2. **`requirements.dev.txt`** — інструменти лише для розробки.
+3. **`pytest.ini`** — сказати pytest, де налаштування Django і які файли
+   вважати тестами.
+4. **`conftest.py`** — спільні **фікстури**: «дай мені користувача»,
+   «дай клієнта, який уже увійшов».
+5. **Три файли тестів за шарами**: `test_models.py` (unit: модель),
+   `test_forms.py` (unit: валідація форми), `test_views.py`
+   (integration: запит → в'юха → шаблон → база).
+6. Запуск `pytest` і покриття `pytest --cov`.
+
+Те саме, що ми робили в розділі 1 через `django.test.TestCase`, — але
+стилем pytest. Різниця на одному тесті:
+
+```python
+# unittest / django.test (розділ 1)
+class UserTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user('ihor', password='pass12345')
+
+    def test_str(self) -> None:
+        self.assertEqual(str(self.user), 'ihor')
+```
+
+```python
+# pytest + pytest-django + factory-boy
+@pytest.mark.django_db              # дозвіл на базу (як TestCase)
+def test_str(user):                 # user — фікстура з conftest.py
+    assert str(user) == user.username
+```
+
+- **Немає класу** — тест це просто функція `test_...`.
+- **Звичайний `assert`** — pytest сам показує, що з чим не зійшлось.
+- **Фікстури за іменем аргументу**: написали `user` у параметрах —
+  pytest знайшов фікстуру `user` у `conftest.py` і підставив. Як
+  `setUp`, але кожен тест бере лише те, що йому потрібно.
+- **Без `django_db` база заборонена** — як `SimpleTestCase` (1.2).
+- `manage.py test` такі функції **не бачить**; запускаються командою
+  `pytest`. Зворотне працює: pytest запускає і старі `TestCase`-класи.
+
+### 4.3. `pytest.ini` (скриншот 20:05)
+
+```ini
+[pytest]
+DJANGO_SETTINGS_MODULE = my_django_project.settings
+python_files = test_*.py *_tests.py
+addopts =
+```
+
+(`addopts` викладач ще дописує.) Скриншот підтвердив: `conftest.py`
+лежить у `accounts/tests/`, поруч із тестами.
+
+| Рядок | Що робить |
+|---|---|
+| `[pytest]` | секція налаштувань; pytest шукає `pytest.ini` від поточної папки вгору — файл у корені (біля `manage.py`) робить цю папку **коренем** тестів |
+| `DJANGO_SETTINGS_MODULE` | читає **pytest-django**: який `settings.py` завантажити перед тестами. Те саме, що `os.environ.setdefault(...)` у `manage.py`; без цього — `ImproperlyConfigured: Requested setting ..., but settings are not configured` |
+| `python_files` | за якими **іменами файлів** шукати тести (через пробіл, шаблони). За замовчуванням `test_*.py *_test.py`; тут другий шаблон — `*_tests.py` (наприклад `user_tests.py`). Наші `test_models.py`, `test_forms.py`, `test_views.py` підходять під перший |
+| `addopts` | **опції командного рядка за замовчуванням** — додаються до кожного запуску `pytest`, щоб не писати щоразу |
+
+Типовий вміст `addopts` (що зазвичай пишуть — подивимось, що напише
+викладач):
+
+| Опція | Що дає |
+|---|---|
+| `-v` | ім'я кожного тесту і `PASSED`/`FAILED` |
+| `--reuse-db` | не перестворювати тестову базу між запусками (як `--keepdb`) |
+| `--nomigrations` | створювати таблиці з моделей напряму, без міграцій — швидше |
+| `--cov=accounts` | покриття (`pytest-cov`) |
+| `--cov-report=term-missing` | таблиця покриття з номерами непокритих рядків |
+| `-x` | зупинитись на першому падінні (як `--failfast`) |
+
+Ще поширені ключі файлу: `python_functions = test_*` (імена функцій),
+`python_classes = Test*`, `testpaths = accounts` (де шукати),
+`markers = slow: ...` (оголосити свої мітки, як `@tag` у 2.4).
+
+Замість `pytest.ini` те саме можна тримати в `pyproject.toml`
+(`[tool.pytest.ini_options]`) або `setup.cfg` (`[tool:pytest]`).
+
+### 4.4. `accounts/tests/factories.py` — фабрика користувачів (скриншот 20:12)
+
+```python
+import factory
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+
+class UserFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = User
+
+    username = factory.Sequence(lambda n: f"user{n}")
+    email = factory.LazyAttribute(lambda obj: f"{obj.username}@example.com")
+    first_name = factory.LazyAttribute(lambda obj: obj.first_name.title())
+    last_name = "factory.LazyAttribute(lambda obj: obj.last_name.title())"
+```
+
+(Рядок 14 на скриншоті викладач саме редагує — вираз узято в лапки.)
+
+**Що таке фабрика.** Клас, який **вміє робити тестові об'єкти** з
+розумними значеннями за замовчуванням. У тесті пишемо лише те, що
+важливо саме для нього:
+
+```python
+UserFactory()                    # створити і ЗБЕРЕГТИ в базу (потрібен django_db)
+UserFactory.build()              # створити БЕЗ бази (unit-тести)
+UserFactory(username='ihor')     # перевизначити одне поле
+UserFactory.create_batch(5)      # п'ять користувачів
+```
+
+**Розбір рядків:**
+
+- `get_user_model()` — модель користувача **проєкту** (стандартна
+  `auth.User` або своя з `AUTH_USER_MODEL`). Не імпортувати `User`
+  напряму — тоді фабрика не зламається, якщо модель замінять.
+- `DjangoModelFactory` + `class Meta: model = User` — фабрика знає, яку
+  модель створювати і що зберігати через `User.objects.create(...)`
+  (як `ModelForm` з `Meta.model`).
+- `factory.Sequence(lambda n: f"user{n}")` — **лічильник**: `user0`,
+  `user1`, `user2`… Кожен виклик — новий `n`, тому `username` (він
+  `unique`) ніколи не повториться.
+- `factory.LazyAttribute(lambda obj: ...)` — значення **з інших полів**
+  того ж об'єкта; `obj` — об'єкт, який збирається. `email` = `user0@example.com`.
+  «Lazy» — рахується в останню чергу, коли `username` уже відомий.
+
+**Помилка в рядку 13 (перевірили):**
+
+```text
+UserFactory.build()
+→ CyclicDefinitionError: Cyclic lazy attribute definition for 'first_name';
+  cycle found in ['first_name'].
+```
+
+`first_name` обчислюється **з самого себе**: щоб дізнатися
+`obj.first_name`, треба спершу порахувати `first_name`, а для цього —
+`obj.first_name`… factory_boy це помічає і зупиняє. `LazyAttribute`
+має посилатися на **інші** поля.
+
+Рядок 14 у лапках — це вже **звичайний рядок**: усі користувачі
+отримають прізвище `"factory.LazyAttribute(lambda obj: obj.last_name.title())"`.
+Помилки не буде, але це не те, що задумано.
+
+Як зазвичай пишуть ім'я/прізвище — через **Faker** (встановився разом з
+factory-boy):
+
+```python
+first_name = factory.Faker("first_name")        # "John"
+last_name = factory.Faker("last_name")          # "Smith"
+# з українськими даними:
+first_name = factory.Faker("first_name", locale="uk_UA")   # "Олена"
+```
+
+Чекаємо, як викладач виправить, — у нас поки точно як на скриншоті.
+
+**Як у 1С (до 4.4):** фабрика ≈ процедура в тестовому модулі
+`СоздатьТестовогоПользователя(Имя = Неопределено)` з типовими значеннями
+параметрів; `Sequence` ≈ лічильник для унікального коду
+(`"user" + Формат(Н, "ЧГ=0")`).
+
+### 4.5. Тести моделей: «перевірити бізнес-логіку полів» (слова викладача)
+
+`test_models.py` — **unit-рівень**: модель окремо, без в'юх і HTTP.
+Перевіряємо **наші правила**, а не те, що Django вміє зберігати рядок.
+
+| Що перевіряти | Приклад | Навіщо |
+|---|---|---|
+| значення за замовчуванням | новий користувач `is_active is True`, `is_staff is False` | правило «новий — не адмін» |
+| обмеження полів | `unique` на `username` → `IntegrityError` при дублі | захист від двох однакових логінів |
+| валідатори | `full_clean()` на неправильному email → `ValidationError` | валідатори **не** спрацьовують у `save()`, лише в `full_clean()` / формі |
+| `__str__`, методи, властивості | `str(user) == user.username`, `get_full_name()` | те, що бачать в адмінці й шаблонах |
+| збереження пароля | `check_password('pass')`, у базі не відкритий текст | безпека |
+| що генерує фабрика | email складено з username | фабрика — теж код, може бути з помилкою (4.4) |
+
+**Чого не тестувати:** що `CharField` зберігає рядок, що `create()` додає
+рядок у базу — це вже перевірив Django. Тест має падати, коли зламали
+**наше** правило.
+
+Шаблон pytest-тесту моделі (як це зазвичай виглядає; код викладача —
+за скриншотом):
+
+```python
+import pytest
+from django.db import IntegrityError
+
+from .factories import UserFactory
+
+
+@pytest.mark.django_db
+def test_new_user_is_not_staff():
+    user = UserFactory()
+    assert user.is_active is True
+    assert user.is_staff is False
+
+
+@pytest.mark.django_db
+def test_username_unique():
+    UserFactory(username='ihor')
+    with pytest.raises(IntegrityError):
+        UserFactory(username='ihor')
+```
+
+- `@pytest.mark.django_db` — дозвіл на базу; після тесту — відкат (як
+  `TestCase`).
+- `pytest.raises(...)` — аналог `self.assertRaises(...)`.
+- Помилка з 4.4 (`CyclicDefinitionError`) зламає **кожен** такий тест —
+  поки фабрику не виправлено, жоден `UserFactory()` не працює.
+
+### 4.6. `accounts/tests/test_models.py` (скриншот 20:17)
+
+```python
+import pytest
+from accounts.tests.factories import UserFactory
+
+
+@pytest.mark.django_db
+class TestUserModel:
+    def test_user_str_representation(self):
+        """Check representation """
+```
+
+(Викладач ще пише — поки лише docstring.)
+
+- **`class TestUserModel:`** — у pytest клас **без батьківського класу**
+  (не `TestCase`). Лише щоб згрупувати тести; ім'я має починатися з
+  `Test`, методи — з `test_`, і **не можна** мати `__init__`.
+- **`@pytest.mark.django_db` над класом** — дозвіл на базу для **всіх**
+  методів класу (не писати над кожним).
+- **`self`** тут нічого не дає — `setUp` нема, дані беремо з фікстур
+  (`conftest.py`) або фабрик.
+- `from accounts.tests.factories import UserFactory` — абсолютний імпорт
+  від кореня проєкту (поруч `manage.py`); працює, бо pytest-django
+  додає корінь у `sys.path`. Відносний `from .factories import ...` теж
+  працює (є `__init__.py`).
+
+**Пастка — порожній тест проходить:**
+
+```text
+accounts/tests/test_models.py::TestUserModel::test_user_str_representation PASSED
+```
+
+Тест без жодного `assert` — **зелений**. Зелений тест не означає, що щось
+перевірено. Тому TDD (урок 23, 9.1) вимагає спершу побачити тест
+**червоним**.
+
+Імпорт фабрики з помилкою (4.4) теж не падає: `CyclicDefinitionError`
+з'явиться лише при **виклику** `UserFactory()`, не при імпорті.
+
+Попередження редактора `Import "pytest" could not be resolved` — VS Code
+дивиться в інший інтерпретатор (`.venv-1`), а pytest стоїть у `D:\PY\.venv`.
+
+### 4.7. Два тести моделі (скриншот 20:2x)
+
+```python
+@pytest.mark.django_db
+class TestUserModel:
+    def test_user_str_representation(self):
+        """Check representation of user... """
+        user = UserFactory(username="Andriy")
+        assert str(user) == "Andriy"
+
+    def test_user_email_normalization(self):
+        """Check normalization of user's email address."""
+        user = UserFactory(email="TEST.User@example.com")
+        assert user.email == "test.user@example.com"
+```
+
+- `UserFactory(username="Andriy")` — перевизначили одне поле, решта — з
+  фабрики. Перевіряємо, що `User.__str__` повертає `username`.
+- Другий тест — «бізнес-правило»: email має зберігатися **малими
+  літерами**, щоб `Test@x.com` і `test@x.com` вважались одним
+  користувачем.
+
+**Запуск як у викладача — обидва червоні:**
+
+```text
+E  factory.errors.CyclicDefinitionError: Cyclic lazy attribute definition for 'first_name'
+2 failed
+```
+
+Помилка фабрики з 4.4 (`first_name` з самого себе) валить **кожен**
+тест, що викликає `UserFactory()`, — причому навіть той, де ім'я взагалі
+не потрібне. Так одна помилка в `conftest`/фабриці «фарбує» червоним
+весь набір.
+
+**Якщо полагодити фабрику** (`factory.Faker("first_name")` /
+`"last_name"`, перевірили на тимчасовій копії):
+
+```text
+E  AssertionError: assert 'TEST.User@example.com' == 'test.user@example.com'
+1 failed, 1 passed
+```
+
+`test_user_str_representation` — зелений, а `test_user_email_normalization`
+**червоний за суттю**, і це правильно: такого правила в коді **нема**.
+
+- Фабрика зберігає через `User.objects.create(...)` — це звичайний
+  `INSERT`, жодної нормалізації.
+- Навіть `User.objects.create_user(...)` викликає
+  `BaseUserManager.normalize_email()`, а той опускає в нижній регістр
+  **лише домен**: `normalize_email('TEST.User@example.COM')` →
+  `'TEST.User@example.com'` (перевірено). Частина до `@` за стандартом
+  (RFC 5321) може бути чутливою до регістру, тому Django її не чіпає.
+
+Отже це тест **на ще не написаний код** — як у TDD (урок 23, 9.1):
+червоний тест описує правило, далі треба його реалізувати, наприклад
+своєю моделлю користувача або в `save()`/формі:
+
+```python
+self.email = self.email.lower()
+```
+
+Подивимось, що зробить викладач (своя модель в `accounts/models.py`?).
+
+### 4.8. Форма реєстрації — викладач пише її в `test_forms.py` (скриншот, у процесі)
+
+```python
+from django import forms
+
+
+class UserRegistrationForm(forms.UserCreationForm):   # набирає «fo|UserCreationForm»
+    email = forms.Email...                            # ще не дописано
+```
+
+- **`UserCreationForm`** — готова форма Django для реєстрації: поля
+  `username`, `password1`, `password2`, перевіряє збіг паролів і
+  валідатори паролів (`AUTH_PASSWORD_VALIDATORS`), у `save()` хешує
+  пароль через `set_password`.
+- Наслідуємо, щоб **додати поле `email`** (у стандартній формі його нема):
+  `email = forms.EmailField(...)`.
+- **Звідки імпорт:** `UserCreationForm` лежить у
+  `django.contrib.auth.forms`, а не в `django.forms`. Тобто
+  `forms.UserCreationForm` → `AttributeError: module 'django.forms' has no
+  attribute 'UserCreationForm'`. Потрібно:
+
+  ```python
+  from django.contrib.auth.forms import UserCreationForm
+  ```
+
+  (червоний «1» праворуч угорі на скриншоті — PyCharm саме про це: ім'я
+  не знайдено.)
+- **Де має жити форма:** у `accounts/forms.py` — це код застосунку.
+  Тест її **імпортує** (`from accounts.forms import UserRegistrationForm`)
+  і перевіряє. Форма, оголошена всередині тестового файлу, перевіряє
+  сама себе: в'юха реєстрації її не побачить, і тест нічого не скаже про
+  справжній код. Можливо, викладач потім перенесе.
+
+**Наступний скриншот — викладач передумав: звичайна `forms.Form`.**
+
+```python
+from django import forms
+
+
+class UserRegistrationForm(forms.Form):
+    username = forms.CharField(max_length=30)
+    email = forms.EmailField()
+    password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_username(self):
+        username = self.cleaned_data.get('username')
+        if "admin" in username.  # ще набирає — найімовірніше .lower()
+```
+
+Тепер імпорт правильний (усе з `django.forms`), зауваження про
+`UserCreationForm` вище — неактуальне.
+
+- `forms.Form`, а не `ModelForm` — форма **не прив'язана до моделі**,
+  `save()` нема (урок 12): лише поля і перевірки.
+- `CharField(max_length=30)` — довше 30 символів → помилка поля.
+- `EmailField()` — перевіряє формат адреси (`EmailValidator`).
+- `CharField(widget=forms.PasswordInput)` — у HTML `<input type="password">`
+  (крапки замість символів). Сам пароль форма не хешує і не перевіряє —
+  на відміну від `UserCreationForm`, тут нема ні `password2`, ні
+  валідаторів складності.
+- `clean_username` — перевірка **одного поля** (урок 12): викликається
+  `is_valid()` **після** вбудованих перевірок `CharField`; бізнес-правило
+  «ім'я не може містити admin» — саме те, що треба тестувати.
+- **Пастка:** якщо поле не пройшло вбудовану перевірку (порожнє,
+  довше 30), `clean_username` **не викликається** зовсім, тому
+  `.get('username')` тут не поверне `None`. Але й `None` у
+  `"admin" in None.lower()` дав би `AttributeError` — тому
+  `cleaned_data['username']` чи `.get()` тут без різниці.
+- `clean_<поле>` **мусить `return`** значення — інакше в
+  `cleaned_data['username']` буде `None`.
+
+**Готова форма — перенесена в `accounts/forms.py`** (як і має бути):
+
+```python
+    def clean_username(self):
+        username = self.cleaned_data.get('username')
+        if "admin" in username.lower():
+            raise forms.ValidationError("This username is already taken.")
+        return username
+```
+
+- `.lower()` — `Admin`, `ADMIN` теж ловляться.
+- `raise forms.ValidationError(...)` — `is_valid()` ловить і кладе текст у
+  `form.errors['username']`; `return username` — значення в `cleaned_data`.
+
+Перевірили вручну (`is_valid()`, `errors`):
+
+| `username` | `is_valid()` | Помилка |
+|---|---|---|
+| `ihor` | `True` | — |
+| `SuperAdmin` | `False` | This username is already taken. |
+| `Badminton` | `False` | This username is already taken. ← **хибне спрацювання** |
+| `''` | `False` | This field is required. (вбудована; `clean_username` не викликався) |
+| 31 символ | `False` | Ensure this value has at most 30 characters (it has 31). |
+
+**Що не так у формі:**
+
+1. **Текст помилки бреше:** «already taken» (вже зайнято) — але ніхто не
+   перевіряв базу; правило — «не можна містити admin». Користувач
+   `superadmin` подумає, що ім'я зайняте, і спробує `superadmin2` — знов
+   «зайнято». Чесно: `"Username cannot contain 'admin'."`
+2. **`in` шукає підрядок:** `Badminton` (бадмінтон) містить `admin` →
+   відмова. Якщо правило «не видавати себе за адміна» — точніше
+   перевіряти `username.lower() == 'admin'` або `startswith('admin')`.
+   Тест на `Badminton` якраз і покаже, яке правило задумано.
+3. Справжньої перевірки «ім'я зайняте» (`User.objects.filter(username=...)
+   .exists()`) нема — форма не знає про модель.
+
+Код викладача не правили.
+
+### 4.9. `accounts/tests/test_forms.py` (скриншот, у процесі)
+
+```python
+import pytest
+from accounts.forms import UserRegistrationForm
+
+
+class TestUserRegistrationForm:
+    def test_form_valid_data(self):
+        form_data = {
+            "username": "valid_user",
+            "email": "user@example.com",
+            "password": "<PASSWORD>",    # виділено — заглушка PyCharm, викладач вписує пароль
+        }
+```
+
+- **Без `@pytest.mark.django_db`** — і правильно: `forms.Form` у базу не
+  ходить. Це чистий **unit-тест** (як `SimpleTestCase` у 1.2). Якби форма
+  перевіряла `User.objects.filter(...).exists()`, без маркера впало б:
+  `RuntimeError: Database access not allowed, use the "django_db" mark`.
+- `form_data` — словник, як **`request.POST`**: ключі = імена полів форми.
+  Далі буде `form = UserRegistrationForm(data=form_data)` і
+  `assert form.is_valid()`.
+- Пароль у тестових даних — **вигаданий**, не справжній; тримати його в
+  коді тесту нормально.
+- Поки тест знову **порожній за суттю** (нема `assert`) — `1 passed`
+  (пастка з 4.6). `import pytest` поки не використовується — звідси
+  жовті попередження PyCharm (`⚠2`).
+
+**Дописані тести форми (наступний скриншот):**
+
+```python
+        form = UserRegistrationForm(data=form_data)
+        assert form.is_valid() is True
+
+    def test_form_invalid_username_constrains_admin(self):
+        """Check custom validation for username constrains."""
+        form_data = {
+            "username": "superadmin",
+            "email": "user@example.com",
+            "password": "StrongPassword123",
+        }
+        form = UserRegistrationForm(data=form_data)
+        assert form.is_valid() is False
+        assert "username" in form.errors
+        assert "Використання слова 'admin' заборонено!" in form.errors["username"]
+```
+
+- `UserRegistrationForm(data=form_data)` — **зв'язана** (bound) форма:
+  є дані, можна перевіряти. `UserRegistrationForm()` без `data` —
+  порожня форма для показу, `is_valid()` у неї завжди `False`.
+- `is True` / `is False` — суворіше за `assert form.is_valid()`:
+  перевіряє саме `bool`, а не «щось правдиве».
+- **Три кроки перевірки негативного випадку**: невалідна → помилка
+  саме **в потрібному полі** → **саме той текст**. Без другого й третього
+  тест пройшов би, навіть якби форма впала через email.
+- `form.errors` — словник `{поле: ErrorList}`; `ErrorList` — список
+  рядків, тому `"текст" in form.errors["username"]` шукає **точний збіг
+  рядка** серед помилок поля.
+- Опечатка в назві: `constrains` (обмежує) → мало бути `constraints`
+  (обмеження). На роботу не впливає.
+
+**Запуск — `1 passed, 1 failed`:**
+
+```text
+E  assert "Використання слова 'admin' заборонено!" in ['This username is already taken.']
+```
+
+Тест чекає український текст, а в `forms.py` на скриншоті — англійський
+`"This username is already taken."`. Тест **правильно** впав: текст
+помилки — частина поведінки, яку бачить користувач. Або викладач поміняв
+`forms.py` поза кадром, або побачить червоний тест і поміняє. Українське
+повідомлення заодно виправляє «бреше» з 4.8 (тепер текст відповідає
+правилу).
+
+(Кракозябри у виводі консолі Windows замість кирилиці — кодування
+терміналу, на тест не впливає; лікується `chcp 65001` або
+`$env:PYTHONIOENCODING = "utf-8"`.)
+
+### 4.10. `accounts/tests/test_views.py` — integration-тест в'юхи (скриншот 20:35)
+
+```python
+import pytest
+from django.urls import reverse
+from accounts.tests.factories import UserFactory
+
+
+@pytest.mark.django_db
+class TestUserDashboardViews:
+    def test_dashboard_access_authenticated(self, client):
+        user = UserFactory()
+        client.force_login(user)
+        url = reverse('dashboard')
+        response = client.get(url)
+```
+
+- **`client` в аргументах** — **фікстура pytest-django**: тестовий
+  клієнт, той самий, що `self.client` у `TestCase` (розділ 1). pytest
+  бачить ім'я параметра `client` і сам його підставляє. Інші вбудовані:
+  `admin_client` (уже увійшов як суперкористувач), `rf` (RequestFactory),
+  `django_user_model`, `settings`, `mailoutbox`.
+- **`force_login(user)`** — увійти **без пароля і форми входу**: одразу
+  створює сесію. Пароль фабрики невідомий (ми його не задавали), тож
+  `client.login(username=..., password=...)` не спрацював би.
+  `force_login` — коли тестуємо **не вхід**, а те, що за ним.
+- `reverse('dashboard')` — адреса за **іменем маршруту** (`name=` у
+  `path`), без `app_name` — маршрут без простору імен.
+- Сценарій «**увійшов → бачить кабінет**»; парний тест, який зазвичай
+  пишуть поруч: «**не увійшов → редирект на логін**» (302).
+
+**Запуск усіх тестів як у викладача — `4 failed, 1 passed`:**
+
+| Тест | Причина |
+|---|---|
+| `test_user_str_representation` | `CyclicDefinitionError` (фабрика, 4.4) |
+| `test_user_email_normalization` | `CyclicDefinitionError` (а після фабрики — нема правила, 4.7) |
+| `test_dashboard_access_authenticated` | `CyclicDefinitionError`, після фабрики — `NoReverseMatch: Reverse for 'dashboard' not found` |
+| `test_form_invalid_username_constrains_admin` | текст помилки англійський (4.9) |
+| `test_form_valid_data` | ✔ |
+
+### 4.11. Виправили помилки (у стилі викладача) — `5 passed`
+
+Тести **не чіпали** (лише дописали `assert` у недописаний тест в'юхи) —
+міняли **код під тести**, як у TDD.
+
+**1. Фабрика** (`accounts/tests/factories.py`) — замість циклу — Faker:
+
+```python
+    first_name = factory.Faker("first_name")
+    last_name = factory.Faker("last_name")
+```
+
+**2. Нормалізація email** — своя модель користувача
+(`accounts/models.py`):
+
+```python
+from django.contrib.auth.models import AbstractUser
+
+
+class User(AbstractUser):
+    """Custom user"""
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.lower()
+        super().save(*args, **kwargs)
+```
+
+`settings.py`: `'accounts'` в `INSTALLED_APPS` і
+
+```python
+AUTH_USER_MODEL = 'accounts.User'
+```
+
+- `AbstractUser` — усі поля стандартного `User` (username, email,
+  password, is_staff…), можна додавати свої. Документація Django **радить
+  своя модель користувача на старті кожного проєкту**: замінити її
+  пізніше, коли вже є міграції й дані, дуже важко. У нас база ще не
+  створювалась — найкращий момент. `python manage.py makemigrations
+  accounts` → `0001_initial.py`, `Create model User`.
+- Фабрика і тести брали модель через `get_user_model()` — тому
+  **нічого в них міняти не довелось**: вони самі підхопили
+  `accounts.User` (те, про що 4.4).
+- Правило в `save()` спрацює **будь-де**: фабрика, адмінка, форма,
+  `create_user`. Але **не** в `bulk_create` і `queryset.update()` — вони
+  `save()` не викликають (урок 23, 7.3).
+
+**3. Текст помилки форми** (`accounts/forms.py`):
+
+```python
+            raise forms.ValidationError("Використання слова 'admin' заборонено!")
+```
+
+Тепер текст ще й відповідає правилу (зауваження 4.8).
+
+**4. Кабінет `dashboard`** — в'юха, маршрут, шаблон:
+
+```python
+# accounts/views.py
+@login_required
+def dashboard(request):
+    """User dashboard"""
+    return render(request, "accounts/dashboard.html")
+```
+
+```python
+# accounts/urls.py
+urlpatterns = [
+    path("dashboard/", views.dashboard, name="dashboard"),
+]
+
+# my_django_project/urls.py
+    path('accounts/', include('accounts.urls')),
+```
+
+`settings.py`: `'DIRS': [BASE_DIR / 'templates']` — шаблон
+`templates/accounts/dashboard.html` у кореневій папці `templates/`
+(вона була на скриншоті).
+
+- `@login_required` — не увійшов → 302 на `settings.LOGIN_URL`
+  (`/accounts/login/`); тест з `force_login` отримує 200.
+- `accounts/urls.py` **без** `app_name` — бо тест викликає
+  `reverse('dashboard')`, а не `reverse('accounts:dashboard')`.
+
+У тест в'юхи дописали перевірку:
+
+```python
+        assert response.status_code == 200
+```
+
+**Результат:**
+
+```text
+test_models.py::TestUserModel::test_user_str_representation PASSED
+test_models.py::TestUserModel::test_user_email_normalization PASSED
+test_views.py::TestUserDashboardViews::test_dashboard_access_authenticated PASSED
+test_forms.py::TestUserRegistrationForm::test_form_valid_data PASSED
+test_forms.py::TestUserRegistrationForm::test_form_invalid_username_constrains_admin PASSED
+5 passed
+```
