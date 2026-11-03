@@ -1622,6 +1622,41 @@ djangorestframework-simplejwt==5.3.1
   `REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES": [...JWTAuthentication]}`
   у `settings.py` — чекаємо, як зробить викладач.
 
+### 4.16. `rest_framework` в `INSTALLED_APPS`, `serializers.py` (скриншот 21:00)
+
+```python
+INSTALLED_APPS = [
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'accounts',
+    'rest_'          # набирає → 'rest_framework'
+]
+```
+
+- **`'rest_framework'`** — підключає DRF як застосунок: його шаблони
+  (сторінка «Browsable API» у браузері), статика, команди. Без цього
+  рядка імпорт `rest_framework` працює, але сторінки DRF не рендеряться
+  (`TemplateDoesNotExist: rest_framework/api.html`).
+- PyCharm підказує `restaurant_system` — це **папка** з іншого
+  проєкту/робочої області викладача, не те, що потрібно (автодоповнення
+  не розуміє, що тут рядок з іменем застосунку).
+- У `accounts/` з'явився **`serializers.py`** — вміст поки не видно.
+  Серіалізатор DRF ≈ `ModelForm` для JSON: перевіряє вхідні дані і
+  перетворює модель ↔ словник. Створили порожній файл.
+
+**Розгадка з 4.13:** у викладача в `INSTALLED_APPS` **нема
+`django.contrib.admin`** — тому в його звіті `admin.py` покритий на 0 %:
+адмінки нема, `autodiscover()` не запускається і `accounts/admin.py`
+ніхто не імпортує. У нас адмінка підключена (і `path('admin/', ...)` в
+`urls.py`) — лишили: без неї довелося б прибирати й маршрут, інакше
+`ImproperlyConfigured`/помилка імпорту.
+
+У нас: `'rest_framework'` додано, `manage.py check` — без помилок,
+`7 passed` (DRF 3.15.2 + Django 6.1.1 поки уживаються).
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
