@@ -1617,6 +1617,11 @@ djangorestframework-simplejwt==5.3.1
   Django 6.1.1. Поставилось, імпорти (`APIClient`, `RefreshToken`)
   працюють, 7 тестів зелені — далі побачимо на ділі. `PyJWT 2.15.1` уже
   був (залежність з попередніх уроків).
+- У викладача (скриншот 21:01) `pip install -r requirements.dev.txt`
+  поставив ті самі `djangorestframework-3.15.2`,
+  `djangorestframework-simplejwt-5.3.1` і **`pyjwt-2.15.1`** — бібліотеку,
+  яка власне кодує/перевіряє JWT (SimpleJWT — обгортка над нею для DRF).
+  `sqlparse`, `tzdata` — «already satisfied»: залежності Django, вже були.
 - Щоб DRF запрацював, треба ще `'rest_framework'` (і для токенів
   `'rest_framework_simplejwt'` за бажанням) в `INSTALLED_APPS` і
   `REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES": [...JWTAuthentication]}`
