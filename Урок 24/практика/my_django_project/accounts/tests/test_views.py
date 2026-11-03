@@ -11,3 +11,10 @@ class TestUserDashboardViews:
         url = reverse('dashboard')
         response = client.get(url)
         assert response.status_code == 200
+        assert response.context["user"] == user
+
+    def test_dashboard_redirect_unauthenticated(self, client):
+        url = reverse('dashboard')
+        response = client.get(url)
+        assert response.status_code == 302
+        assert "/accounts/login/" in response.url

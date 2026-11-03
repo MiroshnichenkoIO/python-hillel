@@ -1347,3 +1347,59 @@ test_forms.py::TestUserRegistrationForm::test_form_valid_data PASSED
 test_forms.py::TestUserRegistrationForm::test_form_invalid_username_constrains_admin PASSED
 5 passed
 ```
+
+### 4.12. Дві перевірки в'юхи кабінету (скриншот 20:37) — `6 passed`
+
+```python
+    def test_dashboard_access_authenticated(self, client):
+        user = UserFactory()
+        client.force_login(user)
+        url = reverse('dashboard')
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.context["user"] == user
+
+    def test_dashboard_redirect_unauthenticated(self, client):
+        url = reverse('dashboard')
+        response = client.get(url)
+        assert response.status_code == 302
+        assert "/accounts/login/" in response.url
+```
+
+Викладач дописав той самий `assert ... == 200`, що й ми в 4.11, і
+ще дві перевірки.
+
+- **`response.context["user"]`** — тестовий клієнт зберігає **контекст
+  шаблону**, з яким рендерилась сторінка. `user` туди кладе контекст-
+  процесор `django.contrib.auth.context_processors.auth` (є в
+  `settings.TEMPLATES` за замовчуванням). Перевіряємо, що сторінка
+  показує **саме того**, хто увійшов, а не когось іншого — захист від
+  помилки «бачу чужий кабінет». Моделі порівнюються `==` **за `pk`**.
+- `response.context` є лише коли в'юха рендерить **шаблон** (`render`);
+  у `JsonResponse` чи редиректа він `None`.
+- **Парний тест — не увійшов**: `@login_required` віддає **302** на
+  `settings.LOGIN_URL` (за замовчуванням `/accounts/login/`).
+  `response.url` — заголовок `Location`:
+
+  ```text
+  /accounts/login/?next=/accounts/dashboard/
+  ```
+
+  `?next=...` — куди повернути після входу. Тому `in`, а не `==`.
+- Позитивний + негативний сценарій однієї в'юхи — класична пара: доступ
+  є, де треба, і **нема**, де не треба.
+
+**Пастка:** сторінки `/accounts/login/` у проєкті **нема** (маршрутів
+входу не підключали) — тест перевіряє лише **адресу редиректу**, а не що
+за нею щось відкривається. Перейди браузер туди — 404. Тест на «логін
+відкривається» поки нема.
+
+```text
+test_models.py::TestUserModel::test_user_str_representation PASSED
+test_models.py::TestUserModel::test_user_email_normalization PASSED
+test_views.py::TestUserDashboardViews::test_dashboard_access_authenticated PASSED
+test_views.py::TestUserDashboardViews::test_dashboard_redirect_unauthenticated PASSED
+test_forms.py::TestUserRegistrationForm::test_form_valid_data PASSED
+test_forms.py::TestUserRegistrationForm::test_form_invalid_username_constrains_admin PASSED
+6 passed
+```
