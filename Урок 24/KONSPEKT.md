@@ -1494,6 +1494,51 @@ def test_send_welcome_email_failure(mocker):
 виключають у `.coveragerc` (`omit = manage.py, */asgi.py, */wsgi.py,
 */migrations/*`).
 
+**Справжній `services.py` викладача (скриншот 20:54)** — замінили наш
+відновлений варіант:
+
+```python
+import requests
+
+
+def send_welcome_email(email):
+    response = requests.post(
+        "https://api.mailgun.net/v3/send/",
+        data={"to": email, "subject": "Welcome!", "text": "Welcome back!"},
+    )
+    return response.status_code == 200
+```
+
+(Сіре `url:` перед адресою на скриншоті — **підказка PyCharm** з іменем
+параметра (inlay hint), у коді його нема.)
+
+- Тест з моком **не змінився і проходить** (`7 passed`): він перевіряє
+  лише `data['to']` і обробку `status_code`, адреса й тема йому байдужі.
+- **Mailgun** — реальний сервіс розсилки листів через HTTP API. Але
+  цей виклик у житті **не спрацює**, і тест з моком цього не покаже
+  (пастка «мок не схожий на оригінал», 5.7):
+  - нема **ключа**: Mailgun вимагає `auth=("api", MAILGUN_API_KEY)` →
+    без нього `401 Unauthorized`;
+  - адреса має бути `https://api.mailgun.net/v3/<ваш-домен>/messages`,
+    а не `/v3/send/` → `404`;
+  - обов'язкове поле `from` (від кого).
+- Нема `timeout` — якщо Mailgun не відповідає, запит висить **без
+  кінця** разом з в'юхою.
+- Помилка мережі (`requests.ConnectionError`) не ловиться — вилетить
+  у в'юху як 500.
+- Текст «Welcome back!» (з поверненням) для **вітального** листа після
+  реєстрації — дрібниця, але дивно.
+
+Ключ — **тільки з оточення** (`os.environ["MAILGUN_API_KEY"]`), не в
+коді (урок 23, 8.2). Код викладача не правили.
+
+**HTML-звіт покриття** — у дереві проєкту викладача з'явилась папка
+`htmlcov/` (`index.html`, `z_..._test_views_py.html` …): він запустив
+`pytest --cov=accounts --cov-report=html`. Відкрити `htmlcov/index.html`
+у браузері — таблиця файлів, клік по файлу — код з **підсвіченими**
+рядками: зелені виконались, червоні — ні. Coverage сам кладе в
+`htmlcov/` файл `.gitignore` з `*` — у git папка не потрапить.
+
 ### 4.14. Як запускати тести pytest
 
 **Терміналом** (PowerShell у PyCharm/VS Code), з папки, де `pytest.ini`:
