@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Оформлення</h1>
+{% if error %}<p style="color:red">{{ error }}</p>{% endif %}
+<p>Разом: {{ cart.get_total_price }} грн</p>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button>Замовити</button>
+</form>
+{% endblock %}
