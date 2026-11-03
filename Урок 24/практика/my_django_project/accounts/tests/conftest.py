@@ -12,3 +12,7 @@ def api_client():
 @pytest.fixture
 def authenticated_api_client(api_client):
     user = UserFactory()
+    refresh = RefreshToken.for_user(user)
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
+    api_client.user = user
+    return api_client

@@ -1881,6 +1881,62 @@ docstring available» — без docstring, тому опису нема).
 Запуск: `2 failed, 7 passed` — падають ті самі два тести серіалізатора
 (4.18); новий `conftest.py` нічого не зламав.
 
+**Дописана фікстура (скриншот 21:19):**
+
+```python
+@pytest.fixture
+def authenticated_api_client(api_client):
+    user = UserFactory()
+    refresh = RefreshToken.for_user(user)
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
+    api_client.user = user
+    return api_client
+```
+
+По рядках:
+
+1. `UserFactory()` — новий користувач у тестовій базі.
+2. `RefreshToken.for_user(user)` — видати пару токенів **без** логіну й
+   пароля (у тесті нам не потрібно перевіряти вхід — це окремий тест).
+   `refresh` — довгоживучий (за замовчуванням 1 день), `refresh.access_token` —
+   короткоживучий (5 хв), саме ним ходять до API.
+3. `credentials(HTTP_AUTHORIZATION=f'Bearer {...}')` — **запам'ятати
+   заголовок** для всіх наступних запитів цього клієнта.
+   `HTTP_AUTHORIZATION` — так заголовок `Authorization` називається в
+   `request.META` Django (префікс `HTTP_`, великі літери).
+4. `api_client.user = user` — **свій атрибут** на об'єкті клієнта
+   (Python це дозволяє). У `APIClient` такого поля нема; викладач
+   «причепив» користувача, щоб тест міг звіритися:
+   `assert response.data["email"] == authenticated_api_client.user.email`.
+   Інакше фікстура повертала б лише клієнта, і тест не знав би, **хто**
+   увійшов. Альтернатива — окрема фікстура `user` і
+   `authenticated_api_client(api_client, user)`.
+5. `return api_client` — тест отримує готового клієнта з токеном.
+
+`api_client` — «3 usages»: фікстуру вже використовують у тестах, яких
+ще не бачили.
+
+**Перевірили (тимчасовим тестом, потім видалили):** заголовок
+`Bearer eyJhbGciOiJIUzI1NiIsInR...` справжній — `JWTAuthentication`
+DRF розбирає його і знаходить **того самого** користувача
+(`user0`, `user_id: 1`). Тобто з DRF 3.15.2 / SimpleJWT 5.3.1 на
+Django 6.1.1 токени працюють.
+
+Порівняння способів «увійти» в тесті:
+
+| Спосіб | Що робить | Коли |
+|---|---|---|
+| `client.force_login(user)` (4.10) | сесія Django | звичайні в'юхи з шаблонами |
+| `api_client.force_authenticate(user=user)` | DRF просто вважає запит автентифікованим, **без токена** | API, коли спосіб входу не важливий |
+| `credentials(HTTP_AUTHORIZATION="Bearer ...")` (викладач) | справжній JWT у заголовку | коли треба перевірити, що **саме JWT** приймається (налаштування `DEFAULT_AUTHENTICATION_CLASSES`) |
+
+Варіант викладача — найближчий до того, як ходить справжній фронтенд.
+**Але:** щоб API його прийняв, у `settings.py` має бути
+`REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES":
+["rest_framework_simplejwt.authentication.JWTAuthentication"]}` — поки
+нема, за замовчуванням DRF знає лише сесію і Basic, і заголовок
+`Bearer` проігнорує → 401/403.
+
 ---
 
 ## 5. Моки (mock) — підробки для тестів
