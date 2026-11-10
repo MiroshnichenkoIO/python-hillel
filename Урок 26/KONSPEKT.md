@@ -1399,3 +1399,129 @@ Ran 12 tests ... OK
   `is_available` спрацює `default=True` (тест `test_create`).
 
 ---
+
+## 20. Що таке DefaultRouter (питання на занятті)
+
+**Router** — об'єкт DRF, який **сам будує адреси** (`urlpatterns`) для
+ViewSet. ViewSet знає дії (`list`, `create`, `retrieve`…), але не знає
+адрес; router зв'язує «метод HTTP + адреса» з дією.
+
+Без router довелося б писати так:
+
+```python
+book_list = BookViewSet.as_view({"get": "list", "post": "create"})
+book_detail = BookViewSet.as_view({
+    "get": "retrieve",
+    "put": "update",
+    "patch": "partial_update",
+    "delete": "destroy",
+})
+
+urlpatterns = [
+    path("books/", book_list, name="book-list"),
+    path("books/<int:pk>/", book_detail, name="book-detail"),
+]
+```
+
+З router — два рядки:
+
+```python
+router = DefaultRouter()
+router.register(r"books", BookViewSet, basename="book")
+```
+
+### 20.1. Що саме згенеровано (`router.urls` у нашому `core1`)
+
+```
+^books/$                                          book-list
+^books\.(?P<format>[a-z0-9]+)/?$                  book-list
+^books/(?P<pk>[^/.]+)/$                           book-detail
+^books/(?P<pk>[^/.]+)\.(?P<format>[a-z0-9]+)/?$   book-detail
+                                                  api-root
+<drf_format_suffix:format>                        api-root
+```
+
+| Адреса | Ім'я | Дії |
+|---|---|---|
+| `books/` | `book-list` | GET → `list`, POST → `create` |
+| `books/<pk>/` | `book-detail` | GET → `retrieve`, PUT → `update`, PATCH → `partial_update`, DELETE → `destroy` |
+| `books.json`, `books/<pk>.json` | ті самі | те саме, формат у суфіксі |
+| `` (корінь) | `api-root` | сторінка зі списком ресурсів |
+
+Адреси — регулярні вирази (`^...$`), а не `path`-конвертери: тому `pk`
+тут `[^/.]+` (будь-що без `/` і `.`), а не лише число, як у
+`<int:pk>`.
+
+### 20.2. DefaultRouter і SimpleRouter
+
+| | `SimpleRouter` | `DefaultRouter` |
+|---|---|---|
+| `list` / `detail` адреси | так | так |
+| коренева сторінка `api-root` | **ні** | так: `{"books": ".../api/books/"}` |
+| суфікси формату `.json`, `.api` | ні | так |
+
+`DefaultRouter` = `SimpleRouter` + корінь + суфікси. Для browsable API
+зручніший `DefaultRouter`; коли корінь не потрібен або router кілька
+(як у нас `books` і `products`, розд. 19.6) — `SimpleRouter`.
+
+### 20.3. Параметри `register`
+
+| Параметр | Що означає |
+|---|---|
+| `prefix` (`r"books"`) | початок адреси |
+| `viewset` | клас ViewSet |
+| `basename` (`"book"`) | основа імен: `book-list`, `book-detail` |
+
+`basename` можна не вказувати, якщо у ViewSet є атрибут `queryset`:
+DRF візьме ім'я моделі в нижньому регістрі (`Book` → `book`). Обов'язковим
+він стає, коли замість `queryset` перевизначено `get_queryset()`.
+
+### 20.4. Додаткові дії: `@action`
+
+Router бачить і власні методи ViewSet з декоратором `@action`:
+
+```python
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+
+class BookViewSet(viewsets.ModelViewSet):
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+
+    @action(detail=False)
+    def cheap(self, request):
+        books = self.get_queryset().filter(price__lt=200)
+        return Response(self.get_serializer(books, many=True).data)
+```
+
+| `detail` | Адреса | Ім'я |
+|---|---|---|
+| `False` | `books/cheap/` | `book-cheap` |
+| `True` | `books/<pk>/cheap/` | `book-cheap` |
+
+### 20.5. Пастки
+
+- Router — **лише для ViewSet**. `generics`-в'юхи (`BookListView`)
+  через `register` не підключити — тільки `path(...)`.
+- Імена через **дефіс** (`book-list`), у наших generics — через
+  підкреслення (`book_list`). У `reverse()` писати саме ту форму.
+- `trailing_slash=False` (`DefaultRouter(trailing_slash=False)`) —
+  адреси без кінцевого `/`: `books`, `books/5`.
+- Два `DefaultRouter` в одному корені дають два `api-root` на одну
+  адресу — працює лише перший (розд. 14.2, 19.6).
+
+### 20.6. Як у 1С
+
+Router — як конструктор HTTP-сервісу, що сам створює шаблони URL
+`/books` і `/books/{id}` і прив'язує до них методи GET/POST/PUT/DELETE.
+`api-root` — схожий на опис сервісу зі списком доступних шаблонів.
+
+### 20.7. Питання для самоперевірки
+
+1. Що зробить `DefaultRouter`, чого не робить `SimpleRouter`?
+2. Яке ім'я матиме адреса списку при `basename="book"`?
+3. Коли `basename` обов'язковий?
+4. Чому `BookListView` не можна передати в `router.register`?
+
+---
