@@ -1,4 +1,4 @@
-"""Збірка PDF усіх уроків 3-24: конспект, простими словами, практика."""
+"""Збірка PDF усіх уроків 3-26: конспект, простими словами, практика."""
 
 import importlib.util
 import sys
@@ -31,6 +31,8 @@ TOPICS = {
     22: "Емейли, файлові операції та інтернаціоналізація",
     23: "Асинхронність у Django",
     24: "Тестування в Django, unit та integration тести",
+    25: "Practical AI for Python Developers",
+    26: "DRF, базовий CRUD з ViewSet та generics",
 }
 
 
