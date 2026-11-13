@@ -1,4 +1,4 @@
-"""Збірка PDF усіх уроків 3-26: конспект, простими словами, практика."""
+"""Збірка PDF усіх уроків 3-27: конспект, простими словами, практика."""
 
 import importlib.util
 import sys
@@ -33,6 +33,7 @@ TOPICS = {
     24: "Тестування в Django, unit та integration тести",
     25: "Practical AI for Python Developers",
     26: "DRF, базовий CRUD з ViewSet та generics",
+    27: "DRF, пагінація, APIView та кастомні ендпоінти",
 }
 
 
