@@ -1,0 +1,60 @@
+### Перевірка JWT (VS Code: розширення REST Client; PyCharm: HTTP Client)
+@base = http://127.0.0.1:8028
+
+### 1. Отримати пару токенів (пароль спитає при запуску)
+# @name login
+# @prompt username
+# @prompt password
+POST {{base}}/api/token/
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "password": "{{password}}"
+}
+
+### 2. Читати можна без токена — 200
+GET {{base}}/api/books/
+
+### 3. Створити без токена — 401
+POST {{base}}/api/books/
+Content-Type: application/json
+
+{
+    "title": "Мойсей",
+    "author": "Іван Франко",
+    "published_date": "1905-01-01T00:00:00Z"
+}
+
+### 4. Створити з токеном — 201, owner = хто увійшов
+POST {{base}}/api/books/
+Authorization: Bearer {{login.response.body.access}}
+Content-Type: application/json
+
+{
+    "title": "Мойсей",
+    "author": "Іван Франко",
+    "price": "120.00",
+    "published_date": "1905-01-01T00:00:00Z"
+}
+
+### 5. Без обов'язкових полів — 400 (токен прийнято, відмовив серіалізатор)
+POST {{base}}/api/books/
+Authorization: Bearer {{login.response.body.access}}
+Content-Type: application/json
+
+{
+    "title": "Без автора"
+}
+
+### 6. Зіпсований токен — 401 навіть на GET
+GET {{base}}/api/books/
+Authorization: Bearer {{login.response.body.access}}x
+
+### 7. Новий access за refresh — 200
+POST {{base}}/api/token/refresh/
+Content-Type: application/json
+
+{
+    "refresh": "{{login.response.body.refresh}}"
+}

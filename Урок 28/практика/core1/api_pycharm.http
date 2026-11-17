@@ -1,0 +1,61 @@
+### 1. Отримати токени (PyCharm HTTP Client; змінні — http-client.env.json)
+POST {{base}}/api/token/
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "password": "{{password}}"
+}
+
+> {%
+    client.global.set("access", response.body.access);
+    client.global.set("refresh", response.body.refresh);
+%}
+
+### 2. Читати без токена — 200
+GET {{base}}/api/books/
+
+### 3. Створити без токена — 401
+POST {{base}}/api/books/
+Content-Type: application/json
+
+{
+    "title": "Мойсей",
+    "author": "Іван Франко",
+    "published_date": "1905-01-01T00:00:00Z"
+}
+
+### 4. Створити з токеном — 201
+POST {{base}}/api/books/
+Authorization: Bearer {{access}}
+Content-Type: application/json
+
+{
+    "title": "Мойсей",
+    "author": "Іван Франко",
+    "price": "120.00",
+    "published_date": "1905-01-01T00:00:00Z"
+}
+
+### 5. Без обов'язкових полів — 400
+POST {{base}}/api/books/
+Authorization: Bearer {{access}}
+Content-Type: application/json
+
+{
+    "title": "Без автора"
+}
+
+### 6. Зіпсований токен — 401
+GET {{base}}/api/books/
+Authorization: Bearer {{access}}x
+
+### 7. Новий access за refresh — 200
+POST {{base}}/api/token/refresh/
+Content-Type: application/json
+
+{
+    "refresh": "{{refresh}}"
+}
+
+> {% client.global.set("access", response.body.access); %}
