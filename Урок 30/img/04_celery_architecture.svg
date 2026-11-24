@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="500" viewBox="0 0 860 500" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker>
+  </defs>
+  <rect width="860" height="500" fill="#fff"/>
+  <text x="20" y="32" font-size="20" font-weight="bold" fill="#222">Архітектура Celery (схема викладача, 20:07)</text>
+
+  <rect x="20" y="60" width="180" height="50" rx="8" fill="#f1f1f1" stroke="#666" stroke-width="2"/>
+  <text x="110" y="91" font-size="17" text-anchor="middle">Celery (app)</text>
+  <line x1="110" y1="110" x2="110" y2="198" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="120" y="160" font-size="13" fill="#555">task.delay()</text>
+
+  <rect x="20" y="200" width="180" height="70" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/>
+  <text x="110" y="230" font-size="17" text-anchor="middle">Producer</text>
+  <text x="110" y="252" font-size="13" text-anchor="middle">Django view / beat</text>
+
+  <line x1="200" y1="235" x2="268" y2="235" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="234" y="225" font-size="12" text-anchor="middle" fill="#555">повідом-</text>
+  <text x="234" y="258" font-size="12" text-anchor="middle" fill="#555">лення</text>
+
+  <rect x="270" y="190" width="170" height="90" rx="8" fill="#fff4e0" stroke="#e08a00" stroke-width="2"/>
+  <text x="355" y="220" font-size="17" text-anchor="middle">Broker</text>
+  <text x="355" y="242" font-size="13" text-anchor="middle">Redis / RabbitMQ</text>
+  <g fill="#e08a00">
+    <rect x="300" y="254" width="20" height="16"/><rect x="324" y="254" width="20" height="16"/>
+    <rect x="348" y="254" width="20" height="16"/><rect x="372" y="254" width="20" height="16"/>
+  </g>
+  <text x="400" y="267" font-size="11" fill="#e08a00">черга</text>
+
+  <line x1="440" y1="235" x2="480" y2="235" stroke="#444" stroke-width="2"/>
+  <line x1="480" y1="85" x2="480" y2="385" stroke="#444" stroke-width="2"/>
+  <g stroke="#444" stroke-width="2" marker-end="url(#a)">
+    <line x1="480" y1="85" x2="518" y2="85"/>
+    <line x1="480" y1="160" x2="518" y2="160"/>
+    <line x1="480" y1="235" x2="518" y2="235"/>
+    <line x1="480" y1="310" x2="518" y2="310"/>
+    <line x1="480" y1="385" x2="518" y2="385"/>
+  </g>
+  <g font-size="15" text-anchor="middle">
+    <rect x="520" y="62" width="130" height="46" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/><text x="585" y="90">worker 1</text>
+    <rect x="520" y="137" width="130" height="46" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/><text x="585" y="165">worker 2</text>
+    <rect x="520" y="212" width="130" height="46" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/><text x="585" y="240">worker 3</text>
+    <rect x="520" y="287" width="130" height="46" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/><text x="585" y="315">worker 4</text>
+    <rect x="520" y="362" width="130" height="46" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/><text x="585" y="390">worker N</text>
+  </g>
+  <g stroke="#444" stroke-width="2">
+    <line x1="650" y1="85" x2="690" y2="85"/><line x1="650" y1="160" x2="690" y2="160"/>
+    <line x1="650" y1="235" x2="690" y2="235"/><line x1="650" y1="310" x2="690" y2="310"/>
+    <line x1="650" y1="385" x2="690" y2="385"/>
+    <line x1="690" y1="85" x2="690" y2="385"/>
+  </g>
+  <line x1="690" y1="235" x2="708" y2="235" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="710" y="195" width="140" height="80" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="780" y="225" font-size="16" text-anchor="middle">Result</text>
+  <text x="780" y="245" font-size="16" text-anchor="middle">Backend</text>
+  <text x="780" y="264" font-size="12" text-anchor="middle">Redis / БД</text>
+
+  <text x="20" y="440" font-size="14" fill="#444">Producer лише кладе повідомлення «виконай задачу X з аргументами Y» і не чекає.</text>
+  <text x="20" y="462" font-size="14" fill="#444">Broker зберігає чергу; кожну задачу забирає рівно один вільний воркер (масштабування = більше воркерів).</text>
+  <text x="20" y="484" font-size="14" fill="#444">Воркер пише статус і результат у Result Backend — звідти його читає AsyncResult(task_id).</text>
+</svg>

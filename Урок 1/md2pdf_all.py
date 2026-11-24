@@ -34,6 +34,9 @@ TOPICS = {
     25: "Practical AI for Python Developers",
     26: "DRF, базовий CRUD з ViewSet та generics",
     27: "DRF, пагінація, APIView та кастомні ендпоінти",
+    28: "DRF, автентифікація, права та JWT",
+    29: "Кешування з Redis",
+    30: "Celery, асинхронні задачі та черги",
 }
 
 

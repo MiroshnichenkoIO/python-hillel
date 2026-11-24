@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="470" viewBox="0 0 780 470" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e7d32"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <rect width="780" height="470" fill="#fff"/>
+  <text x="20" y="32" font-size="20" font-weight="bold" fill="#222">З чергою: відповідь одразу, важка робота — у фоні</text>
+  <rect x="10" y="50" width="380" height="300" rx="10" fill="#f6fbf6" stroke="#2e7d32" stroke-dasharray="6 4"/>
+  <text x="22" y="72" font-size="14" fill="#2e7d32">HTTP-запит (≈ 50 мс)</text>
+  <g font-size="16" text-anchor="middle">
+    <rect x="40" y="85" width="220" height="50" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="150" y="116">user</text>
+    <rect x="40" y="175" width="220" height="50" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="150" y="206">web server (view)</text>
+    <rect x="40" y="265" width="220" height="56" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="150" y="290">зберегти замовлення</text><text x="150" y="310" font-size="13">БД</text>
+  </g>
+  <g stroke="#444" stroke-width="2" marker-end="url(#a)">
+    <line x1="150" y1="135" x2="150" y2="173"/>
+    <line x1="150" y1="225" x2="150" y2="263"/>
+  </g>
+  <path d="M260 190 C 310 190, 310 110, 262 110" fill="none" stroke="#2e7d32" stroke-width="2.5" marker-end="url(#g)"/>
+  <text x="305" y="140" font-size="14" fill="#2e7d32">відповідь</text>
+  <text x="305" y="157" font-size="14" fill="#2e7d32">«прийнято»</text>
+  <path d="M260 293 C 340 293, 380 240, 428 232" fill="none" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="300" y="300" font-size="13" fill="#444">task.delay(order_id)</text>
+  <g font-size="16" text-anchor="middle">
+    <rect x="430" y="200" width="150" height="60" rx="8" fill="#fff4e0" stroke="#e08a00" stroke-width="2"/>
+    <text x="505" y="226">broker</text><text x="505" y="246" font-size="13">Redis (черга)</text>
+    <rect x="610" y="200" width="140" height="60" rx="8" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
+    <text x="680" y="226">worker</text><text x="680" y="246" font-size="13">Celery</text>
+  </g>
+  <line x1="580" y1="230" x2="608" y2="230" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <g font-size="15" text-anchor="middle">
+    <rect x="430" y="300" width="100" height="44" rx="6" fill="#fde8e8" stroke="#c62828"/><text x="480" y="327">email</text>
+    <rect x="545" y="300" width="100" height="44" rx="6" fill="#fde8e8" stroke="#c62828"/><text x="595" y="327">PDF</text>
+    <rect x="660" y="300" width="100" height="44" rx="6" fill="#fde8e8" stroke="#c62828"/><text x="710" y="327">CRM</text>
+  </g>
+  <g stroke="#5e35b1" stroke-width="1.5" marker-end="url(#a)">
+    <line x1="650" y1="260" x2="490" y2="298"/>
+    <line x1="670" y1="260" x2="600" y2="298"/>
+    <line x1="695" y1="260" x2="708" y2="298"/>
+  </g>
+  <path d="M760 322 C 778 322, 778 215, 752 215" fill="none" stroke="#c62828" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#r)"/>
+  <text x="590" y="370" font-size="13" fill="#c62828">збій CRM → retry через N с</text>
+  <text x="20" y="410" font-size="15" fill="#444">У запиті — лише те, без чого не можна відповісти (перевірити дані, записати в БД).</text>
+  <text x="20" y="432" font-size="15" fill="#444">Лист, PDF, CRM — у задачі Celery: з повторами, без таймаутів nginx/gunicorn.</text>
+  <text x="20" y="454" font-size="15" fill="#444">Воркер — окремий процес; сайт відповідає, навіть якщо CRM лежить.</text>
+</svg>

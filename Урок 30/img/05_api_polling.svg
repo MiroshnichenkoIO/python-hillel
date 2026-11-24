@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="560" viewBox="0 0 860 560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2e7d32"/></marker>
+  </defs>
+  <rect width="860" height="560" fill="#fff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold" fill="#222">Довга задача через API: створити → отримати id → питати статус</text>
+
+  <g font-size="16" text-anchor="middle">
+    <rect x="30" y="50" width="150" height="44" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="105" y="78">клієнт (JS)</text>
+    <rect x="250" y="50" width="170" height="44" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="335" y="78">API (Django)</text>
+    <rect x="490" y="50" width="150" height="44" rx="8" fill="#fff4e0" stroke="#e08a00" stroke-width="2"/><text x="565" y="78">broker + worker</text>
+    <rect x="700" y="50" width="140" height="44" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/><text x="770" y="78">result backend</text>
+  </g>
+  <g stroke="#bbb" stroke-dasharray="5 4" stroke-width="1.5">
+    <line x1="105" y1="94" x2="105" y2="520"/><line x1="335" y1="94" x2="335" y2="520"/>
+    <line x1="565" y1="94" x2="565" y2="520"/><line x1="770" y1="94" x2="770" y2="520"/>
+  </g>
+
+  <g font-size="14">
+    <line x1="105" y1="130" x2="333" y2="130" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+    <text x="115" y="122" font-weight="bold">1. POST /reports/</text>
+    <line x1="335" y1="165" x2="563" y2="165" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+    <text x="345" y="157">2. create task: .delay()</text>
+    <line x1="333" y1="200" x2="107" y2="200" stroke="#2e7d32" stroke-width="2" marker-end="url(#g)"/>
+    <text x="115" y="192" fill="#2e7d32">3. return id → 202 {"task_id": "ab6b…"}</text>
+
+    <rect x="555" y="180" width="20" height="200" fill="#ede7f6" stroke="#5e35b1"/>
+    <text x="585" y="230" fill="#5e35b1">worker рахує</text>
+    <text x="585" y="248" fill="#5e35b1">звіт (10 с)</text>
+    <line x1="575" y1="380" x2="768" y2="380" stroke="#5e35b1" stroke-width="2" marker-end="url(#a)"/>
+    <text x="585" y="372" fill="#5e35b1">SUCCESS + result</text>
+
+    <line x1="105" y1="260" x2="333" y2="260" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+    <text x="115" y="252" font-weight="bold">4. GET /reports/tasks/{task_id}/</text>
+    <line x1="335" y1="280" x2="768" y2="280" stroke="#444" stroke-width="1.5" stroke-dasharray="6 3" marker-end="url(#a)"/>
+    <text x="600" y="274" font-size="13">5. check status</text>
+    <line x1="333" y1="305" x2="107" y2="305" stroke="#e08a00" stroke-width="2" marker-end="url(#a)"/>
+    <text x="115" y="325" fill="#e08a00">{"status": "STARTED"} — ще раз за 1–2 с…</text>
+
+    <line x1="105" y1="420" x2="333" y2="420" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+    <text x="115" y="412" font-weight="bold">GET /reports/tasks/{task_id}/</text>
+    <line x1="335" y1="440" x2="768" y2="440" stroke="#444" stroke-width="1.5" stroke-dasharray="6 3" marker-end="url(#a)"/>
+    <line x1="333" y1="470" x2="107" y2="470" stroke="#2e7d32" stroke-width="2.5" marker-end="url(#g)"/>
+    <text x="115" y="490" fill="#2e7d32" font-weight="bold">6. return result → {"status": "SUCCESS", "result": {...}}</text>
+  </g>
+  <text x="20" y="545" font-size="14" fill="#444">Жоден HTTP-запит не триває довше мілісекунд — таймаути nginx/gunicorn (мал. 3) не страшні.</text>
+</svg>

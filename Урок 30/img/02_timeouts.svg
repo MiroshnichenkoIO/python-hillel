@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker>
+  </defs>
+  <rect width="760" height="400" fill="#fff"/>
+  <text x="20" y="32" font-size="20" font-weight="bold" fill="#222">У кожної ланки свій таймаут — спрацьовує найкоротший</text>
+  <g font-size="16" text-anchor="middle">
+    <rect x="20" y="70" width="120" height="56" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="80" y="104">браузер</text>
+    <rect x="170" y="70" width="120" height="56" rx="8" fill="#fff4e0" stroke="#e08a00" stroke-width="2"/><text x="230" y="104">nginx</text>
+    <rect x="320" y="70" width="120" height="56" rx="8" fill="#fff4e0" stroke="#e08a00" stroke-width="2"/><text x="380" y="104">gunicorn</text>
+    <rect x="470" y="70" width="120" height="56" rx="8" fill="#e8f0fe" stroke="#3367d6" stroke-width="2"/><text x="530" y="104">view</text>
+    <rect x="620" y="70" width="120" height="56" rx="8" fill="#fde8e8" stroke="#c62828" stroke-width="2"/><text x="680" y="98">SMTP / CRM</text><text x="680" y="116" font-size="13">requests</text>
+  </g>
+  <g stroke="#444" stroke-width="2" marker-end="url(#a)">
+    <line x1="140" y1="98" x2="168" y2="98"/><line x1="290" y1="98" x2="318" y2="98"/>
+    <line x1="440" y1="98" x2="468" y2="98"/><line x1="590" y1="98" x2="618" y2="98"/>
+  </g>
+  <g font-size="14" text-anchor="middle">
+    <text x="230" y="150" fill="#e08a00">proxy_read_timeout</text><text x="230" y="170" fill="#e08a00" font-weight="bold">60 с → 504</text>
+    <text x="380" y="150" fill="#e08a00">--timeout</text><text x="380" y="170" fill="#e08a00" font-weight="bold">30 с → 502</text>
+    <text x="680" y="150" fill="#c62828">timeout= не задано</text><text x="680" y="170" fill="#c62828" font-weight="bold">чекає вічно</text>
+  </g>
+  <text x="20" y="215" font-size="17" font-weight="bold" fill="#222">Що відбувається, коли gunicorn убиває воркер на 30-й секунді:</text>
+  <line x1="80" y1="260" x2="720" y2="260" stroke="#888" stroke-width="2"/>
+  <rect x="200" y="252" width="420" height="16" fill="#ffe0b2"/>
+  <g font-size="14" text-anchor="middle">
+    <circle cx="100" cy="260" r="7" fill="#2e7d32"/><text x="100" y="290">0 с</text><text x="100" y="308" fill="#2e7d32">замовлення</text><text x="100" y="326" fill="#2e7d32">в БД ✔</text>
+    <circle cx="200" cy="260" r="7" fill="#2e7d32"/><text x="200" y="290">3 с</text><text x="200" y="308" fill="#2e7d32">лист</text><text x="200" y="326" fill="#2e7d32">надіслано ✔</text>
+    <text x="410" y="246" fill="#e08a00">PDF генерується…</text>
+    <line x1="620" y1="235" x2="620" y2="285" stroke="#c62828" stroke-width="3"/>
+    <text x="620" y="300" fill="#c62828" font-weight="bold">30 с — воркер убито ✘</text>
+    <text x="620" y="318" fill="#c62828">PDF і CRM — не зроблено</text>
+  </g>
+  <text x="20" y="360" font-size="15" fill="#444">Користувач бачить 502 → натискає ще раз → друге замовлення і другий лист.</text>
+  <text x="20" y="382" font-size="15" fill="#444">Відкат транзакції не допоможе: надісланий лист не повернути.</text>
+</svg>
