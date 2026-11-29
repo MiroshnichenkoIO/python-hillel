@@ -405,8 +405,9 @@ Sentry і логи — не одне й те саме:
 
 Пастки:
 - **Персональні дані**: у подію потрапляють заголовки, тіло запиту,
-  змінні — паролі, токени, телефони. `send_default_pii=False` +
-  `before_send` для чищення.
+  змінні — паролі, токени, телефони. `data_collection={"user_info": False}`
+  + `before_send` для чищення (у sentry-sdk 2.x це була опція
+  `send_default_pii` — у 3.x її прибрали, розділ 6.4).
 - **Ліміт подій**: цикл, що падає 10 000 разів за хвилину, з'їдає
   місячну квоту плану.
 - Помилку, яку ми **самі** перехопили `try/except` і нікуди не
@@ -446,7 +447,7 @@ import sentry_sdk
 sentry_sdk.init(
     dsn=os.getenv('SENTRY_DSN'),
     traces_sample_rate=0.1,
-    send_default_pii=False,
+    data_collection={"user_info": False},
 )
 ```
 
@@ -487,8 +488,10 @@ django-admin startproject config .
 python .\manage.py startapp products
 ```
 
-У нас: `Урок 31/практика/web_routing_monitoring`, venv уроку 26
-(Django 5.2) — у загальному `.venv` Django 6.1.
+У нас: `Урок 31/практика/web_routing_monitoring`; спершу venv уроку 26
+(Django 5.2), з розділу 6.2 — свій `Урок 31/практика/.venv` за
+`requirements.txt` викладача (Django 5.2.19 + sentry-sdk 3.0.1). У
+загальному `.venv` — Django 6.1.
 
 ```
 web_routing_monitoring/
@@ -571,7 +574,7 @@ def home(request):
 - Перший аргумент — **словник**. Список (`JsonResponse([1, 2])`) без
   `safe=False` дасть `TypeError` — захист від старої JSON-уразливості.
 - У дереві викладача ще `templates/` (PyCharm створює сам) і
-  `requirements.txt` у корені — вміст поки не показано.
+  `requirements.txt` у корені — вміст показано о 22:28 (розділ 6.2).
 - В'юха ще не підключена: `urlpatterns` у `config/urls.py` порожній.
 
 ### 3.4. `home` з версією і `product_list` — початок (викладач, 19:41)
@@ -1656,3 +1659,405 @@ GET /wp-admin/   -> 404 [not_found] 0.9 ms
 підписка на подію `ПередЗаписью` для всіх документів: код, що
 виконується для **всіх** об'єктів (запитів), а не для одного; в
 HTTP-сервісі — спільна процедура, яку викликає кожен обробник шаблону.
+
+
+---
+
+## 4. NGINX на Windows (викладач, 21:19–21:54)
+
+Друга половина заняття — підняти **справжню схему з розділу 2** на
+комп'ютері: nginx на порту **80** → Django (`runserver`) на **8000**.
+
+### 4.1. Що відбувалось — по хвилинах
+
+| Час | Що робив викладач | Що важливо |
+|---|---|---|
+| 21:19 | відкрив новий термінал `Local (2)` | Django (`runserver`) живе в першому терміналі — його не зупиняють, nginx запускають **поруч** |
+| 21:23 | у `Downloads\nginx-1.30.8` — папки `src`, `man`, файли `configure`, `CHANGES`, `README.md` | це **вихідний код** nginx (для збирання на Linux), а не програма. `nginx.exe` там нема |
+| 21:29 | `curl.exe -i http://localhost/` → `curl.exe is not recognized` | на його Windows нема `curl.exe` (зазвичай є в `C:\Windows\System32` з Windows 10 1803). Замінник — браузер або `Invoke-WebRequest http://localhost/` |
+| 21:30 | `python .\task_monito...` у папці `web_routing_monitoring` | рядок з уроку 30 з історії терміналу — у цьому проєкті такого файлу нема |
+| 21:47 | `Downloads\nginx-1.31.10\nginx-1.31.10\` — `Test-Path ...\nginx.exe` → `True` | тепер **Windows-збірка** (zip з nginx.org, розділ «nginx/Windows»); папка подвійна, бо zip розпаковано в папку з тією ж назвою |
+| 21:47–21:54 | по колу `.\nginx.exe -t` → `syntax is ok / test is successful`, `.\nginx.exe -s reload` | цикл роботи з nginx: **правка конфігу → `-t` → `-s reload`** |
+
+![nginx source 1.30.8](img/nginx_source_1308.png)
+
+![curl.exe not found](img/curl_not_found.png)
+
+![nginx -t і reload](img/nginx_t_reload.png)
+
+### 4.2. Команди nginx (Windows)
+
+```powershell
+cd C:\Users\User\Downloads\nginx-1.31.10\nginx-1.31.10
+start nginx               # запустити у фоні (просто .\nginx.exe тримає термінал)
+.\nginx.exe -t            # перевірити конфіг, нічого не запускає
+.\nginx.exe -s reload     # перечитати конфіг БЕЗ зупинки (старі з'єднання доживають)
+.\nginx.exe -s stop       # зупинити одразу
+.\nginx.exe -s quit       # зупинити акуратно (дочекатися запитів)
+tasklist /fi "imagename eq nginx.exe"   # чи запущено (master + worker)
+```
+
+- `-t` — **завжди перед** `reload`: якщо в конфігу помилка, `reload` її
+  не прийме і залишить старий конфіг, але помилку видно лише в
+  `logs\error.log`. `-t` пише її одразу в термінал, з номером рядка.
+- `-s reload` працює, лише якщо nginx **уже запущено** (`start nginx`);
+  інакше — `nginx: [error] OpenEvent(...) failed`.
+- Порт 80 на Windows може бути зайнятий (IIS, `System`) —
+  `netstat -ano | findstr :80`.
+
+### 4.3. Конфіг `conf\nginx.conf` (викладач, Блокнот, ~21:50)
+
+![nginx.conf у Блокноті](img/nginx_conf_notepad.png)
+
+На скриншоті конфіг **у процесі правки**: викладач вставляв рядки й ще
+не дописав (`proxy_set_header http://127.0.0.1:8000;` і три `proxy_pass`
+поспіль — це чернетка; `-t` на такому впав би). Робочий варіант того,
+що він збирав (блок `location /static/` на екрані не потрапив — видно
+лише результат, розділ 5.5):
+
+```nginx
+http {
+    ...
+    server {
+        listen       80;
+        server_name  localhost;
+
+        #access_log  logs/host.access.log  main;
+
+        location /static/ {
+            alias C:/Users/User/PycharmProjects/web_routing_monitoring/staticfiles/;
+        }
+
+        location / {
+            proxy_pass http://127.0.0.1:8000;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+}
+```
+
+| Рядок | Що робить |
+|---|---|
+| `listen 80` | nginx слухає порт 80 → у браузері просто `http://localhost/` |
+| `server_name localhost` | для якого домену цей блок |
+| `location /` | **усе**, що не підійшло під інші `location` → у Django |
+| `proxy_pass http://127.0.0.1:8000` | куди передати: `runserver` / gunicorn |
+| `proxy_set_header Host $host` | Django бачить `localhost`, а не `127.0.0.1:8000` (`ALLOWED_HOSTS`) |
+| `X-Real-IP`, `X-Forwarded-For` | справжній IP клієнта (інакше Django бачить лише IP nginx) |
+| `X-Forwarded-Proto` | був http чи https (розділ 2, пастки) |
+| `location /static/` + `alias` | файли з папки `staticfiles` — **без** Django (розділ 5) |
+
+Синтаксис: кожна директива закінчується `;`, блоки — `{ }`, коментар
+`#`. Забута `;` — найчастіша помилка. Шляхи на Windows — через `/`
+(`C:/Users/...`); `alias` закінчується `/`, якщо `location` закінчується `/`.
+
+Найдовший збіг виграє: запит `/static/products/css/style.css` підходить
+і під `/`, і під `/static/` — nginx бере **довший** префікс `/static/`.
+
+### 4.4. Пастка: nginx запустили не з його папки (22:10)
+
+![nginx з чужої папки](img/nginx_wrong_dir.png)
+
+Викладач був у `...\web_routing_monitoring\staticfiles` і запустив nginx
+за **повним шляхом**:
+
+```
+PS ...\staticfiles> C:\Users\User\Downloads\nginx-1.31.10\nginx-1.31.10\nginx.exe -s reload
+nginx: [alert] could not open error log file: CreateFile() "logs/error.log" failed (3: The system cannot find the path specified)
+[emerg] CreateFile() "C:\Users\User\PycharmProjects\web_routing_monitoring\staticfiles/conf/nginx.conf" failed
+```
+
+nginx на Windows шукає `conf\nginx.conf` і `logs\` **відносно поточної
+папки**, а не папки з `nginx.exe`. Тому:
+
+```powershell
+cd C:\Users\User\Downloads\nginx-1.31.10\nginx-1.31.10\   # спершу в його папку
+.\nginx.exe -t
+.\nginx.exe -s reload
+# або явно вказати префікс:
+nginx.exe -p C:/Users/User/Downloads/nginx-1.31.10/nginx-1.31.10/ -s reload
+```
+
+Викладач так і зробив (22:15): `cd` у папку nginx → `-t` ok → `-s reload`.
+
+---
+
+## 5. Статика через nginx: `STATIC_ROOT` і `collectstatic` (викладач, 22:00–22:18)
+
+### 5.1. Файл стилів застосунку
+
+У `products` створено `static/products/css/style.css`:
+
+```
+products/
+└── static/
+    └── products/          ← ще раз ім'я застосунку — «простір імен» статики
+        └── css/
+            └── style.css
+```
+
+```css
+body {
+    background-color: #f0f4f8;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    color: #2563eb;
+    text-align: center;
+}
+```
+
+Навіщо `static/products/...`, а не просто `static/css/`: після
+`collectstatic` усі застосунки зсипаються в **одну** папку. Два
+застосунки зі `static/css/style.css` перезапишуть один одного;
+`products/css/style.css` і `orders/css/style.css` — ні. Те саме правило,
+що з `templates/<app>/`.
+
+### 5.2. `settings.py` (22:00)
+
+```python
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+```
+
+| Налаштування | Що означає |
+|---|---|
+| `STATIC_URL` | **адреса** в браузері: `/static/...` — має збігатися з `location /static/` у nginx |
+| `STATIC_ROOT` | **папка на диску**, куди `collectstatic` складе всі файли; саме її роздає nginx (`alias`) |
+| (`STATICFILES_DIRS`) | додаткові папки зі статикою поза застосунками (не використовували) |
+
+### 5.3. `collectstatic` (22:02–22:06)
+
+![collectstatic](img/collectstatic.png)
+
+```
+python .\manage.py collectstatic
+127 static files copied to 'C:\Users\User\PycharmProjects\web_routing_monitoring\staticfiles'.
+```
+
+- **127 файлів** — статика **адмінки** (`django.contrib.admin`: CSS, JS,
+  іконки). Навіть пустий проєкт має статику.
+- Другий запуск після створення `style.css`:
+  `1 static file copied ..., 127 unmodified` — копіює лише нове/змінене.
+- Результат: `staticfiles/admin/...` і `staticfiles/products/css/style.css`.
+- `staticfiles/` — **згенерована** папка: у git не кладуть (у нас уже в
+  `.gitignore`), на сервері збирають при кожному деплої.
+
+Навіщо взагалі збирати: у розробці `runserver` сам шукає файли по всіх
+`<app>/static/` (застосунок `staticfiles` при `DEBUG=True`). На проді
+Django статику **не віддає** — це робить nginx, а nginx дивиться лише в
+**одну** папку (`alias`). `collectstatic` зводить усе туди.
+
+Перевірка у нас: тестовий клієнт Django на `/static/products/css/style.css`
+дає **404** — сам Django (без `runserver`) статику не роздає. Саме цю
+роботу забирає nginx.
+
+### 5.4. Пастка `Test-Path` з відносним шляхом (22:15–22:17)
+
+![Test-Path False](img/test_path_false.png)
+
+```
+PS ...\nginx-1.31.10> Test-Path .\staticfiles\products\css\style.css
+False
+PS ...\web_routing_monitoring> Test-Path .\staticfiles\products\css\style.css
+True
+```
+
+Той самий файл: `.\` — це **поточна папка**. З папки nginx — `False`, з
+папки проєкту — `True`. Звідси правило для конфігу: в `alias` —
+**абсолютний** шлях, бо nginx запущено зі своєї папки, а не з проєкту.
+
+### 5.5. Результат (22:18)
+
+![style.css через nginx](img/nginx_static_css.png)
+
+`http://localhost/static/products/css/style.css` — без порту, тобто
+через **nginx :80** — показує вміст CSS. У сусідніх вкладках:
+`127.0.0.1:8000/products/` (Django напряму) і `Page not found at /` —
+`http://localhost/` пройшов через nginx у Django, а кореня в маршрутах
+нема (`home` закоментовано, 3.19) → Django 404.
+
+Тобто **обидві гілки схеми з розділу 2 працюють**: `/static/` → диск,
+решта → Django.
+
+---
+
+## 6. Sentry на практиці (викладач, 22:23–22:38)
+
+### 6.1. Створення проєкту на sentry.io (22:23–22:27)
+
+![Create a Project](img/sentry_create_project.png)
+
+1. Зареєструватися на **sentry.io** (безкоштовний план), організація
+   отримує свій піддомен (`<org>.sentry.io`).
+2. **Projects → Create a Project**. Новий Sentry пропонує «Set up Sentry
+   using your coding agent» — промпт для ШІ-агента (Claude Code тощо) з
+   одноразовим **handoff code** `sntryh_...`: агент сам ставить SDK і шле
+   тестову помилку. Внизу — **Set up manually**.
+3. Платформа **Django**, ім'я проєкту `web-routing-monitoring` →
+   сторінка **Configure Django SDK**.
+
+Сторінка Configure Django SDK (22:27) — модулі: **Error Monitoring**
+(увімкнено), Logs, Application Metrics, Tracing, Profiling. Інструкція:
+
+```bash
+pip install "sentry-sdk" "django"
+```
+
+```python
+import sentry_sdk
+
+sentry_sdk.init(
+    dsn="https://<ключ>@o<org_id>.ingest.de.sentry.io/<project_id>",
+    # To customize collected data (user info, request bodies, AI inputs/outputs),
+    # see https://docs.sentry.io/platforms/python/data-management/data-collected/
+    # data_collection={"user_info": False},
+)
+```
+
+- **DSN** (Data Source Name) — адреса, куди SDK шле події: ключ +
+  організація + id проєкту. `ingest.de.sentry.io` — дані в ЄС-регіоні.
+- DSN не дає читати помилки (лише надсилати), але з ним будь-хто
+  засмітить проєкт і з'їсть квоту → **не в git**, а в `.env` / змінну
+  середовища. (Скрин із DSN викладача в конспект не кладемо.)
+
+### 6.2. `requirements.txt` (22:28)
+
+![requirements.txt](img/requirements_sentry.png)
+
+```
+django>=5.2,<6.0
+sentry-sdk
+```
+
+- `django>=5.2,<6.0` — будь-яка 5.x від 5.2, але **не** 6.0 (мажорна
+  версія може зламати сумісність). Тому в нас окремий venv уроку 31
+  (`Урок 31/практика/.venv`) з Django 5.2.19 — як у викладача.
+- PyCharm одразу показав плашку `Package requirement 'sentry-sdk' is not
+  satisfied` — пакет є в `requirements.txt`, але не в `.venv`.
+- Встановлення: `pip install --upgrade sentry-sdk` (або
+  `pip install -r requirements.txt`). Встановилась **sentry-sdk 3.0.1**.
+
+### 6.3. `settings.py` — `sentry_sdk.init` (рядок 129)
+
+У викладача `init` — у кінці `settings.py` (рядок 129, після
+`DEFAULT_AUTO_FIELD`), DSN — прямо рядком. У нас те саме місце (теж
+рядок 129), але DSN — зі змінної середовища:
+
+```python
+import os
+from pathlib import Path
+
+import sentry_sdk
+
+...
+
+sentry_sdk.init(
+    dsn=os.getenv("SENTRY_DSN"),
+    # data_collection={"user_info": False},
+)
+```
+
+Без змінної `SENTRY_DSN` → `dsn=None` → Sentry **вимкнений**, проєкт
+працює як звичайно (зручно для розробки й тестів). Увімкнути:
+
+```powershell
+$env:SENTRY_DSN = "https://...ingest.de.sentry.io/..."
+python .\manage.py runserver
+```
+
+### 6.4. Пастка: `TypeError: Unknown option 'send_default_pii'` (22:35)
+
+![send_default_pii](img/sentry_send_default_pii.png)
+
+```
+File "...\config\settings.py", line 129, in <module>
+    sentry_sdk.init(
+...
+TypeError: Unknown option 'send_default_pii'
+```
+
+Викладач додав `send_default_pii=True` (так пишуть старі інструкції й
+статті для sentry-sdk 1.x–2.x, і я сам так написав у розділі 2 — уже
+виправлено), а встановилась **3.0.1**, де цю опцію прибрали. Замість неї
+— `data_collection={...}` (саме це й показує сторінка Sentry о 22:27).
+Перевірили в нашому venv:
+
+```
+send_default_pii=False               → TypeError: Unknown option 'send_default_pii'
+data_collection={"user_info": False} → OK
+```
+
+Висновки:
+- помилка в `settings.py` — Django **не стартує взагалі** (лягають усі
+  адреси), бо `settings` імпортується першим;
+- інструкції з інтернету / ШІ можуть бути під **стару** версію пакета —
+  звіряти з офіційною сторінкою (вона генерується під поточну SDK) і з
+  `pip show sentry-sdk`;
+- `requirements.txt` без версії (`sentry-sdk`) → завтра встановиться 4.0
+  і щось знову зламається. На проді фіксують: `sentry-sdk>=3.0,<4.0`.
+
+### 6.5. Тестова помилка: `sentry-test/` (22:35)
+
+`products/urls.py` на 22:35 — заодно виправлено подвійний префікс із 3.19
+(`resolve-demo/` замість `products/resolve-demo/`):
+
+```python
+    path("routing-demo/", views.routing_demo, name="routing-demo"),
+    path("resolve-demo/", views.resolve_demo, name="resolve-demo"),
+    path("sentry-test/", views.sentry_test, name="sentry-test"),
+```
+
+В'юха — як у розділі Verify інструкції Sentry (сам код викладача на
+екран не потрапив):
+
+```python
+def sentry_test(request):
+    division_by_zero = 1 / 0
+    return JsonResponse({"result": division_by_zero})
+```
+
+`GET /products/sentry-test/` → **500**, `ZeroDivisionError: division by
+zero` — навмисна необроблена помилка, щоб перевірити, що Sentry її
+отримує.
+
+### 6.6. Помилка в Sentry (22:38)
+
+![issue у Sentry](img/sentry_issue.png)
+
+**Issues → Feed**, проєкт `web-routing-monitoring`:
+
+| Поле | Значення | Що означає |
+|---|---|---|
+| Issue | `ZeroDivisionError` / `division by zero` | тип і текст виключення |
+| `WEB-ROUTING-MONITORING-1` | короткий id issue | на нього посилаються в задачах / комітах |
+| **Unhandled** | червоним | виключення **ніхто не перехопив** → користувач отримав 500 |
+| `/products/sentry-test/` | адреса | де впало |
+| Last Seen / Age | 34s / 33s | щойно |
+| Events / Users | 1 / 1 | скільки разів і скільки різних користувачів |
+| Trend 24h / 14d | графік | сплеск = щось зламали деплоєм |
+
+Відкрити issue → stack trace з рядком `division_by_zero = 1 / 0`,
+значення змінних, заголовки запиту, breadcrumbs (розділ 2.2).
+
+**Що важливо**: ніхто не писав `try/except` чи `logger.error` — SDK сам
+підчепився до Django через `init` у `settings.py` і переслав необроблене
+виключення. 404 (`product_detail` з неіснуючим id) у Sentry **не**
+потрапить — це нормальна відповідь, не помилка.
+
+### 6.7. Підсумок практики — схема з розділу 2 зібрана
+
+```
+browser ──► nginx :80 ─┬─► /static/ → staticfiles\ (collectstatic)    ✔ 22:18
+                       └─► /        → runserver :8000 → Django         ✔
+                                                         └─► Sentry    ✔ 22:38
+```
+
+Чим відрізняється від продакшну: замість `runserver` — gunicorn (Linux)
+або waitress (Windows); nginx — як служба; `DEBUG = False`; DSN — у
+змінній середовища; HTTPS (`listen 443 ssl`); версії в `requirements.txt`
+зафіксовані.

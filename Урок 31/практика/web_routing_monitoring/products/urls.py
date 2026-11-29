@@ -9,5 +9,6 @@ urlpatterns = [
     path("search/", views.product_search, name="search"),
     path("<int:product_id>/", views.product_detail, name="detail"),
     path("routing-demo/", views.routing_demo, name="routing-demo"),
-    path("products/resolve-demo/", views.resolve_demo, name="resolve-demo"),
+    path("resolve-demo/", views.resolve_demo, name="resolve-demo"),
+    path("sentry-test/", views.sentry_test, name="sentry-test"),
 ]

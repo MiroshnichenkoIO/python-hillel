@@ -66,3 +66,8 @@ def resolve_demo(request):
         'namespace': match.namespace,
         'kwargs': match.kwargs
     })
+
+
+def sentry_test(request):
+    division_by_zero = 1 / 0
+    return JsonResponse({"result": division_by_zero})
