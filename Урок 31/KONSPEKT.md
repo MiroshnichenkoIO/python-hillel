@@ -477,8 +477,6 @@ sentry_sdk.init(
 
 ## 3. Практика: проєкт `web_routing_monitoring` (викладач, 19:35)
 
-![Екран викладача](img/web_routing_monitoring_settings.png)
-
 У викладача: PyCharm, Python 3.11, свій `.venv` у папці проєкту.
 Пакет налаштувань названо **`config`** (а не ім'ям проєкту) — так
 зручніше: `config.settings`, `config.wsgi`, `config.asgi`.
@@ -536,8 +534,6 @@ INSTALLED_APPS = [
 
 ### 3.2. `config/urls.py`, `check`, `migrate` (викладач, 19:36)
 
-![check і migrate](img/check_migrate.png)
-
 `urls.py` без адмінки:
 
 ```python
@@ -558,11 +554,8 @@ URL). Корисно після правок `settings.py` — помилку в
 
 ### 3.3. `products/views.py` — перша в'юха (викладач, 19:39)
 
-![views.py](img/products_views.png)
-
 ```python
 from django.http import JsonResponse
-
 
 def home(request):
     return JsonResponse({'message': 'W!'})
@@ -579,17 +572,13 @@ def home(request):
 
 ### 3.4. `home` з версією і `product_list` — початок (викладач, 19:41)
 
-![views.py, 19:41](img/products_views_2.png)
-
 ```python
 from django.http import JsonResponse
-
 
 def home(request):
     return JsonResponse({'message': 'Welcome to Web Routing Monitoring API!',
                          "version": "1.0",
                          "status": "running"})
-
 
 def product_list(request):
     products = [
@@ -611,8 +600,6 @@ def product_list(request):
 
 ### 3.5. `product_list` з `return` і `product_detail` — початок (викладач, 19:43)
 
-![views.py, 19:43](img/products_views_3.png)
-
 ```python
 def product_list(request):
     products = [
@@ -624,7 +611,6 @@ def product_list(request):
         "count": len(products),
         "products": products,
     })
-
 
 def product_detail(request, product_id):
     products = {
@@ -652,8 +638,6 @@ def product_detail(request, product_id):
 
 ### 3.6. `product_detail` повністю: 404 (викладач, 19:46)
 
-![views.py, 19:46](img/products_views_4.png)
-
 ```python
     product = products.get(product_id)
     if not product:
@@ -674,8 +658,6 @@ def product_detail(request, product_id):
 - Курсор у викладача на рядку 42 — нижче є ще код, поки не показаний.
 
 ### 3.7. `product_search` — параметр з query string (викладач, 19:47)
-
-![views.py, 19:47](img/products_views_5.png)
 
 ```python
 def product_search(request):
@@ -706,8 +688,6 @@ def product_search(request):
   списку.
 
 ### 3.8. `products/urls.py` — початок (викладач, 19:53)
-
-![products/urls.py](img/products_urls.png)
 
 ```python
 from django.urls import path
@@ -742,8 +722,6 @@ urlpatterns = [
   `include(...)` — інакше ці шляхи Django не побачить.
 
 ### 3.9. Рядок 7 → `product_detail` (викладач, 19:54)
-
-![urls.py, 19:54](img/products_urls_2.png)
 
 ```python
     path("products/<int:product_id>", views.product_detail),
@@ -814,10 +792,8 @@ API це плутанина: клієнт чекає JSON, а отримує HTM
 ```python
 from django.shortcuts import redirect
 
-
 def old_products(request):
     return redirect("/products/")              # 302 — тимчасовий
-
 
 def old_products_forever(request):
     return redirect("/products/", permanent=True)  # 301 — назавжди
@@ -853,18 +829,14 @@ http, і редиректить назад).
 ```python
 from django.shortcuts import get_object_or_404, redirect
 
-
 def go_home(request):
     return redirect("/")                          # готова адреса
-
 
 def go_list(request):
     return redirect("product_list")               # ім'я шляху → reverse()
 
-
 def go_detail(request, product_id):
     return redirect("product_detail", product_id=product_id)  # ім'я + аргументи
-
 
 def go_object(request, pk):
     product = get_object_or_404(Product, pk=pk)
@@ -895,7 +867,6 @@ def product_create(request):
 ```python
 from django.urls import reverse_lazy
 from django.views.generic import CreateView
-
 
 class ProductCreateView(CreateView):
     model = Product
@@ -957,8 +928,6 @@ return HttpResponsePermanentRedirect("/products/")   # 301
 
 ### 3.13. `products/urls.py` повністю: `app_name`, `name=`, пошук (викладач, 20:08)
 
-![urls.py, 20:08](img/products_urls_3.png)
-
 ```python
 from django.urls import path
 from . import views
@@ -1001,14 +970,11 @@ reverse("detail")                      # NoReverseMatch — без просто�
 
 ### 3.14. `routing_demo` — `reverse()` за іменами (викладач, 20:16)
 
-![routing_demo](img/routing_demo.png)
-
 ```python
 from django.http import JsonResponse
 from django.urls import reverse
 
 ...
-
 
 def routing_demo(request):
     urls = {
@@ -1061,8 +1027,6 @@ def routing_demo(request):
 
 ### 3.16. `runserver`, слеш у `detail`, `resolve_demo` (викладач, 20:21–20:25)
 
-![resolve_demo](img/resolve_demo.png)
-
 Викладач запустив сервер (`python .\manage.py runserver`) — у нього
 теж **Django 5.2.19**, як у нашому venv. Лог:
 
@@ -1095,7 +1059,6 @@ Not Found: /favicon.ico
 from django.urls import reverse, resolve
 
 ...
-
 
 def resolve_demo(request):
     path_to_resolve = '/products/15/'
@@ -1145,8 +1108,6 @@ def resolve_demo(request):
 `GET /resolve-demo/` → 200, JSON вище.
 
 ### 3.17. `config/urls.py` викладача — з адмінкою (викладач, 20:29)
-
-![config/urls.py](img/config_urls.png)
 
 ```python
 from django.contrib import admin
@@ -1597,7 +1558,6 @@ import time
 
 logger = logging.getLogger(__name__)
 
-
 class RequestTimingMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -1660,7 +1620,6 @@ GET /wp-admin/   -> 404 [not_found] 0.9 ms
 виконується для **всіх** об'єктів (запитів), а не для одного; в
 HTTP-сервісі — спільна процедура, яку викликає кожен обробник шаблону.
 
-
 ---
 
 ## 4. NGINX на Windows (викладач, 21:19–21:54)
@@ -1678,12 +1637,6 @@ HTTP-сервісі — спільна процедура, яку виклика
 | 21:30 | `python .\task_monito...` у папці `web_routing_monitoring` | рядок з уроку 30 з історії терміналу — у цьому проєкті такого файлу нема |
 | 21:47 | `Downloads\nginx-1.31.10\nginx-1.31.10\` — `Test-Path ...\nginx.exe` → `True` | тепер **Windows-збірка** (zip з nginx.org, розділ «nginx/Windows»); папка подвійна, бо zip розпаковано в папку з тією ж назвою |
 | 21:47–21:54 | по колу `.\nginx.exe -t` → `syntax is ok / test is successful`, `.\nginx.exe -s reload` | цикл роботи з nginx: **правка конфігу → `-t` → `-s reload`** |
-
-![nginx source 1.30.8](img/nginx_source_1308.png)
-
-![curl.exe not found](img/curl_not_found.png)
-
-![nginx -t і reload](img/nginx_t_reload.png)
 
 ### 4.2. Команди nginx (Windows)
 
@@ -1759,8 +1712,6 @@ http {
 
 ### 4.4. Пастка: nginx запустили не з його папки (22:10)
 
-![nginx з чужої папки](img/nginx_wrong_dir.png)
-
 Викладач був у `...\web_routing_monitoring\staticfiles` і запустив nginx
 за **повним шляхом**:
 
@@ -1832,8 +1783,6 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 ### 5.3. `collectstatic` (22:02–22:06)
 
-![collectstatic](img/collectstatic.png)
-
 ```
 python .\manage.py collectstatic
 127 static files copied to 'C:\Users\User\PycharmProjects\web_routing_monitoring\staticfiles'.
@@ -1857,8 +1806,6 @@ Django статику **не віддає** — це робить nginx, а ngin
 роботу забирає nginx.
 
 ### 5.4. Пастка `Test-Path` з відносним шляхом (22:15–22:17)
-
-![Test-Path False](img/test_path_false.png)
 
 ```
 PS ...\nginx-1.31.10> Test-Path .\staticfiles\products\css\style.css
@@ -1927,8 +1874,6 @@ sentry_sdk.init(
 
 ### 6.2. `requirements.txt` (22:28)
 
-![requirements.txt](img/requirements_sentry.png)
-
 ```
 django>=5.2,<6.0
 sentry-sdk
@@ -1971,8 +1916,6 @@ python .\manage.py runserver
 ```
 
 ### 6.4. Пастка: `TypeError: Unknown option 'send_default_pii'` (22:35)
-
-![send_default_pii](img/sentry_send_default_pii.png)
 
 ```
 File "...\config\settings.py", line 129, in <module>
