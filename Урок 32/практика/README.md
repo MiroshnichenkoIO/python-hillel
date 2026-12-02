@@ -1,7 +1,7 @@
 # Урок 32 — Практика: `ci_cd_demo`
 
 Проєкт викладача, повторений за скриншотами (01.12.2026). Стан файлів —
-на кінець заняття (21:47), **з помилками викладача** (розбір — у
+на кінець заняття (21:47), **з навмисними поломками і недоглядами викладача** (розбір — у
 `KONSPEKT.md`, розділи 5–13).
 
 ## Запуск
@@ -31,13 +31,18 @@ pytest --cov=calculator --cov-report=term-missing
 | `Jenkinsfile` | той самий конвеєр для Jenkins | 13 |
 | `.gitignore` | порожній — як у викладача | 6.2 |
 
-## Що зараз не працює (навмисно, як у викладача)
+## Що зламано навмисно (демонстрація викладача)
+
+| Що | Результат | Як повернути |
+|---|---|---|
+| `add` повертає `a - b` (коміт «Introduce calculation bug») | `pytest` → `1 failed, 4 passed` (`assert 5 == 15`) | `return a + b` |
+| `bad_code.py` | `ruff check` → 4 помилки (I001, F401 ×2, F841) | `ruff check . --fix --unsafe-fixes` або видалити файл |
+
+## Що схоже на недогляд (розбір — KONSPEKT 14.5)
 
 | Що | Результат | Як виправити |
 |---|---|---|
-| `add` повертає `a - b` (навмисний баг, 20:55) | `pytest` → `1 failed, 4 passed` (`assert 5 == 15`) | `return a + b` |
 | `indent_style` у `pyproject.toml` | `ruff` не запускається: `TOML parse error at line 16` | `indent-style = "space"` |
-| `bad_code.py` | `ruff check` → 4 помилки (I001, F401 ×2, F841) | `ruff check . --fix --unsafe-fixes` або видалити файл |
 | `pytest-cov` і `ruff` не в `requirements.txt` | у CI / Jenkins: `unrecognized arguments: --cov`, `'ruff' is not recognized` | додати в `requirements.txt` |
 | `target-version = "py312"` при Python 3.11 | Ruff може запропонувати синтаксис 3.12 | `"py311"` |
 | `.gitignore` порожній | `.idea`, `__pycache__`, `.coverage` потрапляють у git | заповнити (розділ 6.2) |
