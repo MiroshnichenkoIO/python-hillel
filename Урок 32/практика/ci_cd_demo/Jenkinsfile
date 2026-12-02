@@ -1,0 +1,43 @@
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['dev', 'staging', 'production'],
+            description: 'Select environment'
+        )
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Getting source code'
+            }
+        }
+        stage('Install dependencies') {
+            steps {
+                bat 'python -m pip install -r requirements.txt'
+            }
+        }
+        stage('Lint') {
+            steps {
+                bat 'ruff check .'
+            }
+        }
+        stage('Tests') {
+            steps {
+                bat 'pytest -v'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully'
+        }
+        failure {
+            echo 'Pipeline failed'
+        }
+    }
+}
