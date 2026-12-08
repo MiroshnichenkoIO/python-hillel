@@ -3037,23 +3037,24 @@ CREATE INDEX ix_task_assignee_id / ix_task_title / ix_task_project_id
 `assignee_id` без `NOT NULL`, індекси там, де `index=True`, унікальний —
 на `email`.
 
-### 9.12c. Дипломна заготовка — окремий проєкт з виправленнями
+### 9.12c. Дипломна заготовка — з виправленими помилками
 
-Проєкт викладача — основа диплома, тому робоча копія лежить **як у
-викладача** — у `PycharmProjects`:
+Проєкт викладача — основа диплома. Лежить у папці уроку, як усі
+практики курсу; код у ньому — **з виправленими помилками**, а дослівний
+код викладача (з помилками) — у розділах 9.1–9.12b вище.
 
 ```text
-C:\Users\MiroshnichenkoIO\PycharmProjects\fullstack_task_manager    ← робочий, з виправленнями, свій git
-D:\PY\Урок 34\практика\fullstack_task_manager                       ← знімок «як на скриншотах» до 22:31 (з помилками)
+D:\PY\Урок 34\практика\fullstack_task_manager
 ```
 
 Запуск — та сама команда з кореня проєкту:
 
 ```powershell
-cd C:\Users\MiroshnichenkoIO\PycharmProjects\fullstack_task_manager
+cd "D:\PY\Урок 34\практика\fullstack_task_manager"
 .venv\Scripts\activate
 python -m uvicorn app.main:app --reload --app-dir backend
-python -m pytest            # 7 тестів
+python -m pytest            # 9 тестів
+cd backend; python -m app.core.init_db      # створити таблиці
 ```
 
 **Що виправлено порівняно з кодом викладача:**

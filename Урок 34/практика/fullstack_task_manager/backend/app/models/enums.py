@@ -2,10 +2,10 @@ from enum import Enum
 
 
 class TaskStatus(str, Enum):
-    TODO = 'todo'
-    IN_PROGRESS = 'in_progress'
+    TODO = "todo"
+    IN_PROGRESS = "in_progress"
     REVIEW = "review"
-    DONE = 'done'
+    DONE = "done"
     CANCELLED = "cancelled"
 
 
