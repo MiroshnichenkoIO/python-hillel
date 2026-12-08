@@ -2111,9 +2111,8 @@ fullstack_task_manager/
 └── requirements-lock.txt   pip freeze — точні версії всього
 ```
 
-`router.py` відкритий у вкладці порожнім; лежить, найімовірніше, в
-`app/api/` (у дереві на скриншоті не розгорнуто). `main.py`,
-`database.py`, `.env.example` — поки без вмісту на скриншотах.
+`router.py` лежить в `app/api/` (видно в дереві о 21:44). Вміст
+`.env.example` на скриншотах не показано.
 
 ### 9.2. Шари бекенду — хто кого викликає
 
@@ -2316,9 +2315,221 @@ class Settings(BaseSettings):
 BASE_DIR → ...\fullstack_task_manager\backend\app\core
 ```
 
-Подивимося, як викладач підключить `.env` далі.
+Далі (21:36) викладач так і підключив — див. 9.8: `.env` не
+знаходиться.
 
-### 9.8. Як у 1С
+### 9.8. `core/config.py` повністю (21:36)
+
+```python
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+class Settings(BaseSettings):
+    """
+    App config...
+    """
+    APP_NAME: str = "Full Stack Task Manager"
+    DEBUG: bool = False
+    API_V1_PREFIX: str = "/api/v1"
+    DATABASE_URL: str = "sqlite:///./task_manager.db"
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+settings = Settings()
+```
+
+| Рядок | Що це |
+|---|---|
+| `DEBUG: bool = False` | рядок `"true"`/`"1"`/`"yes"` з середовища → `True` (pydantic перетворює сам) |
+| `API_V1_PREFIX` | усі роутери API під `/api/v1/...`: з'явиться v2 — v1 продовжує працювати для старих клієнтів |
+| `DATABASE_URL` | `sqlite:///./task_manager.db` — три `/` = відносний шлях; на проді — `postgresql+psycopg://user:pass@host/db` зі змінної |
+| `model_config = SettingsConfigDict(...)` | налаштування самого класу (в Pydantic v2 замість внутрішнього `class Config`) |
+| `env_file=BASE_DIR / ".env"` | звідки читати `.env` |
+| `env_file_encoding="utf-8"` | щоб кирилиця в `.env` не зламалась на Windows |
+| `extra="ignore"` | у `.env` є змінні, яких немає в класі (наприклад, для Docker) — не падати |
+| `settings = Settings()` | **один** об'єкт на весь застосунок: `from core.config import settings` |
+
+**Перевірено в практиці** — `.env` не читається:
+
+```text
+(BASE_DIR / '.env').exists()  →  False      # шукає backend/app/core/.env
+settings.DEBUG                →  False      # навіть якщо в .env DEBUG=True
+```
+
+`pydantic-settings` **мовчить**, коли `env_file` немає — працюють
+значення за замовчуванням, і помилку не видно, доки не зміниш щось у
+`.env` і не здивуєшся, що нічого не змінилось. Виправлення —
+`BASE_DIR = Path(__file__).resolve().parent.parent.parent` (до
+`backend/`) або `env_file=BASE_DIR.parent.parent / ".env"`.
+
+### 9.9. `core/database.py` (21:38–21:40)
+
+```python
+from sqlmodel import Session, create_engine
+from .config import settings
+
+
+connect_args = {}
+
+if settings.DATABASE_URL.startswith("sqlite"):
+    connect_args = {
+        "check_same_thread": False,
+    }
+
+engine = create_engine(settings.DATABASE_URL, echo=settings.DEBUG, connect_args=connect_args)
+
+
+def get_session():
+    with Session(engine) as session:
+        yield session
+```
+
+(на скриншоті 21:40 рядок 16 ще набирається, рядок `yield session` — не
+видно; це стандартне продовження з документації SQLModel.)
+
+| Що | Навіщо |
+|---|---|
+| `create_engine(url)` | **engine** — пул з'єднань з БД, один на застосунок (як `DATABASES` у Django) |
+| `echo=settings.DEBUG` | у режимі DEBUG друкувати кожен SQL-запит у консоль |
+| `check_same_thread: False` | SQLite за замовчуванням забороняє користуватися з'єднанням з іншого потоку; FastAPI виконує синхронні ендпоінти в пулі потоків → без цього `ProgrammingError`. Для PostgreSQL параметр не потрібен — тому `if ... startswith("sqlite")` |
+| `Session(engine)` | **сесія** — «одиниця роботи»: `add`, `commit`, `exec(select(...))` |
+| `with ... as session` | сесія закриється сама, навіть якщо була помилка |
+| `yield session` | генератор-залежність FastAPI: до `yield` — відкрити, віддати сесію в ендпоінт, після відповіді — закрити |
+
+Як використовуватиметься (далі в уроці):
+
+```python
+@router.get("/tasks")
+def list_tasks(session: Session = Depends(get_session)):
+    ...
+```
+
+`Depends(get_session)` — FastAPI сам викличе `get_session()` на кожен
+запит: **нова сесія на кожен запит**, закривається після відповіді.
+
+`from .config import settings` — **відносний** імпорт (з тієї ж папки
+`core`), а в `main.py` — абсолютні `from core.config import ...`. Обидва
+працюють, якщо запускати з `backend/app` (9.12).
+
+### 9.10. `api/router.py` (21:44)
+
+```python
+from fastapi import APIRouter
+
+
+router = APIRouter()
+
+
+@router.get("/health")
+async def health_check():
+    return {"status": "ok"}
+```
+
+(на скриншоті 21:44 видно рядки 1–7, шлях ще набирається `"/hea"`.
+Тіло функції — **тимчасова заглушка в практиці**, щоб застосунок
+запускався; замінити кодом викладача, коли буде скриншот.)
+
+`APIRouter` — «міні-застосунок» з набором маршрутів, як `urls.py`
+окремого app у Django. `main.py` підключає його з префіксом.
+
+`/health` — ендпоінт «я живий» для моніторингу, Docker `healthcheck`,
+балансувальника (урок 33, крок 9).
+
+### 9.11. `main.py` (21:45–21:52)
+
+```python
+from fastapi import FastAPI
+from api.router import router
+from core.config import settings
+
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Full Stack Task Manager API",
+    version="1.0.0",
+    debug=settings.DEBUG,
+)
+
+
+app.include_router(
+    router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+
+@app.get('/', tags=["Root"])
+async def root():
+    return {
+        "application": settings.APP_NAME,
+        "status": "running",
+        "docs": "/docs",
+    }
+```
+
+(о 21:51 `root` повертав `{"message": "Welcome to Full Stack Task
+Manager API"}`, о 21:52 викладач замінив на словник з трьома полями.)
+
+| Що | Навіщо |
+|---|---|
+| `FastAPI(title, description, version)` | потрапляють у документацію `/docs` (Swagger) і `/openapi.json` |
+| `debug=settings.DEBUG` | при помилці — traceback у відповіді; тільки для розробки |
+| `include_router(router, prefix="/api/v1")` | `/health` з роутера стає `/api/v1/health` |
+| `tags=["Root"]` | група в `/docs` |
+| `"docs": "/docs"` | підказка клієнту, де документація |
+
+### 9.12. Запуск (21:53)
+
+Викладач набирає `uvicorn` у терміналі в **корені** проєкту
+(`fullstack_task_manager`). Звідти `uvicorn main:app` не запуститься:
+
+```text
+ERROR:    Error loading ASGI app. Could not import module "main".
+```
+
+`main.py` лежить у `backend/app`, і імпорти в ньому — `from api.router`,
+`from core.config` — розраховані на те, що **поточна папка — `backend/app`**:
+
+```powershell
+cd backend\app
+uvicorn main:app --reload
+```
+
+(або з кореня: `uvicorn main:app --reload --app-dir backend/app`).
+
+Перевірено в практиці:
+
+| Запит | Відповідь |
+|---|---|
+| `GET /` | `{"application":"Full Stack Task Manager","status":"running","docs":"/docs"}` |
+| `GET /api/v1/health` | `{"status":"ok"}` |
+| `GET /docs` | 200 — Swagger UI |
+| `GET /openapi.json` | `"title":"Full Stack Task Manager"`, `"version":"1.0.0"`, шлях `/api/v1/health` |
+
+`DATABASE_URL = "sqlite:///./task_manager.db"` — шлях **від поточної
+папки**: запустили з `backend/app` — файл БД з'явиться там; з іншої
+папки — інша, порожня база. `*.db` у `.gitignore` — тому в git не піде.
+
+### 9.13. Пастки проєкту на цей момент
+
+| Пастка | Наслідок |
+|---|---|
+| `BASE_DIR = ...parent` у `core/config.py` | `.env` шукається в `app/core/`, не знаходиться, **без помилки** — працюють значення за замовчуванням |
+| `pydantic_setting` в перевірці | `ModuleNotFoundError` — модуль `pydantic_settings` |
+| `pydantic-settings` немає в `requirements.txt` | на новій машині `pip install -r requirements.txt` → `config.py` падає на імпорті |
+| `requirements-lock.txt` зроблено **до** встановлення `pydantic-settings` (21:18) | у lock-файлі його немає; `pip freeze` повторити |
+| `uvicorn main:app` з кореня | `Could not import module "main"` — запускати з `backend/app` |
+| відносний `sqlite:///./...` | база залежить від папки запуску |
+| `debug=True` на проді | traceback з кодом — у відповідь користувачу |
+
+### 9.14. Як у 1С
 
 | `fullstack_task_manager` | 1С |
 |---|---|
