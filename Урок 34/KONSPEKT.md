@@ -10,6 +10,7 @@
 | 3 | практика: React SPA до `core1` з уроку 28 (список, картка, вхід JWT, нова книга) |
 | 4 | DRF API і мережа: DMZ і внутрішня підмережа, nginx-брама з автентифікацією (`auth_request`), Docker-мережі, фаєрвол |
 | 5 | те саме на FastAPI: ендпоінт перевірки для `auth_request`, мобільні клієнти з Bearer, два входи (внутрішній і DMZ) |
+| 6 | етап деплою: SPA + DRF в Docker (nginx + gunicorn + PostgreSQL), 9 кроків уроку 33 для двох частин, секретні ключі |
 
 ---
 
@@ -1359,3 +1360,341 @@ server {
 | ендпоінт без `Depends(current_user)` «бо nginx перевіряє» | помилка в конфігу nginx → відкрито |
 | `Response` з тілом на `auth_request` | зайве; достатньо `204` + заголовки |
 | у DMZ-nginx `location /` з `proxy_pass` «на все» | назовні виходить усе, що є в застосунку |
+
+---
+
+## 6. Етап деплою: SPA + DRF разом
+
+Урок 33 викладав **один** Django-проєкт. Тепер частин дві, і вони
+різні за природою:
+
+| | Бекенд (DRF) | Фронтенд (React / Vue) |
+|---|---|---|
+| що це на проді | **процес** (gunicorn), що працює постійно | **файли** (`dist/`), процесу немає |
+| збирання | `pip install` у Docker-образ | `npm run build` → `index.html` + `assets/` |
+| хто віддає | gunicorn за nginx | сам nginx, як картинки |
+| налаштування | змінні середовища **під час запуску** | змінні `VITE_*` **під час збирання** (вшиті в JS) |
+| секрети | так, тут їм місце | **ніколи** — усе, що в бандлі, бачить кожен |
+| оновлення | новий образ, `migrate`, перезапуск | нові файли; кеш браузера — пастка |
+
+### 6.1. Схема
+
+```
+браузер ──► :80/443  nginx (контейнер web) ───────────── мережа edge
+                     │  /            → index.html, assets/ (файли з dist)
+                     │  /static/     → статика Django (адмінка, DRF) — volume
+                     │  /api/, /admin/ ─► gunicorn :8000 (backend)
+                     │                       │
+                     └───────────── мережа internal (без виходу назовні)
+                                             ▼
+                                        PostgreSQL (db)
+```
+
+Фронтенд і API **на одному домені** → браузер не бачить «чужого
+origin» → CORS не потрібен (`CORS_ALLOWED_ORIGINS = []`). У розробці
+те саме робив proxy Vite (розділ 1.5), на проді — nginx.
+
+### 6.2. Дев'ять кроків уроку 33 — для двох частин
+
+| № | Крок | Бекенд | Фронтенд |
+|---|---|---|---|
+| 1 | app | `settings_prod.py`, тести, `check --deploy` | `npm run lint`, `npm run build` локально без помилок |
+| 2 | інфраструктура | PostgreSQL, сервер, домен, 80/443 | — (той самий nginx) |
+| 3 | image | `backend.Dockerfile` | `frontend.Dockerfile`: Node збирає → nginx роздає |
+| 4 | передача | `docker push` / `save` | так само — це теж образ |
+| 5 | env | `.env` на сервері: ключі, паролі | `VITE_API_URL=/api` — **відносний**, тоді одна збірка годиться скрізь |
+| 6 | run | `docker compose up -d` | у тому ж compose |
+| 7 | migrate | окремий сервіс `migrate` **до** старту backend | — |
+| 8 | nginx | `proxy_pass` на gunicorn | `try_files ... /index.html`, кеш `assets/` |
+| 9 | моніторинг | логи gunicorn, Sentry | Sentry для JS, консоль браузера |
+
+### 6.3. Практика: `практика/deploy/`
+
+Той самий фронтенд (розділ 3) і `core1` з уроку 28 — у Docker.
+`core1` **не змінено**: прод-налаштування лежать поруч і докладаються в
+образ під час збирання.
+
+| Файл | Що робить |
+|---|---|
+| `settings_prod.py` | `from .settings import *` + усе секретне й серверне зі змінних середовища |
+| `requirements.txt` | пакети core1 + `gunicorn` + `psycopg` (PostgreSQL) |
+| `backend.Dockerfile` | python:3.12-slim, `pip install`, код, користувач `app` (не root), gunicorn |
+| `backend.Dockerfile.dockerignore` | **не** брати в образ `db.sqlite3`, `__pycache__`, `http-client*.json` (там паролі Postman/PyCharm) |
+| `frontend.Dockerfile` | два етапи: `node:24-alpine` робить `npm ci` + `npm run build`, у `nginx:alpine` іде **тільки** `dist/` |
+| `frontend.Dockerfile.dockerignore` | без `node_modules`, `dist` |
+| `nginx.conf` | `/api/`, `/admin/` → gunicorn; `/static/`; `/assets/` на рік; `/` → `index.html` |
+| `compose.yml` | `db` → `migrate` → `backend` → `web`; мережі `internal` і `edge` |
+| `.env.example` | шаблон змінних (без значень секретів) — у git |
+| `make_env.py` | створює `.env` з випадковими секретами, на екран їх не друкує |
+| `.gitignore` | `.env` |
+
+**Багатоетапний Dockerfile фронтенду:**
+
+```dockerfile
+FROM node:24-alpine AS build      # етап 1: є Node, npm, node_modules (сотні МБ)
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci                        # рівно те, що в lock-файлі
+COPY . .
+RUN npm run build                 # → /app/dist
+
+FROM nginx:1.29-alpine            # етап 2: тільки nginx + готові файли
+COPY --from=deploy nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+У кінцевому образі немає ні Node, ні `node_modules`, ні вихідного коду
+— лише кілька сотень КБ статики.
+
+**Порядок запуску в `compose.yml`:**
+
+```yaml
+  migrate:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
+    depends_on:
+      db:
+        condition: service_healthy                    # чекати, поки PostgreSQL прийме з'єднання
+
+  backend:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully     # стартувати тільки після успішної міграції
+```
+
+Це та пастка з уроку 33 (12.1): «`migrate` після `run app`» — тут
+новий код **не стартує**, доки міграція не пройшла; впала міграція —
+старий контейнер працює далі.
+
+**Мережі** — та сама ідея, що в розділі 4.6:
+
+```yaml
+networks:
+  edge:                # сюди дивиться порт 8034
+  internal:
+    internal: true     # db і backend: ні входу ззовні, ні виходу в інтернет
+```
+
+`web` (nginx) — в обох мережах, це єдині «двері».
+
+**Кеш у `nginx.conf`:**
+
+```nginx
+location /assets/ {                 # index-Bx3k9.js — хеш в імені міняється з кожною збіркою
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+}
+
+location / {                        # index.html — завжди питати сервер
+    add_header Cache-Control "no-cache";
+    try_files $uri $uri/ /index.html;
+}
+```
+
+Якщо закешувати і `index.html` — після деплою користувач далі бачить
+стару версію (стара сторінка посилається на старі `assets/`).
+
+### 6.4. Секретні ключі
+
+**Що таке секрет у нашому проєкті:**
+
+| Секрет | Що ним роблять | Якщо вкрали |
+|---|---|---|
+| `SECRET_KEY` (Django) | підпис сесій, CSRF-токенів, посилань скидання пароля | підробка сесій, скидання паролів |
+| ключ підпису JWT | simplejwt підписує access/refresh; за замовчуванням це **той самий `SECRET_KEY`** | можна **самому випустити токен** будь-якого користувача, хоч адміна, без пароля |
+| `POSTGRES_PASSWORD` | вхід у базу | усі дані |
+| ключі зовнішніх сервісів | Sentry DSN, SMTP, оплата, ШІ-API | гроші, розсилка спаму від вашого імені |
+
+**Де секретів бути не повинно:**
+
+| Місце | Чому |
+|---|---|
+| код і git | історія вічна: видалений коміт усе одно лишається у клонах, форках, кешах GitHub |
+| Docker-образ | `docker history`, шари образу — витягнути можна з будь-якої копії образу в реєстрі |
+| **фронтенд** | `VITE_*` вшиваються в JS — їх видно в DevTools. У браузера **немає** способу сховати ключ |
+| логи | `print(settings.DATABASES)` → пароль у Sentry і у файлі логів |
+| чат, пошта, скріншоти | розходяться неконтрольовано |
+
+У `core1/settings.py` (урок 28) `SECRET_KEY = "django-insecure-…"` —
+прямо в коді. Для навчання так і генерує `startproject`, префікс
+`django-insecure-` для того, щоб `check --deploy` кричав. На прод цей
+ключ іти не може: він уже в git.
+
+**Де секрети мають бути:**
+
+1. **Змінні середовища** з `.env` на сервері (права `600`, власник —
+   той, хто запускає compose). У git — тільки `.env.example` з
+   порожніми значеннями.
+2. **Docker / Compose secrets** — файл монтується в
+   `/run/secrets/<ім'я>`, не видно в `docker inspect` (на відміну від
+   `environment`).
+3. **Секрети CI** (GitHub Actions → Settings → Secrets, урок 32) —
+   пайплайн підставляє їх під час деплою.
+4. **Менеджер секретів** (HashiCorp Vault, AWS Secrets Manager) — для
+   великих систем; людям — менеджер паролів.
+
+**Як у нас:**
+
+```python
+# settings_prod.py
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]   # [] а не .get(): нема ключа — не стартувати
+SIMPLE_JWT = {
+    **SIMPLE_JWT,
+    "SIGNING_KEY": os.environ.get("JWT_SIGNING_KEY", SECRET_KEY),   # окремий ключ для JWT
+}
+```
+
+`os.environ["..."]` замість `.get("...", "якийсь-дефолт")`: з дефолтом
+сервер тихо стартує зі **слабким** ключем, якого забули задати. Краще
+впасти з `KeyError` при старті.
+
+**Згенерувати ключ:**
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Або як у практиці — `python make_env.py`: пише випадкові значення
+одразу у `.env`, **не друкуючи** їх (на екрані й в історії терміналу
+нічого не лишається).
+
+**`python-dotenv` — `.env` без Docker.** Docker сам читає `.env`
+(`env_file:` у compose). А при запуску `manage.py runserver` чи
+`gunicorn` напряму файл ніхто не читає — `os.environ["DJANGO_SECRET_KEY"]`
+дасть `KeyError`. Це робить бібліотека `python-dotenv`:
+
+```powershell
+pip install python-dotenv
+```
+
+```python
+# settings.py
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")             # рядки ІМ'Я=значення → os.environ
+
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+DEBUG = os.environ.get("DJANGO_DEBUG") == "True"
+```
+
+| Що | Як поводиться |
+|---|---|
+| змінна вже є в середовищі (сервер, CI, Docker) | `load_dotenv` її **не** перезаписує (`override=False` за замовчуванням) — справжнє середовище важливіше за файл |
+| файлу `.env` немає | помилки немає, просто нічого не завантажено → далі `KeyError` на `os.environ[...]` |
+| `.env` у git | секрет у git — `.env` одразу в `.gitignore`, у git тільки `.env.example` |
+| значення — завжди рядок | `"False"` — непорожній рядок → `bool("False") is True`; тому порівнюємо `== "True"` |
+
+Альтернатива — `django-environ` (`env.bool("DEBUG")`, `env.db()`
+розбирає `DATABASE_URL`), ідея та сама.
+
+**Зміна ключа (ротація)** — що зламається:
+
+| Змінили | Наслідок |
+|---|---|
+| `SECRET_KEY` | усі вийшли з адмінки (сесії), посилання «скинути пароль» недійсні |
+| ключ JWT | усі access/refresh недійсні → SPA отримує 401 → refresh теж 401 → користувач на `/login` |
+| `POSTGRES_PASSWORD` | міняти **і** в базі (`ALTER USER`), **і** в `.env`; змінна `POSTGRES_PASSWORD` діє лише при **першому** створенні тому бази |
+
+Плавна ротація `SECRET_KEY` — `SECRET_KEY_FALLBACKS = [старий]`
+(Django 4.1+): нові підписи — новим ключем, старі ще приймаються; через
+якийсь час старий прибрати. Окремий `JWT_SIGNING_KEY` дає змогу
+«вигнати всіх з мобільних/SPA» (вкрадений токен), не чіпаючи сесії
+адмінки.
+
+**Ключ потрапив у git / чат — що робити:** вважати скомпрометованим і
+**змінити**. Почистити історію (`git filter-repo`) — корисно, але не
+достатньо: копії вже могли розійтися.
+
+**Фронтенду потрібен ключ стороннього API** (карти, ШІ, оплата) — не
+класти в `VITE_*`, а зробити ендпоінт у DRF, який сам іде в сторонній
+сервіс із ключем із `.env`; фронтенд звертається тільки до свого API.
+
+Перевірка, що прод-налаштування на місці:
+
+```powershell
+docker compose exec backend python manage.py check --deploy
+```
+
+### 6.5. Запуск
+
+```powershell
+cd "D:\PY\Урок 34\практика\deploy"
+python make_env.py                      # один раз: .env з випадковими секретами
+docker compose up -d --build            # зібрати 2 образи, підняти 4 сервіси
+docker compose ps                       # migrate — Exited (0), решта — Up
+docker compose exec backend python manage.py createsuperuser --noinput   # логін/пароль з .env
+```
+
+Відкрити <http://localhost:8034>. Пароль адміна — у
+`.env` (`DJANGO_SUPERUSER_PASSWORD`), у чат і конспект його не писати.
+
+Оновлення після зміни коду:
+
+```powershell
+docker compose up -d --build            # migrate відпрацює знову, потім backend і web
+```
+
+Зупинити: `docker compose down` (база в томі `pgdata` лишається);
+`docker compose down -v` — **з видаленням бази**.
+
+**Перевірено (8 грудня 2026)** — `python smoke_test.py` (бере логін і
+пароль з `.env`, на екран їх не друкує):
+
+```
+OK  / -> index.html no-cache
+OK  /books/1 (маршрут SPA)
+OK  /assets/index-DVrjVZYc.js public, max-age=31536000, immutable
+OK  /static/ (collectstatic)
+OK  GET /api/books/ {"count":0,"next":null,"previous":null,"results":[]}
+OK  POST /api/token/
+OK  POST /api/books/ з JWT {"id":1,"title":"Деплой без болю",...}
+OK  POST без токена -> 401
+```
+
+- образи: `books34-web` — 93 МБ (nginx + статика, без Node), `books34-backend` — 273 МБ;
+- в образі бекенду немає `db.sqlite3` і `http-client*.json` — `.dockerignore` спрацював;
+- `check --deploy` — 4 попередження, усі про HTTPS (`SECURE_SSL_REDIRECT`,
+  `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS): локально HTTPS
+  немає; на сервері вмикається `DJANGO_SSL_REDIRECT=True`. Попередження
+  про слабкий `SECRET_KEY` **немає** — ключ з `make_env.py`;
+- **що вилізло:** `migrate` і `backend` спершу обидва мали `build:` з
+  одним ім'ям образу → паралельне збирання, помилка `image ... already
+  exists`. Тепер `build:` тільки в `backend`, `migrate` бере готовий
+  образ (`pull_policy: never`);
+- **секрети з `env_file` видно в `docker inspect`** (розділ
+  `Config.Env`) кожному, хто має доступ до Docker на сервері. Для
+  навчального стенду нормально, на проді — Compose secrets (6.4).
+
+### 6.6. Пастки деплою SPA + API
+
+| Пастка | Наслідок |
+|---|---|
+| `VITE_API_URL=http://localhost:8028/api` у прод-збірці | у користувача браузер іде на **його** localhost; збірка під кожен домен окремо |
+| немає `try_files ... /index.html` | F5 на `/books/5` → 404 |
+| `index.html` закешований | після деплою стара версія, поки не Ctrl+F5 |
+| секрет у `VITE_*` | ключ у JS, видно всім |
+| `SECRET_KEY` з `.get(..., "dev-key")` | прод стартує з відомим ключем → підробка JWT |
+| `.env` без `.gitignore` або без `.dockerignore` | секрети в git / в образі |
+| `http-client.private.env.json` потрапив в образ | паролі з PyCharm HTTP Client — у кожній копії образу |
+| backend стартує раніше за `migrate` | 500 на нових полях |
+| `collectstatic` не зроблено або том не спільний з nginx | адмінка і сторінки DRF без стилів |
+| `DEBUG=True` на проді | при помилці — сторінка з налаштуваннями та шляхами |
+| тротлінг DRF за nginx без `NUM_PROXIES` | ліміт рахується по `X-Forwarded-For`, який клієнт може підробити, або по IP nginx — один ліміт на всіх |
+| `Host $host` замість `$http_host` при нестандартному порту | DRF у `next` пише адресу без порту → посилання пагінації ведуть не туди |
+
+### 6.7. Як у 1С
+
+| Деплой SPA + API | 1С |
+|---|---|
+| `frontend.Dockerfile` (збирання → тільки статика) | публікація тонкого/веб-клієнта: на веб-сервер іде лише те, що віддається |
+| `backend` + `migrate` | оновлення конфігурації БД, потім запуск сеансів |
+| `.env` на сервері, не в git | параметри підключення до кластера на сервері, не в `.cf` |
+| `SECRET_KEY` | ключ, яким сервер підписує сеанс; витік — вхід без пароля |
+| `VITE_*` у бандлі | усе, що є в модулі **на клієнті**, користувач може побачити — секрети тільки в серверних модулях |
+| ендпоінт-проксі для чужого API | HTTP-запит до стороннього сервісу з серверного модуля, ключ у константі/безпечному сховищі |

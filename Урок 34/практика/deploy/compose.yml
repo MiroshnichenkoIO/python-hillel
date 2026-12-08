@@ -1,0 +1,66 @@
+name: books34
+
+x-backend: &backend
+  image: books34-backend:1.0
+  env_file: .env
+  networks: [internal]
+
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      retries: 20
+    networks: [internal]
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    pull_policy: never
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
+    volumes:
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    build:
+      context: ../../../Урок 28/практика/core1
+      dockerfile: ../../../Урок 34/практика/deploy/backend.Dockerfile
+      additional_contexts:
+        deploy: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: ../deploy/frontend.Dockerfile
+      additional_contexts:
+        deploy: .
+    image: books34-web:1.0
+    ports:
+      - "8034:80"
+    volumes:
+      - static:/var/www/static:ro
+    depends_on:
+      - backend
+    networks: [internal, edge]
+    restart: unless-stopped
+
+networks:
+  edge:
+  internal:
+    internal: true
+
+volumes:
+  pgdata:
+  static:

@@ -1,0 +1,6 @@
+db.sqlite3
+**/__pycache__
+*.http
+http-client*.json
+*.postman_collection.json
+.venv
