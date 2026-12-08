@@ -2791,8 +2791,81 @@ class Task(SQLModel, table=True):
     )
 ```
 
-(далі `title` з `index=True` — на скриншоті ще набирається, решта
-полів — наступними скриншотами.)
+**`Task` далі (22:30–22:31):**
+
+```python
+    title: str = Field(
+        max_length=200,
+        index=True,
+    )
+
+    description: str | None = Field(
+        default=None,
+        sa_column=Column(Text, nullable=True),
+    )
+
+    status: TaskStatus = Field(
+        default=TaskStatus.TODO,
+        as_column=Column(
+            SAEnum(TaskStatus,
+                   values_callable=lambda enum_cls: [
+                       item.value for item in enum_cls
+                   ],
+                   native_enum=False,
+                   ),
+            nullable=False,
+            dafault=TaskStatus.TODO,
+        ),
+    )
+
+    priority: TaskPriority      # 22:31 — ще набирається
+```
+
+**`status` — колонка-enum.** Звичайний `status: TaskStatus = Field(...)`
+SQLModel теж збереже, але викладач налаштовує колонку вручну через
+`SAEnum` (SQLAlchemy `Enum`):
+
+| Параметр | Що робить |
+|---|---|
+| `SAEnum(TaskStatus, ...)` | колонка, що приймає тільки значення з `TaskStatus` |
+| `values_callable=lambda enum_cls: [item.value for item in enum_cls]` | що писати в БД: **значення** (`'in_progress'`), а не **імена** (`'IN_PROGRESS'`) |
+| `native_enum=False` | не створювати тип `ENUM` у БД (у PostgreSQL це `CREATE TYPE`, змінювати його — окрема міграція); замість цього `VARCHAR` + перевірка в Python. Додали новий статус — міграція БД не потрібна |
+| `nullable=False` | `NOT NULL` |
+| `default=TaskStatus.TODO` | значення за замовчуванням на рівні SQLAlchemy |
+
+`values_callable` — перевірено в практиці:
+
+```text
+без values_callable: ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED']
+з values_callable:   ['todo', 'in_progress', 'review', 'done', 'cancelled']   (VARCHAR(11))
+```
+
+За замовчуванням SQLAlchemy пише в БД **імена** членів enum. Тоді в
+базі `IN_PROGRESS`, а в API/JSON — `in_progress` (бо `str`-enum, 9.12a).
+`values_callable` робить так, щоб у БД, в API і у фронтенді був **один
+і той самий** рядок.
+
+**Ще два одруки на скриншоті 22:31** (перевірено в практиці):
+
+3. `as_column=` замість **`sa_column=`** (PyCharm підкреслив жовтим):
+
+   ```text
+   TypeError: Field() got an unexpected keyword argument 'as_column'
+   ```
+
+4. `dafault=` замість **`default=`** усередині `Column(...)`:
+
+   ```text
+   TypeError: Additional arguments should be named <dialectname>_<argument>, got 'dafault'
+   ```
+
+   (SQLAlchemy вважає невідомі аргументи `Column` налаштуваннями
+   діалекту БД, як `postgresql_using`, — і лається на формат імені.)
+
+Разом з двома в `User` (`foreign_key`, `assignne`) — **чотири**
+місця, через які модуль не імпортується. PyCharm підсвічує їх
+(лічильник угорі праворуч: 3 помилки, 1–2 попередження) — варто
+дивитися на нього, перш ніж запускати.
 
 ### 9.13. Пастки проєкту на цей момент
 

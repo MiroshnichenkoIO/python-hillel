@@ -67,3 +67,26 @@ class Task(SQLModel, table=True):
         default=None,
         primary_key=True
     )
+    title: str = Field(
+        max_length=200,
+        index=True,
+    )
+
+    description: str | None = Field(
+        default=None,
+        sa_column=Column(Text, nullable=True),
+    )
+
+    status: TaskStatus = Field(
+        default=TaskStatus.TODO,
+        as_column=Column(
+            SAEnum(TaskStatus,
+                   values_callable=lambda enum_cls: [
+                       item.value for item in enum_cls
+                   ],
+                   native_enum=False,
+                   ),
+            nullable=False,
+            dafault=TaskStatus.TODO,
+        ),
+    )
