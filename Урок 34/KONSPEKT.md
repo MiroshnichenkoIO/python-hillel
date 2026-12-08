@@ -2939,15 +2939,18 @@ from app.core.database import engine
 from app.models.entities import User, Project, Task
 
 
-def create_db_and_tables() -> :      # 22:40 — ще набирається
-```
-
-Тіло на скриншоті ще не видно; стандартне (так у дипломній версії):
-
-```python
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
+    print("DB tables created")
+
+
+
+if __name__ == "__main__":
+    create_db_and_tables()
 ```
+
+(повністю — скриншот 22:43; між функцією і `if` у викладача три
+порожні рядки, PEP 8 — два.)
 
 | Що | Навіщо |
 |---|---|
