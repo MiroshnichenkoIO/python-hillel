@@ -3074,6 +3074,21 @@ TypeError: RelationshipProperty.__init__() got an unexpected keyword argument 'f
 `TypeError: ... 'foreign_key'`. Помилку треба читати дослівно: в
 останньому рядку трейсбеку названо **ім'я аргументу**, яке не так.
 
+О 22:57 `foreign_keys` і `sa_column` виправлено — `User` пройшов,
+падає вже `Task`, рядок 82:
+
+```text
+File ".../models/entities.py", line 82, in Task
+    sa_column=Column(
+File ".../sqlalchemy/sql/schema.py", line 2457, in __init__
+    self._extra_kwargs(**dialect_kwargs)
+```
+
+`_extra_kwargs(**dialect_kwargs)` — SQLAlchemy отримала аргумент, якого
+не знає, і пробує розібрати його як налаштування діалекту БД. Це
+`dafault=TaskStatus.TODO` (рядок 90) → `default=`. Те саме — у
+`priority` (`dafault=TaskPriority.MEDIUM`).
+
 Виправлення — `"foreign_keys"` (множина) **в обох** місцях: у
 `User.assigned_tasks` і в `Task.assignee`. Після цього черга дійде до
 `as_column` / `dafault` у `Task` і `assignne` (9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
