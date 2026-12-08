@@ -2867,6 +2867,81 @@ SQLModel теж збереже, але викладач налаштовує к�
 (лічильник угорі праворуч: 3 помилки, 1–2 попередження) — варто
 дивитися на нього, перш ніж запускати.
 
+**`Task` далі (22:36)** — `priority` (рядки 94–100 на скриншоті закриті,
+видно кінець), ключі й дати:
+
+```python
+            ),
+            nullable=False,
+            dafault=TaskPriority.MEDIUM,
+        ),
+    )
+
+    project_id: int = Field(
+        foreign_key='project.id',
+        index=True,
+    )
+
+    assignee_id: int | None = Field(
+        default=None,
+        foreign_key='user.id',
+        index=True,
+    )
+
+    created_at: datetime = Field(
+        default_factory=utc_now,
+    )
+
+    updated_at: datetime = Field(
+        default_factory=utc_now,
+    )
+```
+
+| Поле | Що в БД |
+|---|---|
+| `priority` | як `status`: `VARCHAR` зі значеннями `low/medium/high/critical`, за замовчуванням `medium`; той самий одрук `dafault` |
+| `project_id: int` | обов'язковий FK — задача **завжди** в проєкті |
+| `assignee_id: int \| None`, `default=None` | необов'язковий FK — задача може бути ще нікому не призначена (`NULL`) |
+| `created_at` | час створення |
+| `updated_at` + `default_factory=utc_now` | **тільки при створенні**: при зміні задачі не оновиться сам — це недогляд (виправлено в дипломній версії через `sa_column_kwargs={"onupdate": utc_now}`) |
+
+### 9.12c. Дипломна заготовка — окремий проєкт з виправленнями
+
+Проєкт викладача — основа диплома, тому робоча копія лежить **як у
+викладача** — у `PycharmProjects`:
+
+```text
+C:\Users\MiroshnichenkoIO\PycharmProjects\fullstack_task_manager    ← робочий, з виправленнями, свій git
+D:\PY\Урок 34\практика\fullstack_task_manager                       ← знімок «як на скриншотах» до 22:31 (з помилками)
+```
+
+Запуск — та сама команда з кореня проєкту:
+
+```powershell
+cd C:\Users\MiroshnichenkoIO\PycharmProjects\fullstack_task_manager
+.venv\Scripts\activate
+python -m uvicorn app.main:app --reload --app-dir backend
+python -m pytest            # 7 тестів
+```
+
+**Що виправлено порівняно з кодом викладача:**
+
+| Файл | Було | Стало |
+|---|---|---|
+| `core/config.py` | `BASE_DIR = ...parent` → `.env` не читався | `...parent.parent.parent` (папка `backend`); перевірено: `DEBUG=True` з `.env` підхоплюється |
+| `requirements.txt` | без `pydantic-settings` | додано; `requirements-lock.txt` перезібрано |
+| `entities.py` `User` | `"foreign_key"`, `back_populates="assignne"` | `"foreign_keys"`, `"assignee"` |
+| `entities.py` `Task.status`, `priority` | `as_column=`, `dafault=` | `sa_column=`, `default=` |
+| `entities.py` `Task.updated_at` | не оновлювався | `sa_column_kwargs={"onupdate": utc_now}` |
+| `entities.py` `Task` | немає `project`, `assignee` — а `Project.tasks` і `User.assigned_tasks` на них посилаються (`back_populates`) | додано обидва `Relationship` (у викладача, мабуть, будуть далі) |
+| `main.py`, `database.py`, `enums.py` | 3 порожні рядки після імпортів, рядок > 79 символів, лапки впереміш | PEP 8 |
+| `.env.example` | порожній | усі 4 змінні з `Settings` |
+| `README.md` | `- SQ` | технології + як запустити |
+| — | тестів немає | `backend/tests/`: моделі (значення за замовчуванням, enum у БД як `'todo'`/`'medium'`, зв'язки в обидва боки, `updated_at`) і API (`/`, `/api/v1/health`, `/docs`) — **7 passed** |
+
+Тести моделей — на SQLite **в пам'яті** (`sqlite://`): кожен тест —
+чиста база, файл `task_manager.db` не чіпається.
+
 ### 9.13. Пастки проєкту на цей момент
 
 | Пастка | Наслідок |
