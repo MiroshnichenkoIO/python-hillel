@@ -8,6 +8,8 @@
 | 1 | SPA на React / Vue: Vite, структура, запит до DRF, CORS і proxy, JWT, роутинг, build і nginx |
 | 2 | Vite докладніше: dev і build, HMR, `vite.config.js`, `.env`, `public/`, `base`, інтеграція з Django |
 | 3 | практика: React SPA до `core1` з уроку 28 (список, картка, вхід JWT, нова книга) |
+| 4 | DRF API і мережа: DMZ і внутрішня підмережа, nginx-брама з автентифікацією (`auth_request`), Docker-мережі, фаєрвол |
+| 5 | те саме на FastAPI: ендпоінт перевірки для `auth_request`, мобільні клієнти з Bearer, два входи (внутрішній і DMZ) |
 
 ---
 
@@ -893,3 +895,467 @@ Django, а не 5173. Якщо зробити `fetch(data.next)`, браузер
 **`<input type="date">` дає `2026-12-08`, а поле — `DateTimeField`.**
 DRF прийме і просту дату, але час без зони прочитає в `TIME_ZONE`
 сервера; `T00:00:00Z` робить його однозначним — північ за UTC.
+
+---
+
+## 4. DRF API і мережа: DMZ, внутрішня підмережа, nginx-брама
+
+Питання на занятті: «API — це коли в застосунок заходять з інтернету?
+Адмін казав: дві підмережі, перша — загальна ізольована, друга — наша
+із застосунком і базою; пройшов автентифікацію — nginx пускає у
+внутрішню». Це **дві різні речі**, які на проді працюють разом.
+
+### 4.1. API — це «що», мережа — це «звідки»
+
+**API (DRF)** — спосіб, яким **програма** розмовляє з Django: запит
+`GET /api/books/` → відповідь JSON. Не сторінка для людини, а «вікно
+видачі» для інших програм. Хто ним користується:
+
+| Клієнт | Приклад |
+|---|---|
+| наш фронтенд (SPA) | React з розділу 3 |
+| мобільний застосунок | Android / iOS |
+| інша система | 1С через `HTTPСоединение`, Celery-воркер, скрипт |
+
+Чи доступний API з інтернету — **не питання DRF**. Той самий код
+може:
+
+- слухати лише всередині закритої мережі (бачать тільки свої сервіси);
+- бути відкритим назовні через nginx;
+- бути відкритим назовні, але тільки після входу (те, що описав адмін).
+
+Це вирішує **мережа + nginx**, а не Django.
+
+### 4.2. Схема, яку описав адмін
+
+```
+                  ІНТЕРНЕТ / офісна мережа
+                           │  тільки 443 (HTTPS)
+                           ▼
+  ┌──────────────── Підмережа 1: DMZ ("загальна ізольована") ────────────────┐
+  │                                                                          │
+  │   nginx (reverse proxy)  ── 1) є вхід? ──►  сервіс автентифікації        │
+  │        │                 ◄── 200 / 401 ──   (Django / oauth2-proxy /     │
+  │        │                                     Keycloak, AD/LDAP)          │
+  └────────┼─────────────────────────────────────────────────────────────────┘
+           │ 2) так → пересилає запит (proxy_pass), тільки порт 8000
+           ▼
+  ┌──────────────── Підмережа 2: внутрішня ("наша") ─────────────────────────┐
+  │                                                                          │
+  │   gunicorn + Django/DRF  ──►  PostgreSQL :5432                           │
+  │                          ──►  Redis :6379, Celery-воркер                 │
+  │                                                                          │
+  │   з інтернету сюди маршруту НЕМАЄ                                        │
+  └──────────────────────────────────────────────────────────────────────────┘
+```
+
+**DMZ** (demilitarized zone, «демілітаризована зона») — підмережа між
+інтернетом і внутрішньою мережею. Там лише те, що мусить бути видно
+ззовні: nginx. Якщо nginx зламають — у зломника нема бази й коду, лише
+проксі, з якого назовні відкрито один порт до застосунку.
+
+**Головне уточнення:** користувача **не переводять** у внутрішню
+мережу. Його комп'ютер так і лишається в інтернеті. nginx — це
+посередник: приймає запит, перевіряє вхід і **сам** робить запит
+у внутрішню мережу від свого імені, а відповідь передає назад. Як
+працівник на прохідній: відвідувач у цех не заходить, працівник бере
+його папір, несе в цех і виносить відповідь.
+
+(Коли користувача справді «пускають у мережу» — це **VPN**, розділ
+4.7.)
+
+### 4.3. Крок за кроком: запит користувача
+
+1. Браузер: `GET https://app.example.com/api/books/`. DNS (урок 33)
+   дає публічну адресу nginx у DMZ.
+2. nginx знімає HTTPS (сертифікат лежить тут).
+3. nginx робить **внутрішній підзапит** до сервісу автентифікації:
+   «ось cookie / токен цього запиту — він свій?»
+4. Сервіс відповідає:
+   - `200` + заголовок `X-Auth-User: ivanenko` — свій;
+   - `401` — ні.
+5. `401` → nginx не йде далі: для сторінки — редирект на `/login/`,
+   для API — `401` у JSON. **У внутрішню мережу запит не потрапив.**
+6. `200` → nginx пересилає запит на `web:8000` у внутрішню
+   підмережу, додає `X-Auth-User`, `X-Forwarded-Proto`, `X-Real-IP`.
+7. Django/DRF обробляє: **власні** права (`IsOwnerOrReadOnly`,
+   групи), ходить у PostgreSQL, віддає JSON.
+8. nginx повертає відповідь браузеру.
+
+Дві перевірки — це не дубль:
+
+| Рівень | Що вирішує | Чим |
+|---|---|---|
+| nginx-брама | «чи пускати взагалі хоч кудись» — свій / чужий | `auth_request`, oauth2-proxy |
+| Django / DRF | «що саме цьому користувачу можна» — чужу книгу не редагувати | `permission_classes`, групи |
+
+Якщо брамою щось пропустять (помилка в конфігу) — Django все одно не
+віддасть чуже. Це називається **захист у глибину**.
+
+### 4.4. nginx: `auth_request`
+
+Модуль `ngx_http_auth_request_module` — є в офіційному образі
+`nginx`. Для кожного запиту робить підзапит; `2xx` — пропустити,
+`401`/`403` — відмовити.
+
+```nginx
+upstream app {
+    server web:8000;                          # gunicorn у внутрішній мережі
+}
+
+server {
+    listen 443 ssl;
+    server_name app.example.com;
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
+    # 1. підзапит перевірки — ззовні недоступний (internal)
+    location = /_auth {
+        internal;
+        proxy_pass http://app/auth/check/;
+        proxy_pass_request_body off;          # тіло не потрібне, лише cookie/заголовки
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Original-URI $request_uri;
+        proxy_set_header Host $host;          # інакше Host = "app" → Django 400 (ALLOWED_HOSTS)
+    }
+
+    # 2. що відкрито без входу: сторінка входу, видача токена, health-check
+    location /login/     { proxy_pass http://app; }
+    location /api/token/ { proxy_pass http://app; }
+    location = /health/  { proxy_pass http://app; }
+
+    # 3. API — без входу 401 (фронтенд сам покаже форму входу)
+    location /api/ {
+        auth_request /_auth;
+        auth_request_set $auth_user $upstream_http_x_auth_user;
+        proxy_set_header X-Auth-User $auth_user;   # перезаписує те, що прислав клієнт
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://app;
+    }
+
+    # 4. сторінки — без входу редирект на /login/
+    location / {
+        auth_request /_auth;
+        error_page 401 = @login;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://app;
+    }
+
+    location @login {
+        return 302 /login/?next=$request_uri;
+    }
+}
+```
+
+`proxy_set_header X-Auth-User $auth_user` важливий: інакше хитрий
+клієнт сам надішле `X-Auth-User: admin`. Django може довіряти цьому
+заголовку **лише тому**, що до нього нема іншого шляху, крім через
+nginx (внутрішня мережа).
+
+### 4.5. Хто перевіряє вхід — три варіанти
+
+**A. Сам Django** — найпростіше, коли користувачі вже в Django:
+
+```python
+# accounts/views.py
+from django.http import HttpResponse
+
+
+def auth_check(request):
+    """Перевірка входу для nginx auth_request."""
+    if not request.user.is_authenticated:      # сесія з cookie sessionid
+        return HttpResponse(status=401)
+    response = HttpResponse(status=200)
+    response["X-Auth-User"] = request.user.username
+    return response
+```
+
+```python
+# urls.py
+path("auth/check/", auth_check),
+```
+
+Тут вхід — **сесія в cookie**, бо браузер при звичайному переході
+по сторінці сам надсилає cookie, а заголовок `Authorization: Bearer`
+— ні (його додає лише наш JS у `fetch`). Для SPA + JWT тоді кладуть
+токен в `httpOnly` cookie (розділ 1.6) і в `auth_check` перевіряють
+його через `JWTAuthentication().get_validated_token(...)`.
+
+**B. oauth2-proxy + Keycloak / Authentik** — окремі сервіси входу
+(SSO, «єдиний вхід»). Користувачі — з **Active Directory / LDAP**
+компанії, тобто зі своїм доменним логіном. nginx через
+`auth_request` питає oauth2-proxy, той — Keycloak. Django отримує
+готове `X-Auth-User` і сам паролів не зберігає. Для робочого проєкту з
+працівниками в домені — найімовірніший варіант.
+
+**C. Без брами в nginx** — nginx лише пересилає, вхід повністю в
+DRF (JWT, як в уроці 28). Простіше, але тоді будь-який запит з
+інтернету **доходить** до Django у внутрішній мережі — саме від цього
+адмін і хоче захиститися.
+
+### 4.6. Те саме в Docker Compose — дві мережі
+
+```yaml
+services:
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - "443:443"                 # назовні — тільки nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks: [dmz, internal]     # у двох мережах — міст між ними
+
+  web:
+    build: .
+    command: gunicorn config.wsgi:application -b 0.0.0.0:8000 -w 3
+    env_file: .env
+    networks: [internal]          # ports: немає — ззовні не дістати
+
+  db:
+    image: postgres:17
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+
+networks:
+  dmz: {}
+  internal:
+    internal: true                # без виходу в інтернет і без входу ззовні
+
+volumes:
+  pgdata:
+```
+
+| Сервіс | Мережі | Що бачить |
+|---|---|---|
+| nginx | `dmz` + `internal` | інтернет (через `ports`) і `web` |
+| web | `internal` | `db`, `nginx`; інтернету — ні |
+| db | `internal` | `web`; назовні порт 5432 **не** опубліковано |
+
+`internal: true` закриває і **вихід** в інтернет: Django не надішле
+лист через зовнішній SMTP, не достукається до Sentry чи стороннього API.
+Якщо треба — окрема мережа `egress` лише для того сервісу або вихід
+через свій проксі-шлюз (так у нас ходять в інтернет агенти на сервері
+ai — через `/web/` шлюз).
+
+Строгіше — три мережі: `dmz` (nginx), `app` (nginx + web),
+`data` (web + db). Тоді навіть зламаний nginx не бачить базу.
+
+### 4.7. Те саме на справжніх серверах — фаєрвол
+
+Коли DMZ і внутрішня мережа — окремі VLAN/підмережі (а не Docker),
+межу тримають правила фаєрвола. Приклад, що попросити в адміна:
+
+| Звідки | Куди | Порт | Дозволено |
+|---|---|---|---|
+| інтернет | nginx (DMZ) | 443 (і 80 для редиректу) | так |
+| інтернет | будь-що у внутрішній | будь-який | **ні** |
+| nginx (DMZ) | застосунок (внутр.) | 8000 | так |
+| nginx (DMZ) | база (внутр.) | 5432 | **ні** |
+| застосунок | база | 5432 | так |
+| застосунок | інтернет | 443 | тільки якщо треба (SMTP, API), краще через проксі |
+| адміни | сервери | 22 (SSH) | лише з VPN / адмінської мережі |
+
+**VPN** (WireGuard, OpenVPN) — інший підхід: користувач проходить
+автентифікацію і його комп'ютер **справді** отримує адресу у
+внутрішній мережі. Це для адмінів і розробників (SSH, база), а не
+для звичайних користувачів сайту.
+
+### 4.8. Що уточнити в адміна перед реалізацією
+
+1. Де закінчується HTTPS і хто дає сертифікат — nginx у DMZ?
+2. Звідки користувачі: свої в Django чи доменні (AD/LDAP)? Від цього
+   — варіант A чи B (4.5).
+3. Чи є вже Keycloak / SSO в компанії?
+4. Які порти відкриті DMZ → внутрішня? (потрібен лише порт
+   gunicorn).
+5. Чи потрібен застосунку вихід в інтернет — пошта, Sentry, зовнішні
+   API — і через що.
+6. Що відкрито без входу: `/login/`, `/api/token/`, `/health/`
+   (для моніторингу, урок 31), статика сторінки входу.
+7. Куди йдуть логи nginx і хто бачить відмови `401`.
+8. Чи потрібен доступ інших систем (1С, мобільний) — їм вхід через
+   браузер не підходить, потрібен ключ / токен у заголовку (як
+   `X-Api-Key` у stats-db).
+
+### 4.9. Пастки
+
+| Пастка | Наслідок |
+|---|---|
+| у `web` або `db` залишили `ports:` | доступні з інтернету в обхід nginx |
+| не перезаписано `X-Auth-User` у nginx | клієнт сам себе «авторизує» заголовком |
+| брама в nginx, а в DRF `AllowAny` | помилка в конфігу nginx → усе відкрито |
+| `/login/` теж під `auth_request` | нескінченний редирект на вхід |
+| сторінки на JWT у `localStorage` | `auth_request` не бачить токен при звичайному переході — потрібна cookie |
+| `internal: true`, а застосунок шле пошту назовні | таймаут на відправці |
+| `ALLOWED_HOSTS` без імені, з яким nginx ходить (`Host $host`) | `400 Bad Request` |
+| нема `X-Forwarded-Proto` | `ERR_TOO_MANY_REDIRECTS` (урок 33) |
+| у `location = /_auth` нема `Host $host` | підзапит іде з `Host: app` (ім'я upstream) → Django `400`, nginx → `500` для всіх |
+| health-check під входом | моніторинг бачить «лежить», хоча працює |
+
+### 4.10. Як у 1С
+
+| Схема | 1С |
+|---|---|
+| nginx у DMZ | Apache / IIS з публікацією бази, винесений у DMZ |
+| застосунок і БД у внутрішній мережі | сервер 1С (`rphost`) і SQL у внутрішній мережі |
+| порт DMZ → внутр. лише 8000 | з веб-сервера відкриті лише порти кластера 1С (1540–1541, 1560–1591) |
+| `auth_request` / SSO | ОС-автентифікація (доменна) на публікації |
+| права в DRF | ролі 1С та RLS |
+| API (DRF) для інших систем | HTTP-сервіс `/hs/...` |
+| VPN | RDP / тонкий клієнт через VPN до внутрішньої мережі |
+
+---
+
+## 5. Те саме на FastAPI
+
+Схема розділу 4 від фреймворку не залежить: nginx, підмережі й
+фаєрвол однакові. Міняється тільки **хто відповідає на `/_auth`**.
+
+### 5.1. Чим FastAPI-сервіс відрізняється від Django-сайту
+
+| | Django-сайт (розділ 4.5) | FastAPI API для мобільних / SPA |
+|---|---|---|
+| Клієнт | браузер переходить сторінками | застосунок робить запити сам |
+| Вхід | сесія в cookie | JWT у заголовку `Authorization: Bearer ...` |
+| Що бачить `auth_request` | cookie | заголовок `Authorization` — nginx передає його в підзапит сам |
+| Без входу | редирект на `/login/` | просто `401` JSON |
+| Перевірка в застосунку | `permission_classes` | `Depends(current_user)` |
+
+Для мобільних клієнтів пастки «JWT у `localStorage` не видно nginx»
+немає: токен і так іде в заголовку кожного запиту.
+
+### 5.2. Ендпоінт перевірки
+
+Той самий секрет і та сама функція, що вже перевіряють токен у
+`Depends` — щоб правила брами й застосунку не розійшлися.
+
+```python
+# core/gate.py
+from fastapi import APIRouter, Header, HTTPException, Response
+
+from core.auth import check_not_revoked, decode_token
+
+router = APIRouter()
+
+APP_BY_PREFIX = {
+    "/orders/": "orders",
+    "/scanner/": "scanner",
+}
+
+
+@router.get("/auth/verify", include_in_schema=False)
+async def verify(
+    authorization: str = Header(default=""),
+    original_uri: str = Header(default="", alias="X-Original-URI"),
+) -> Response:
+    """Відповідь для nginx auth_request: 204 — пустити, 401/403 — ні."""
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401)
+    user = decode_token(token)                 # прострочений / підроблений → 401
+    await check_not_revoked(user)
+    app_id = next(
+        (app for prefix, app in APP_BY_PREFIX.items()
+         if original_uri.startswith(prefix)),
+        None,
+    )
+    if app_id and user["app_id"] != app_id:   # токен «Сканера» не відкриє «Замовлення»
+        raise HTTPException(status_code=403)
+    return Response(
+        status_code=204,
+        headers={"X-Auth-User": user["login"], "X-Auth-App": user["app_id"]},
+    )
+```
+
+```python
+# main.py
+app.include_router(gate.router)
+```
+
+Чому це дешево: перевірка JWT — лише підпис (HMAC), без бази;
+відкликання — один запит до Redis. Але виконується на **кожен**
+зовнішній запит; при великому навантаженні — `proxy_cache` у nginx на
+30–60 с за ключем `$http_authorization`.
+
+Відповідати nginx можна тільки `2xx`, `401` або `403`. Будь-що інше
+(впав сервіс, `500`, таймаут) nginx перетворює на `500` для
+користувача — брама є єдиною точкою відмови, тому health-check і
+моніторинг на неї обов'язкові.
+
+### 5.3. nginx у DMZ — тільки те, що має бути видно
+
+```nginx
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
+upstream api {
+    server 10.20.0.10:8050;          # застосунок у внутрішній підмережі
+}
+
+server {
+    listen 443 ssl;
+    server_name api.example.com;
+
+    location = /_auth {
+        internal;
+        proxy_pass http://api/auth/verify;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Original-URI $request_uri;
+    }
+
+    # відкрито без токена — тільки видача токенів, з лімітом
+    location ~ ^/(orders|scanner)/token$ {
+        limit_req zone=login burst=5 nodelay;
+        proxy_pass http://api;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    # API застосунків — тільки з токеном
+    location ~ ^/(orders|scanner)/ {
+        auth_request /_auth;
+        auth_request_set $auth_user $upstream_http_x_auth_user;
+        proxy_set_header X-Auth-User $auth_user;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass http://api;
+    }
+
+    # усе інше (docs, openapi.json, службові, звіти) ззовні не існує
+    location / {
+        return 404;
+    }
+}
+```
+
+Найсильніший захист тут — не `auth_request`, а **білий список**
+`location`: внутрішні служби в DMZ-конфіг просто не потрапляють.
+
+### 5.4. Два входи
+
+```
+офіс, Wi-Fi складу, 1С ──► внутрішній nginx (allow 10.0.0.0/8; deny all) ──┐
+                                                                           ├─► застосунок ─► БД
+інтернет (телефони) ──► nginx у DMZ (білий список + auth_request) ─────────┘
+```
+
+Внутрішні клієнти і 1С ходять як раніше, напряму. DMZ — додатковий
+вхід лише для тих, хто поза мережею, і лише до потрібних шляхів.
+
+### 5.5. Пастки FastAPI за брамою
+
+| Пастка | Наслідок |
+|---|---|
+| uvicorn без `--proxy-headers` або адреса DMZ-nginx не в `FORWARDED_ALLOW_IPS` | у логах і лімітах входу — IP nginx, а не телефона; лімит по IP блокує всіх одразу |
+| `/docs`, `/openapi.json` не закриті в DMZ | ззовні видно всі ендпоінти й схеми |
+| `proxy_set_header Host` на рівні `server`, а в `location` свій `proxy_set_header` | заголовки `server` у цей `location` **не успадковуються** — `Host` губиться; спільні заголовки — `include` у кожен `location` |
+| `verify` з `async`, але всередині синхронний важкий виклик | стоїть event loop — і вся брама (урок 33) |
+| ендпоінт без `Depends(current_user)` «бо nginx перевіряє» | помилка в конфігу nginx → відкрито |
+| `Response` з тілом на `auth_request` | зайве; достатньо `204` + заголовки |
+| у DMZ-nginx `location /` з `proxy_pass` «на все» | назовні виходить усе, що є в застосунку |
