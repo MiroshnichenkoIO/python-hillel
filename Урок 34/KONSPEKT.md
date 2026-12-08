@@ -3099,6 +3099,28 @@ File ".../sqlalchemy/sql/base.py", line 844, in _validate_dialect_kwargs
 TypeError: Additional arguments should be named <dialectname>_<argument>, got 'dafault'
 ```
 
+О 23:01 викладач виправив `dafault` у `status` і `priority` (у
+`Task.assignee` — уже `"foreign_keys"`), і запуск пройшов:
+
+```text
+IMPORTS OK
+DB: sqlite:///./task_manager.db
+DB tables created
+```
+
+Усього за 22:41–23:01 — **п'ять** виправлень, кожне знайдено окремим
+запуском: `foreign_key` → `foreign_keys` (×2), `assignne` → `assignee`,
+`as_column` → `sa_column`, `dafault` → `default` (×2). Python падає на
+**першій** помилці й далі не дивиться — тому «одна правка — один
+запуск». Лічильник помилок PyCharm / підкреслення Pylance у VS Code
+показували частину з них ще до запуску.
+
+`DB: sqlite:///./task_manager.db` і запуск з кореня проєкту — файл
+`task_manager.db` з'явився в **корені**. Сервер викладач теж запускає з
+кореня (`--app-dir backend`), тож у нього обидва бачать одну базу. Але
+`cd backend; python -m app.core.init_db` створив би іншу — пастка з
+9.12b-2 (у виправленій версії шлях абсолютний).
+
 Читати трейсбек — **знизу вгору**: останній рядок — що сталося
 (`got 'dafault'`), рядки над ним — бібліотека (`site-packages`), а
 **перший рядок з нашим файлом** (`entities.py, line 82`) — де шукати
