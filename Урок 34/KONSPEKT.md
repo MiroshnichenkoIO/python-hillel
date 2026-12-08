@@ -3069,6 +3069,11 @@ TypeError: RelationshipProperty.__init__() got an unexpected keyword argument 'f
     )
 ```
 
+О 22:53 викладач виправив `back_populates="assignne"` → `"assignee"`
+у `User`, але `"foreign_key"` лишив — запуск дав **ту саму**
+`TypeError: ... 'foreign_key'`. Помилку треба читати дослівно: в
+останньому рядку трейсбеку названо **ім'я аргументу**, яке не так.
+
 Виправлення — `"foreign_keys"` (множина) **в обох** місцях: у
 `User.assigned_tasks` і в `Task.assignee`. Після цього черга дійде до
 `as_column` / `dafault` у `Task` і `assignne` (9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
