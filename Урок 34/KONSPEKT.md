@@ -13,6 +13,7 @@
 | 6 | етап деплою: SPA + DRF в Docker (nginx + gunicorn + PostgreSQL), 9 кроків уроку 33 для двох частин, секретні ключі |
 | 7 | блочна верстка: блокові й рядкові елементи, box model, семантичні теги, flexbox, grid, адаптивність |
 | 8 | як фронтенд зв'язується з бекендом — уся картина на одній сторінці |
+| 9 | проєкт викладача `fullstack_task_manager`: FastAPI + SQLModel, шари `api/schemas/services/repositories/models/core`, `.gitignore`, `requirements` і lock, `pydantic-settings` |
 
 ---
 
@@ -2077,3 +2078,255 @@ API**: які URL, які поля в JSON, які коди помилок.
 | DRF API | HTTP-сервіс 1С (`/hs/books/`) |
 | JWT у заголовку | автентифікація HTTP-сервісу |
 | з клієнта до бази напряму не можна | з `&НаКлієнті` немає доступу до запитів — тільки через сервер |
+
+---
+
+## 9. Проєкт викладача: `fullstack_task_manager` (20:59–…)
+
+Повторено в `практика/fullstack_task_manager/` за скриншотами, код — як у
+викладача. Менеджер задач: бекенд на **FastAPI + SQLModel**, фронтенд
+окремо (папка поки порожня).
+
+### 9.1. Структура (21:30)
+
+```
+fullstack_task_manager/
+├── .venv/                  віртуальне оточення (Python 3.11 у викладача)
+├── backend/
+│   ├── app/
+│   │   ├── api/            HTTP: роутери FastAPI (router.py)
+│   │   ├── core/           налаштування і підключення: config.py, database.py
+│   │   ├── models/         таблиці БД (SQLModel, table=True)
+│   │   ├── repositories/   запити до БД: get, list, create, delete
+│   │   ├── schemas/        Pydantic-схеми: що приходить і що віддаємо в JSON
+│   │   ├── services/       бізнес-логіка: правила, перевірки
+│   │   ├── __init__.py
+│   │   └── main.py         створення FastAPI(), підключення роутерів
+│   ├── .env                значення змінних — НЕ в git
+│   └── .env.example        шаблон змінних — у git
+├── frontend/               SPA (далі)
+├── .gitignore
+├── README.md
+├── requirements.txt        прямі залежності
+└── requirements-lock.txt   pip freeze — точні версії всього
+```
+
+`router.py` відкритий у вкладці порожнім; лежить, найімовірніше, в
+`app/api/` (у дереві на скриншоті не розгорнуто). `main.py`,
+`database.py`, `.env.example` — поки без вмісту на скриншотах.
+
+### 9.2. Шари бекенду — хто кого викликає
+
+```
+HTTP-запит ──► api (router)          приймає запит, валідує через schemas, віддає відповідь
+                 │
+                 ▼
+               services               бізнес-правила: «задачу не можна закрити двічі»
+                 │
+                 ▼
+               repositories           тільки робота з БД: session.get / select / add / commit
+                 │
+                 ▼
+               models ──► БД          таблиця Task
+core — збоку, для всіх: config (налаштування), database (engine, session)
+```
+
+| Шар | Знає про HTTP? | Знає про БД? | Навіщо окремо |
+|---|---|---|---|
+| `api` | так | ні | замінити REST на інше — не чіпаючи логіку |
+| `schemas` | формат JSON | ні | `TaskCreate` (без `id`), `TaskRead` (з `id`) — клієнт не може підсунути `id` |
+| `services` | ні | ні (через репозиторій) | логіку можна тестувати без HTTP і без БД |
+| `repositories` | ні | так | замінити SQLite на PostgreSQL — правки в одному місці |
+| `models` | ні | так | опис таблиць |
+| `core` | ні | налаштування з'єднання | одне місце для конфігурації |
+
+Порівняння з Django (уроки 10–28): там шари склеєні фреймворком —
+`models.py` (models + repositories через ORM-менеджер), `serializers.py`
+(schemas), `views.py` (api + services). У FastAPI структуру обирає сам
+розробник — це вона.
+
+### 9.3. `.gitignore` (21:02 → 21:31)
+
+```gitignore
+__pycache__
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+venv/
+.venv/
+
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+npm-debug.log*
+
+.idea
+
+*.db
+*.sqlite
+
+.DS_Store
+Thumbs.db
+```
+
+| Рядок | Що виключає |
+|---|---|
+| `__pycache__`, `*.py[cod]` | скомпільований байткод Python: `.pyc`, `.pyo`, `.pyd` (`[cod]` — один з трьох символів) |
+| `*.egg-info/`, `.pytest_cache/` | службові папки збирання пакета і pytest |
+| `venv/`, `.venv/` | віртуальне оточення — відтворюється з `requirements` |
+| `.env`, `.env.*` | секрети: `.env`, `.env.local`, `.env.production`… |
+| `!.env.example` | **`!` — виняток**: шаблон усе ж потрапляє в git |
+| `node_modules/`, `dist/`, `npm-debug.log*` | фронтенд: залежності npm (відтворюються `npm ci`), зібраний бандл, логи npm |
+| `.idea` | налаштування PyCharm |
+| `*.db`, `*.sqlite` | файл бази SQLite — дані не в git |
+| `.DS_Store`, `Thumbs.db` | сміття macOS і Windows |
+
+Один `.gitignore` у корені — і для бекенду (Python), і для фронтенду
+(Node).
+
+На скриншоті 21:31 рядок 11 ще набирається (`!.env`). Без
+продовження до `!.env.example` він **скасував би** рядок 9 — `.env` з
+секретами пішов би в git. Перевірити, що ігнорується, а що ні:
+
+```powershell
+git check-ignore -v backend/.env backend/.env.example
+# .gitignore:9:.env            backend/.env           ← ігнорується
+# .gitignore:11:!.env.example  backend/.env.example   ← виняток, у git
+```
+
+(перевірено у практиці).
+
+### 9.4. `README.md` (21:04)
+
+```markdown
+# Full stack application for task management.
+
+
+
+## Technologies
+
+### Backend
+- Python
+- FastAPI
+- SQ
+```
+
+(на скриншоті рядок 9 ще набирається — далі `SQLModel`).
+
+### 9.5. `requirements.txt` і `requirements-lock.txt` (21:07, 21:18)
+
+```text
+fastapi
+uvicorn[standard]
+sqlmodel
+```
+
+| Пакет | Що це |
+|---|---|
+| `fastapi` | вебфреймворк (роутери, валідація через Pydantic, `/docs`) |
+| `uvicorn[standard]` | ASGI-сервер, що запускає FastAPI; `[standard]` — додатки: `uvloop` (не на Windows), `httptools`, `watchfiles` для `--reload`, `websockets` |
+| `sqlmodel` | ORM від автора FastAPI: **одна** класова модель = таблиця SQLAlchemy + схема Pydantic |
+
+Перевірка встановлення (21:18):
+
+```powershell
+python -c "import fastapi, uvicorn, sqlmodel, pydantic_setting; print('All dependencies installed successfully!')"
+# ModuleNotFoundError: No module named 'pydantic_setting'
+```
+
+Помилка у викладача — **одрук**: модуль називається `pydantic_settings`
+(з `s`), а пакет для `pip` — `pydantic-settings` (через дефіс). Його
+немає в `requirements.txt` на скриншоті 21:07, але `config.py` (21:34)
+його імпортує — у `requirements.txt` треба дописати `pydantic-settings`.
+
+```powershell
+pip install pydantic-settings
+python -c "import fastapi, uvicorn, sqlmodel, pydantic_settings; print('All dependencies installed successfully!')"
+# All dependencies installed successfully!
+```
+
+Далі:
+
+```powershell
+pip freeze > requirements-lock.txt
+```
+
+| | `requirements.txt` | `requirements-lock.txt` |
+|---|---|---|
+| що | тільки **прямі** залежності, без версій | **усі** пакети, разом із залежностями залежностей, з точними версіями |
+| хто пише | людина | `pip freeze` |
+| у практиці | 3 рядки | 22 рядки: `fastapi==0.165.2`, `starlette==1.10.0`, `pydantic==2.14.4`, `SQLAlchemy==2.1.10`, `uvicorn==0.56.0`… |
+| ставити | при розробці: `pip install -r requirements.txt` (свіжі версії) | на сервері / в Docker: `pip install -r requirements-lock.txt` (рівно те, що тестували) |
+| у фронтенді | `package.json` | `package-lock.json` |
+
+### 9.6. `.env` і `.env.example` (21:27–21:30)
+
+```dotenv
+APP_NAME=Full Stack Task Manager
+```
+
+(рядок 2 у `.env` ще набирається.) `.env` лежить у `backend/` — поруч
+з кодом, який його читає. `.env.example` — та сама структура без
+секретних значень, щоб інший розробник знав, які змінні потрібні.
+
+### 9.7. `core/config.py` — `pydantic-settings` (21:32–21:34)
+
+```python
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+class Settings(BaseSettings):
+    """
+    App config...
+    """
+    APP_NAME: str = "Full Stack Task Manager"
+```
+
+`BaseSettings` — як модель Pydantic, але значення полів бере зі
+**змінних середовища** (і з `.env`, якщо вказати). Порядок:
+
+1. змінна середовища `APP_NAME` (сервер, Docker, CI);
+2. рядок у `.env` (коли підключено через `model_config`);
+3. значення за замовчуванням у класі (`"Full Stack Task Manager"`).
+
+Плюс — **типи**: `DEBUG: bool` з рядка `"false"` дасть `False`, а
+`PORT: int` з `"abc"` — помилку при старті, а не посеред роботи
+(порівняйте з `os.environ.get("DEBUG") == "True"` у Django, розділ 6.4).
+
+`SettingsConfigDict` уже імпортовано — далі в класі, найімовірніше,
+з'явиться:
+
+```python
+    model_config = SettingsConfigDict(env_file=BASE_DIR / ".env")
+```
+
+**Увага на `BASE_DIR`:** `Path(__file__).resolve().parent` для
+`backend/app/core/config.py` — це папка **`backend/app/core`**, а
+`.env` лежить у `backend/`. Щоб дійти до нього, потрібно
+`.parent.parent.parent`. У практиці перевірено:
+
+```text
+BASE_DIR → ...\fullstack_task_manager\backend\app\core
+```
+
+Подивимося, як викладач підключить `.env` далі.
+
+### 9.8. Як у 1С
+
+| `fullstack_task_manager` | 1С |
+|---|---|
+| `models` | об'єкти метаданих (довідник «Задачі») |
+| `repositories` | модуль менеджера з запитами |
+| `services` | загальний модуль з бізнес-логікою (`&НаСервері`) |
+| `api` | HTTP-сервіс |
+| `schemas` | структура JSON для обміну (XDTO-пакет) |
+| `core/config.py` | константи / параметри сеансу |
+| `.env` | параметри підключення, які не зберігаються в конфігурації |
+| `requirements-lock.txt` | точна версія платформи і конфігурації, на якій перевіряли |
