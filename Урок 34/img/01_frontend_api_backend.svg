@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="470" viewBox="0 0 920 470" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <rect width="920" height="470" fill="#fff"/>
+  <text x="20" y="32" font-size="20" font-weight="bold" fill="#222">Фронтенд ↔ REST API ↔ бекенд (схема викладача, 20:35)</text>
+
+  <!-- F: фронтенд -->
+  <g fill="none" stroke="#c62828" stroke-width="3">
+    <rect x="30" y="70" width="310" height="290" rx="6"/>
+    <rect x="30" y="70" width="60" height="50"/>
+    <line x1="30" y1="230" x2="340" y2="230"/>
+  </g>
+  <g fill="#c62828" font-size="30" text-anchor="middle">
+    <text x="60" y="107" font-weight="bold">F</text>
+    <text x="200" y="175">UI</text>
+    <text x="185" y="305">Browser</text>
+  </g>
+  <g fill="#666" font-size="14" text-anchor="middle">
+    <text x="200" y="200">React / Vue: компоненти, стан</text>
+    <text x="185" y="333">тут виконується JS</text>
+  </g>
+
+  <!-- REST API -->
+  <rect x="400" y="80" width="130" height="230" rx="6" fill="none" stroke="#c62828" stroke-width="3"/>
+  <g fill="#c62828" font-size="26" text-anchor="middle">
+    <text x="465" y="130">REST</text>
+    <text x="465" y="165">API</text>
+    <text x="465" y="265" font-weight="bold">JSON</text>
+  </g>
+  <text x="465" y="290" fill="#666" font-size="13" text-anchor="middle">/api/books/</text>
+
+  <!-- B: бекенд -->
+  <g fill="none" stroke="#c62828" stroke-width="3">
+    <rect x="590" y="60" width="310" height="310" rx="6"/>
+    <rect x="590" y="60" width="70" height="55"/>
+    <rect x="750" y="220" width="150" height="150"/>
+  </g>
+  <g fill="#c62828" font-size="30" text-anchor="middle">
+    <text x="625" y="100" font-weight="bold">B</text>
+    <text x="660" y="195">DB</text>
+    <text x="825" y="265">Server</text>
+  </g>
+  <g fill="#666" font-size="13" text-anchor="middle">
+    <text x="825" y="295">Django + DRF</text>
+    <text x="825" y="315">views, serializers</text>
+    <text x="660" y="355">PostgreSQL</text>
+  </g>
+  <!-- циліндр БД -->
+  <g fill="#fde8e8" stroke="#c62828" stroke-width="2.5">
+    <path d="M620 230 v80 a40 12 0 0 0 80 0 v-80"/>
+    <ellipse cx="660" cy="230" rx="40" ry="12"/>
+    <path d="M620 257 a40 12 0 0 0 80 0" fill="none"/>
+    <path d="M620 284 a40 12 0 0 0 80 0" fill="none"/>
+  </g>
+
+  <!-- стрілки -->
+  <g stroke="#c62828" stroke-width="3" marker-end="url(#r)">
+    <line x1="340" y1="140" x2="396" y2="140"/>
+    <line x1="400" y1="200" x2="344" y2="200"/>
+    <line x1="530" y1="150" x2="586" y2="150"/>
+    <line x1="590" y1="190" x2="534" y2="190"/>
+    <line x1="702" y1="270" x2="746" y2="270"/>
+  </g>
+  <g fill="#666" font-size="12" text-anchor="middle">
+    <text x="370" y="132">запит</text>
+    <text x="370" y="218">JSON</text>
+    <text x="560" y="142">запит</text>
+    <text x="560" y="208">JSON</text>
+  </g>
+
+  <!-- підпис -->
+  <g font-size="14" fill="#222">
+    <text x="30" y="400">Сірим — доповнення до схеми (на дошці лише червоне).</text>
+    <text x="30" y="425">F і B — окремі програми: F у браузері користувача, B на сервері. Між ними — тільки HTTP-запити</text>
+    <text x="30" y="447">до REST API і відповіді в JSON. До бази (DB) має доступ тільки сервер.</text>
+  </g>
+</svg>
