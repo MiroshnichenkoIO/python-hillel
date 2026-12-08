@@ -2905,6 +2905,32 @@ SQLModel теж збереже, але викладач налаштовує к�
 | `created_at` | час створення |
 | `updated_at` + `default_factory=utc_now` | **тільки при створенні**: при зміні задачі не оновиться сам — це недогляд (виправлено в дипломній версії через `sa_column_kwargs={"onupdate": utc_now}`) |
 
+**Зв'язки `Task` (22:37):**
+
+```python
+    project: Project = Relationship(
+        back_populates="tasks",
+    )
+
+    assignee: User | None = Relationship(
+        back_populates="assigned_tasks",
+        sa_relationship_kwargs={
+            # 22:37 — ще набирається
+        }
+    )
+```
+
+Тепер усі пари `back_populates` замкнені:
+
+| Бік 1 | Бік 2 |
+|---|---|
+| `User.projects` | `Project.owner` |
+| `Project.tasks` | `Task.project` |
+| `User.assigned_tasks` | `Task.assignee` ← тому в `User` треба `"assignee"`, а не `"assignne"` |
+
+`assignee: User | None` — `None`, бо `assignee_id` може бути `NULL`
+(задача ще без виконавця).
+
 ### 9.12c. Дипломна заготовка — окремий проєкт з виправленнями
 
 Проєкт викладача — основа диплома, тому робоча копія лежить **як у
@@ -2933,7 +2959,7 @@ python -m pytest            # 7 тестів
 | `entities.py` `User` | `"foreign_key"`, `back_populates="assignne"` | `"foreign_keys"`, `"assignee"` |
 | `entities.py` `Task.status`, `priority` | `as_column=`, `dafault=` | `sa_column=`, `default=` |
 | `entities.py` `Task.updated_at` | не оновлювався | `sa_column_kwargs={"onupdate": utc_now}` |
-| `entities.py` `Task` | немає `project`, `assignee` — а `Project.tasks` і `User.assigned_tasks` на них посилаються (`back_populates`) | додано обидва `Relationship` (у викладача, мабуть, будуть далі) |
+| `entities.py` `Task` | немає `project`, `assignee` — а `Project.tasks` і `User.assigned_tasks` на них посилаються (`back_populates`) | додано обидва `Relationship` (о 22:37 викладач додав так само) |
 | `main.py`, `database.py`, `enums.py` | 3 порожні рядки після імпортів, рядок > 79 символів, лапки впереміш | PEP 8 |
 | `.env.example` | порожній | усі 4 змінні з `Settings` |
 | `README.md` | `- SQ` | технології + як запустити |
