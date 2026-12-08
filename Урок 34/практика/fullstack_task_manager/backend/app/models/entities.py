@@ -23,3 +23,47 @@ class User(SQLModel, table=True):
                                                     "foreign_key": "Task.assignee_id",
                                                 },
                                                 )
+
+
+class Project(SQLModel, table=True):
+    __tablename__ = 'project'
+    id: int | None = Field(
+        default=None,
+        primary_key=True
+    )
+
+    name: str = Field(
+        max_length=200,
+        index=True,
+    )
+
+    description: str | None = Field(
+        default=None,
+        sa_column=Column(Text, nullable=True),
+    )
+
+    owner_id: int = Field(
+        foreign_key="user.id",
+        index=True,
+    )
+
+    created_at: datetime = Field(
+        default_factory=utc_now,
+    )
+
+    owner: User = Relationship(
+        back_populates="projects",
+    )
+
+    tasks: list["Task"] = Relationship(
+        back_populates="project",
+    )
+
+
+class Task(SQLModel, table=True):
+    __tablename__ = 'task'
+
+    id: int | None = Field(
+        default=None,
+        primary_key=True
+    )

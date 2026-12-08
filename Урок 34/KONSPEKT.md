@@ -2713,6 +2713,87 @@ class User(SQLModel, table=True):
 У практиці файл поки **як у викладача** (з помилками) — подивимося, чи
 виправить він сам, коли запустить.
 
+**`Project` (22:24–22:26)** — далі в тому ж файлі:
+
+```python
+class Project(SQLModel, table=True):
+    __tablename__ = 'project'
+    id: int | None = Field(
+        default=None,
+        primary_key=True
+    )
+
+    name: str = Field(
+        max_length=200,
+        index=True,
+    )
+
+    description: str | None = Field(
+        default=None,
+        sa_column=Column(Text, nullable=True),
+    )
+
+    owner_id: int = Field(
+        foreign_key="user.id",
+        index=True,
+    )
+
+    created_at: datetime = Field(
+        default_factory=utc_now,
+    )
+
+    owner: User = Relationship(
+        back_populates="projects",
+    )
+
+    tasks: list["Task"] = Relationship(
+        back_populates="project",
+    )
+```
+
+(тут викладач перейшов на запис `Field(` з кожним аргументом в окремому
+рядку — у `User` вони були в один рядок.)
+
+| Поле | Що в БД |
+|---|---|
+| `name ... max_length=200, index=True` | `VARCHAR(200)` з індексом — пошук і сортування проєктів за назвою |
+| `description: str \| None` + `sa_column=Column(Text, nullable=True)` | `TEXT` без обмеження довжини, може бути `NULL`. `sa_column` — «дай мені колонку SQLAlchemy як є»; інші параметри `Field` (як `max_length`) тоді не діють |
+| `owner_id ... foreign_key="user.id"` | **колонка** `owner_id INTEGER REFERENCES user(id)`; `"user.id"` — **ім'я таблиці** (`__tablename__`), не класу |
+| `index=True` на `owner_id` | швидко знайти «усі проєкти користувача»; БД сама індекс на FK не створює (SQLite, PostgreSQL) |
+| `owner: User = Relationship(back_populates="projects")` | **не колонка**: `project.owner` → об'єкт `User`; пара до `User.projects`. `User` без лапок — клас уже оголошено вище |
+| `tasks: list["Task"] = Relationship(back_populates="project")` | `project.tasks` — задачі проєкту; у `Task` мають бути `project_id` (FK) і `project` (зв'язок) |
+
+**Колонка проти зв'язку:**
+
+```text
+owner_id  — колонка в таблиці project: число 5
+owner     — атрибут Python: project.owner → User(id=5, email=...) — SQLAlchemy сам зробить SELECT
+projects  — зворотний бік у User: user.projects → [Project, Project, ...]
+```
+
+`back_populates` з обох боків **має збігатися з іменем атрибута на
+протилежному боці**: `User.projects` ↔ `Project.owner`. Тому
+`"assignne"` у `User` (вище) — помилка.
+
+Як у Django (урок 11): `owner = models.ForeignKey(User,
+related_name="projects")` робить **одразу** і колонку `owner_id`, і
+`project.owner`, і `user.projects`. У SQLModel це три окремі рядки.
+
+**`Task` (22:27, почато):**
+
+```python
+class Task(SQLModel, table=True):
+    __tablename__ = 'task'
+
+    id: int | None = Field(
+        default=None,
+        primary_key=True
+    )
+```
+
+(далі `title` з `index=True` — на скриншоті ще набирається, решта
+полів — наступними скриншотами.)
+
 ### 9.13. Пастки проєкту на цей момент
 
 | Пастка | Наслідок |
