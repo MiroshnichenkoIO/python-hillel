@@ -2931,6 +2931,42 @@ SQLModel теж збереже, але викладач налаштовує к�
 `assignee: User | None` — `None`, бо `assignee_id` може бути `NULL`
 (задача ще без виконавця).
 
+### 9.12b-2. `core/init_db.py` — створення таблиць (22:39–22:40)
+
+```python
+from sqlmodel import SQLModel
+from app.core.database import engine
+from app.models.entities import User, Project, Task
+
+
+def create_db_and_tables() -> :      # 22:40 — ще набирається
+```
+
+Тіло на скриншоті ще не видно; стандартне (так у дипломній версії):
+
+```python
+def create_db_and_tables() -> None:
+    SQLModel.metadata.create_all(engine)
+```
+
+| Що | Навіщо |
+|---|---|
+| `SQLModel.metadata` | «реєстр» усіх класів з `table=True`, які Python **уже імпортував** |
+| `create_all(engine)` | `CREATE TABLE` для кожної таблиці з реєстру, **якої ще немає**; існуючі не чіпає |
+| `from app.models.entities import User, Project, Task` | у функції ці імена не використовуються — імпорт потрібен **заради побічного ефекту**: при імпорті класи реєструються в `metadata`. Без нього `create_all` мовчки створить **нуль** таблиць |
+
+PyCharm підсвітить імпорт як «unused» — прибирати **не можна**. У
+дипломній версії поруч `# noqa: F401`, щоб лінтер (Ruff, урок 32) теж
+не прибрав.
+
+`create_all` — не міграції: додали поле в модель — у вже створеній
+таблиці колонка **не з'явиться**. Для цього — Alembic (як `migrate` у
+Django). Для заготовки з SQLite — видалити `task_manager.db` і
+створити заново.
+
+Перевірено тестом у дипломній версії: після `create_db_and_tables()` у
+БД рівно три таблиці — `user`, `project`, `task` (8 passed).
+
 ### 9.12c. Дипломна заготовка — окремий проєкт з виправленнями
 
 Проєкт викладача — основа диплома, тому робоча копія лежить **як у
