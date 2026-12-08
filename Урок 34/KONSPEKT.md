@@ -3037,6 +3037,32 @@ CREATE INDEX ix_task_assignee_id / ix_task_title / ix_task_project_id
 `assignee_id` без `NOT NULL`, індекси там, де `index=True`, унікальний —
 на `email`.
 
+**Що вийшло у викладача (22:49).** Після кількох спроб (одна з них —
+`ModuleNotFoundError: No module named 'app.core.app'`) він запустив
+через `python -c` з ручним `sys.path`:
+
+```powershell
+python -c "import sys; sys.path.insert(0, 'backend'); import app; from app.core.config import settings;  from app.core.database import engine; from app.core.init_db import create_db_and_tables; print('IMPORTS OK'); print('DB:', settings.DATABASE_URL); create_db_and_tables()"
+```
+
+`sys.path.insert(0, 'backend')` — те саме, що `--app-dir backend` у
+uvicorn або `cd backend`: пакет `app` знайшовся. І тепер вилізла
+помилка з моделей, передбачена в 9.12b:
+
+```text
+File ".../backend/app/core/init_db.py", line 3, in <module>
+    from app.models.entities import User, Project, Task
+File ".../backend/app/models/entities.py", line 11, in <module>
+    class User(SQLModel, table=True):
+...
+TypeError: RelationshipProperty.__init__() got an unexpected keyword argument 'foreign_key'
+```
+
+Виправлення — `"foreign_keys"` (множина) у `User.assigned_tasks`. Після
+нього черга дійде до `as_column` / `dafault` у `Task` і `assignne`
+(9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
+відпрацьовує: `DB tables created`.
+
 ### 9.12c. Дипломна заготовка — з виправленими помилками
 
 Проєкт викладача — основа диплома. Лежить у папці уроку, як усі
