@@ -3058,9 +3058,20 @@ File ".../backend/app/models/entities.py", line 11, in <module>
 TypeError: RelationshipProperty.__init__() got an unexpected keyword argument 'foreign_key'
 ```
 
-Виправлення — `"foreign_keys"` (множина) у `User.assigned_tasks`. Після
-нього черга дійде до `as_column` / `dafault` у `Task` і `assignne`
-(9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
+О 22:52 видно, що в `Task.assignee` той самий одрук:
+
+```python
+    assignee: User | None = Relationship(
+        back_populates="assigned_tasks",
+        sa_relationship_kwargs={
+            "foreign_key": "Task.assignee_id",
+        },
+    )
+```
+
+Виправлення — `"foreign_keys"` (множина) **в обох** місцях: у
+`User.assigned_tasks` і в `Task.assignee`. Після цього черга дійде до
+`as_column` / `dafault` у `Task` і `assignne` (9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
 відпрацьовує: `DB tables created`.
 
 ### 9.12c. Дипломна заготовка — з виправленими помилками
