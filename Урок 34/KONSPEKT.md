@@ -2442,12 +2442,12 @@ async def health_check():
 `/health` — ендпоінт «я живий» для моніторингу, Docker `healthcheck`,
 балансувальника (урок 33, крок 9).
 
-### 9.11. `main.py` (21:45–21:52)
+### 9.11. `main.py` (21:45–22:08)
 
 ```python
 from fastapi import FastAPI
-from api.router import router
-from core.config import settings
+from app.api.router import router
+from app.core.config import settings
 
 
 
@@ -2475,7 +2475,9 @@ async def root():
 ```
 
 (о 21:51 `root` повертав `{"message": "Welcome to Full Stack Task
-Manager API"}`, о 21:52 викладач замінив на словник з трьома полями.)
+Manager API"}`, о 21:52 викладач замінив на словник з трьома полями.
+Імпорти спершу були `from api.router` / `from core.config`, о 22:08 —
+з префіксом `app.`; чому — 9.12.)
 
 | Що | Навіщо |
 |---|---|
@@ -2485,26 +2487,50 @@ Manager API"}`, о 21:52 викладач замінив на словник з 
 | `tags=["Root"]` | група в `/docs` |
 | `"docs": "/docs"` | підказка клієнту, де документація |
 
-### 9.12. Запуск (21:53)
+### 9.12. Запуск (21:53–22:08) — пошук правильної команди
 
-Викладач набирає `uvicorn` у терміналі в **корені** проєкту
-(`fullstack_task_manager`). Звідти `uvicorn main:app` не запуститься:
+**Що було у викладача:**
 
-```text
-ERROR:    Error loading ASGI app. Could not import module "main".
-```
+| Час | Що | Результат |
+|---|---|---|
+| 21:56 | запуск з **кореня** `fullstack_task_manager` | `ModuleNotFoundError: No module named 'app'` |
+| 21:58 | відкрив `uvicorn/config.py` → `load_app` → `import_from_string(self.app)` | побачив: uvicorn просто робить `importlib.import_module("app.main")` |
+| 21:59 | `main.py`: `from app.api.router import router` | помилка та сама — справа не в імпортах, а в тому, **звідки** шукати `app` |
+| 22:08 | `main.py`: `from app.api.router`, `from app.core.config` + команда нижче | **працює**: `GET /` 200, `/docs` 200, `/openapi.json` 200 |
 
-`main.py` лежить у `backend/app`, і імпорти в ньому — `from api.router`,
-`from core.config` — розраховані на те, що **поточна папка — `backend/app`**:
+Робоча команда (з кореня проєкту):
 
 ```powershell
-cd backend\app
-uvicorn main:app --reload
+python -m uvicorn app.main:app --reload --app-dir backend
 ```
 
-(або з кореня: `uvicorn main:app --reload --app-dir backend/app`).
+| Частина | Що означає |
+|---|---|
+| `python -m uvicorn` | запустити uvicorn тим Python, що з `.venv` (надійніше, ніж просто `uvicorn`) |
+| `app.main:app` | модуль `app/main.py` → змінна `app` у ньому (`FastAPI(...)`) |
+| `--app-dir backend` | додати `backend/` у `sys.path` — звідти Python знайде пакет `app` |
+| `--reload` | перезапуск при зміні файлів (`Will watch for changes in ... fullstack_task_manager`) |
 
-Перевірено в практиці:
+**Чому `No module named 'app'`.** `import app.main` шукає папку `app`
+у `sys.path`: там поточна папка (корінь проєкту) і `site-packages`.
+У корені є `backend/`, а `app` — **всередині** `backend`, тому не
+знайдено. `--app-dir backend` додає `backend` у пошук.
+
+**Чому імпорти стали `app.…`.** Тепер «коренем» для Python є
+`backend/`, тож усі модулі проєкту — це `app.api…`, `app.core…`,
+`app.models…`. Старі `from api.router` шукали б `backend/api` — не
+знайшли б. Правило: **абсолютні імпорти рахуються від папки, яка в
+`sys.path`** (тут — `backend`).
+
+Альтернатива — запуск з `backend`:
+
+```powershell
+cd backend
+uvicorn app.main:app --reload
+```
+
+Перевірено в практиці (команда викладача з кореня; без `--app-dir` —
+та сама `ModuleNotFoundError: No module named 'app'`):
 
 | Запит | Відповідь |
 |---|---|
@@ -2514,8 +2540,178 @@ uvicorn main:app --reload
 | `GET /openapi.json` | `"title":"Full Stack Task Manager"`, `"version":"1.0.0"`, шлях `/api/v1/health` |
 
 `DATABASE_URL = "sqlite:///./task_manager.db"` — шлях **від поточної
-папки**: запустили з `backend/app` — файл БД з'явиться там; з іншої
-папки — інша, порожня база. `*.db` у `.gitignore` — тому в git не піде.
+папки**, а не від `--app-dir`: з командою викладача файл БД з'явиться в
+**корені** проєкту; запустили з `backend` — там буде інша, порожня
+база. `*.db` у `.gitignore` — тому в git не піде.
+
+### 9.12a. `models/enums.py` (22:10–22:14)
+
+```python
+from enum import Enum
+
+
+class TaskStatus(str, Enum):
+    TODO = 'todo'
+    IN_PROGRESS = 'in_progress'
+    REVIEW = "review"
+    DONE = 'done'
+    CANCELLED = "cancelled"
+
+
+class TaskPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+```
+
+(лапки — як у викладача: частина одинарні, частина подвійні. PEP 8
+радить одні в усьому файлі.)
+
+**Enum** — фіксований набір значень: статус задачі може бути тільки
+одним із п'яти. Замість «чарівних рядків» `"in_progres"` (з одруком — і
+ніхто не помітить) — `TaskStatus.IN_PROGRESS` (одрук → `AttributeError`
+одразу).
+
+**Чому `(str, Enum)`, а не просто `Enum`.** О 22:12 викладач показав
+діаграму класів PyCharm для `TaskPriority`: два батьки — `str` (з усім
+його `typing.Sequence`, `Hashable`…) і `enum.Enum` (метаклас `EnumMeta`).
+MRO (порядок пошуку методів):
+
+```text
+TaskPriority → str → Enum → object          (перевірено в практиці)
+```
+
+Кожен елемент **одночасно** і член enum, і рядок:
+
+| Перевірка (практика) | Результат | Навіщо |
+|---|---|---|
+| `TaskStatus.TODO == 'todo'` | `True` | порівнювати з рядком з БД / запиту |
+| `TaskStatus('done')` | `TaskStatus.DONE` | з рядка JSON → член enum |
+| `json.dumps({'s': TaskStatus.IN_PROGRESS})` | `{"s": "in_progress"}` | у JSON іде просто рядок — фронтенд отримує `"in_progress"` |
+| `[p.value for p in TaskPriority]` | `['low', 'medium', 'high', 'critical']` | список для `<select>` у фронтенді |
+
+З чистим `Enum` `json.dumps` впав би з `TypeError: Object of type
+TaskStatus is not JSON serializable`, а `== 'todo'` давало б `False`.
+
+У Python 3.11+ є готовий `enum.StrEnum` — те саме коротше
+(`class TaskStatus(StrEnum)`).
+
+**Де знадобиться:**
+
+| Де | Як |
+|---|---|
+| модель SQLModel | `status: TaskStatus = TaskStatus.TODO` — у БД рядок, у Python — enum |
+| схема Pydantic | запит з `"status": "doing"` → **422** автоматично: такого значення немає |
+| `/docs` | Swagger показує випадаючий список допустимих значень |
+| фронтенд | ті самі рядки `'todo'`, `'in_progress'`… — частина **контракту API** (8.4) |
+
+`REVIEW` між `IN_PROGRESS` і `DONE`, `CANCELLED` окремо — типовий
+життєвий цикл задачі (як колонки дошки Kanban).
+
+### 9.12b. `models/entities.py` — таблиці (22:16–22:22, в роботі)
+
+```python
+from datetime import datetime, timezone
+from sqlalchemy import Column, Enum as SAEnum, Text
+from sqlmodel import Field, Relationship, SQLModel
+from app.models.enums import TaskPriority, TaskStatus
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class User(SQLModel, table=True):
+    __tablename__ = 'user'
+
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(index=True, unique=True, max_length=255)
+    full_name: str = Field(max_length=150)
+    hashed_password: str = Field(max_length=255)
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=utc_now)
+    projects: list["Project"] = Relationship(back_populates="owner")
+    assigned_tasks: list["Task"] = Relationship(back_populates="assignne",
+                                                sa_relationship_kwargs={
+                                                    "foreign_key": "Task.assignee_id",
+                                                },
+                                                )
+```
+
+(далі о 22:22 починається наступний клас — `Project`, ще набирається.)
+
+**Імпорти:**
+
+| Що | Навіщо |
+|---|---|
+| `datetime, timezone` | час створення в UTC |
+| `Column, Enum as SAEnum, Text` з **SQLAlchemy** | SQLModel побудований на SQLAlchemy; коли можливостей `Field` мало — беремо колонку SQLAlchemy напряму: `Text` — довгий текст (опис задачі), `SAEnum` — колонка-enum у БД (`as SAEnum`, бо `Enum` з модуля `enum` — інший клас) |
+| `Field, Relationship, SQLModel` | поле таблиці, зв'язок між таблицями, базовий клас |
+| `TaskPriority, TaskStatus` | наші enum (9.12a) для полів задачі |
+
+**`utc_now()`** — окрема функція, бо `default_factory` потребує
+**функцію**, яку викликають при кожному створенні запису.
+`Field(default=datetime.now(...))` обчислився б **один раз** при імпорті
+модуля — і всі записи мали б однаковий час.
+
+`datetime.now(timezone.utc)` — час **з часовим поясом** (aware).
+`datetime.utcnow()` застарілий (deprecated з Python 3.12) і повертає
+час без поясу.
+
+**`class User(SQLModel, table=True)`** — `table=True` робить клас
+**таблицею** БД. Без нього — просто Pydantic-схема (так робитимуть
+`schemas/`).
+
+| Поле | Що в БД |
+|---|---|
+| `__tablename__ = 'user'` | ім'я таблиці (інакше — `user` з імені класу; `user` — зарезервоване слово в PostgreSQL, там краще `users`) |
+| `id: int \| None = Field(default=None, primary_key=True)` | первинний ключ; `None` до `INSERT` — номер видає БД |
+| `email ... index=True, unique=True, max_length=255` | `VARCHAR(255)`, індекс для швидкого пошуку при вході, унікальний |
+| `full_name ... max_length=150` | `VARCHAR(150)` |
+| `hashed_password` | **хеш**, не пароль (урок 16): пароль у БД ніколи не зберігають |
+| `is_active ... default=True` | «м'яке» блокування без видалення |
+| `created_at ... default_factory=utc_now` | час створення |
+| `projects: list["Project"] = Relationship(back_populates="owner")` | **не колонка**: Python-атрибут, `user.projects` — список проєктів; зворотний бік — `Project.owner` |
+| `assigned_tasks: list["Task"]` | задачі, призначені користувачу; зворотний бік — `Task.assignee` |
+
+`"Project"`, `"Task"` у лапках — **forward reference**: ці класи
+оголошено нижче у файлі; SQLAlchemy знайде їх за іменем пізніше.
+
+**Навіщо `sa_relationship_kwargs` з ключем.** У задачі, найімовірніше,
+буде **два** посилання на `User` (наприклад, `assignee_id` — виконавець
+і `creator_id` / `reporter_id` — автор). Тоді SQLAlchemy не знає, за
+яким із них будувати `assigned_tasks`, і падає з
+`AmbiguousForeignKeysError`. Параметр явно каже: «за `Task.assignee_id`».
+Як `related_name` + явне поле у Django, коли є два `ForeignKey` на одну
+модель.
+
+**Два недогляди на скриншоті 22:22** (перевірено в практиці):
+
+1. `"foreign_key"` — у SQLAlchemy параметр називається **`foreign_keys`**
+   (множина). З `foreign_key` клас `User` падає **вже при імпорті**:
+
+   ```text
+   TypeError: RelationshipProperty.__init__() got an unexpected keyword argument 'foreign_key'
+   ```
+
+2. `back_populates="assignne"` — одрук (подвійне `n`). Має **точно**
+   збігатися з іменем атрибута на іншому боці (`Task.assignee`), інакше
+   при першому зверненні до моделей — `InvalidRequestError: ... has no
+   property 'assignne'`.
+
+Правильно:
+
+```python
+    assigned_tasks: list["Task"] = Relationship(back_populates="assignee",
+                                                sa_relationship_kwargs={
+                                                    "foreign_keys": "Task.assignee_id",
+                                                },
+                                                )
+```
+
+У практиці файл поки **як у викладача** (з помилками) — подивимося, чи
+виправить він сам, коли запустить.
 
 ### 9.13. Пастки проєкту на цей момент
 
@@ -2525,8 +2721,11 @@ uvicorn main:app --reload
 | `pydantic_setting` в перевірці | `ModuleNotFoundError` — модуль `pydantic_settings` |
 | `pydantic-settings` немає в `requirements.txt` | на новій машині `pip install -r requirements.txt` → `config.py` падає на імпорті |
 | `requirements-lock.txt` зроблено **до** встановлення `pydantic-settings` (21:18) | у lock-файлі його немає; `pip freeze` повторити |
-| `uvicorn main:app` з кореня | `Could not import module "main"` — запускати з `backend/app` |
+| `uvicorn app.main:app` з кореня без `--app-dir backend` | `No module named 'app'` |
+| імпорти `from api…` при запуску через `--app-dir backend` | `No module named 'api'` — потрібно `from app.api…` |
+| `uvicorn` замість `python -m uvicorn` | може запуститися uvicorn з іншого Python, не з `.venv` |
 | відносний `sqlite:///./...` | база залежить від папки запуску |
+| `class X(Enum)` без `str` | не серіалізується в JSON, `== 'todo'` → `False` |
 | `debug=True` на проді | traceback з кодом — у відповідь користувачу |
 
 ### 9.14. Як у 1С
