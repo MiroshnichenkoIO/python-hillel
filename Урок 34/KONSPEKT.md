@@ -2967,6 +2967,73 @@ Django). Для заготовки з SQLite — видалити `task_manager.
 Перевірено тестом у дипломній версії: після `create_db_and_tables()` у
 БД рівно три таблиці — `user`, `project`, `task` (8 passed).
 
+**Запуск як скрипт (22:41):**
+
+```python
+if __name__ == "__main__":
+    create_db_and_tables()
+```
+
+```powershell
+python -m app.core.init_db
+# Error while finding module specification for 'app.core.init_db' (ModuleNotFoundError: No module named 'app')
+```
+
+Та сама причина, що з uvicorn (9.12): команда з **кореня** проєкту, а
+пакет `app` — у `backend/`. У `python -m` немає `--app-dir`, тому:
+
+```powershell
+cd backend
+python -m app.core.init_db
+```
+
+(або з кореня: `$env:PYTHONPATH = "backend"; python -m app.core.init_db`).
+
+`python -m app.core.init_db` (модуль), а не `python app/core/init_db.py`
+(файл): при запуску файлом Python додає в `sys.path` папку
+`app/core`, і `from app.core.database ...` не знайдеться.
+
+**Пастка — дві різні бази.** `DATABASE_URL = "sqlite:///./task_manager.db"`
+— шлях від **поточної папки**:
+
+| Що запускаємо | Звідки | Де файл БД |
+|---|---|---|
+| `init_db` | `backend/` | `backend/task_manager.db` — таблиці створено |
+| сервер `uvicorn ... --app-dir backend` | корінь | `./task_manager.db` у **корені** — інший файл, без таблиць |
+
+Сервер звернеться до порожньої бази → `no such table: task`. У
+дипломній версії шлях абсолютний, від `BASE_DIR` (= `backend/`):
+
+```python
+    DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'task_manager.db').as_posix()}"
+```
+
+Тепер звідки б не запускали — один файл `backend/task_manager.db`
+(перевірено тестом, 9 passed). `.as_posix()` — щоб на Windows у URL
+були `/`, а не `\`.
+
+Що створив `create_all` (вивід при `DEBUG=True` — це `echo=settings.DEBUG`
+з `database.py`):
+
+```sql
+CREATE TABLE user (id INTEGER NOT NULL, email VARCHAR(255) NOT NULL, full_name VARCHAR(150) NOT NULL,
+    hashed_password VARCHAR(255) NOT NULL, is_active BOOLEAN NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id))
+CREATE UNIQUE INDEX ix_user_email ON user (email)
+CREATE TABLE project (..., owner_id INTEGER NOT NULL, ..., FOREIGN KEY(owner_id) REFERENCES user (id))
+CREATE INDEX ix_project_name ON project (name)
+CREATE INDEX ix_project_owner_id ON project (owner_id)
+CREATE TABLE task (id INTEGER NOT NULL, title VARCHAR(200) NOT NULL, description TEXT,
+    status VARCHAR(11) NOT NULL, priority VARCHAR(8) NOT NULL,
+    project_id INTEGER NOT NULL, assignee_id INTEGER, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id), FOREIGN KEY(project_id) REFERENCES project (id), FOREIGN KEY(assignee_id) REFERENCES user (id))
+CREATE INDEX ix_task_assignee_id / ix_task_title / ix_task_project_id
+```
+
+Видно все рішення з моделей: `status VARCHAR(11)` і `priority VARCHAR(8)`
+(не `ENUM` — `native_enum=False`), `description TEXT` без `NOT NULL`,
+`assignee_id` без `NOT NULL`, індекси там, де `index=True`, унікальний —
+на `email`.
+
 ### 9.12c. Дипломна заготовка — окремий проєкт з виправленнями
 
 Проєкт викладача — основа диплома, тому робоча копія лежить **як у
