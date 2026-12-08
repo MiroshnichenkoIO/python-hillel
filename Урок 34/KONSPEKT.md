@@ -3089,6 +3089,21 @@ File ".../sqlalchemy/sql/schema.py", line 2457, in __init__
 `dafault=TaskStatus.TODO` (рядок 90) → `default=`. Те саме — у
 `priority` (`dafault=TaskPriority.MEDIUM`).
 
+О 23:00 — повний кінець трейсбеку, як і передбачалось:
+
+```text
+File ".../sqlalchemy/sql/schema.py", line 2539, in _extra_kwargs
+    self._validate_dialect_kwargs(kwargs)
+File ".../sqlalchemy/sql/base.py", line 844, in _validate_dialect_kwargs
+    raise TypeError(
+TypeError: Additional arguments should be named <dialectname>_<argument>, got 'dafault'
+```
+
+Читати трейсбек — **знизу вгору**: останній рядок — що сталося
+(`got 'dafault'`), рядки над ним — бібліотека (`site-packages`), а
+**перший рядок з нашим файлом** (`entities.py, line 82`) — де шукати
+помилку у своєму коді.
+
 Виправлення — `"foreign_keys"` (множина) **в обох** місцях: у
 `User.assigned_tasks` і в `Task.assignee`. Після цього черга дійде до
 `as_column` / `dafault` у `Task` і `assignne` (9.12b) — у виправленій версії всі чотири вже прибрано, `init_db`
