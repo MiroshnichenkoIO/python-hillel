@@ -1502,3 +1502,274 @@ Read-Host "що" -AsSecureString | ConvertFrom-SecureString |
    (у Railway — `healthcheck.railway.app`).
 
 </details>
+
+---
+
+## 15. Перездача ДЗ 33.1 — frontend на Bootstrap і обкладинки (9 грудня 2026)
+
+Зауваження викладача: «Попрацюйте з frontend-частиною краще.
+Використовуйте Bootstrap або аналогічні фреймворки». Бекенд, деплой і
+тести він прийняв — переробляли тільки вигляд.
+
+Коміти в `lesson_33`: `e257a37` (Bootstrap, crispy-forms, обкладинки з
+Open Library), `a1475cf` (свої обкладинки в static, favicon). Після push
+CI сам прогнав тести і задеплоїв на Railway.
+
+### 15.1. Deploy link — що це
+
+**Deploy link** — адреса, за якою застосунок відкривається з інтернету
+після деплою:
+
+```text
+http://127.0.0.1:8000                                   # тільки на моєму ПК
+https://bookshop-production-026af398.up.railway.app     # з будь-якого пристрою
+```
+
+`127.0.0.1` — «цей комп'ютер»: у викладача він веде на його власний ПК.
+Тому для здачі потрібні дві посилання: **код** (GitHub, гілка) і **деплой**
+(живий сайт).
+
+Як у 1С: файлова база на диску проти бази, опублікованої на веб-сервері
+(`https://server/base/`).
+
+### 15.2. Bootstrap: що підключили і де
+
+Bootstrap — готовий набір CSS-класів і JS-компонентів. Свій CSS майже не
+пишемо, а додаємо класи до HTML.
+
+Підключення з CDN у `templates/base.html` (версії зафіксовані):
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">   <!-- свої стилі ПІСЛЯ Bootstrap -->
+...
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+```
+
+- `viewport` — без нього на телефоні сторінка показується «зменшеним
+  десктопом», адаптивність не працює.
+- `bootstrap.bundle` — JS разом з Popper: потрібен для бургер-меню,
+  випадного меню користувача і кнопки закриття повідомлень.
+- Свій `style.css` — після Bootstrap, щоб його правила перемагали.
+
+Основні класи, які знадобились:
+
+| Що | Класи |
+|---|---|
+| меню | `navbar navbar-expand-lg navbar-dark bg-dark`, `navbar-toggler` + `collapse` (бургер на телефоні) |
+| сітка каталогу | `row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4` → 1 / 2 / 3 картки в ряд |
+| картка книги | `card h-100 shadow-sm`, `card-body`, `card-footer`, `stretched-link` (клік по всій картці) |
+| кнопки | `btn btn-primary`, `btn-outline-danger`, `btn-sm`, `btn-lg`, `w-100` |
+| форма пошуку | `input-group` + `form-control` + кнопка |
+| таблиця кошика | `table align-middle`, `table-responsive` |
+| пагінація | `pagination`, `page-item active`, `page-link` |
+| повідомлення | `alert alert-success alert-dismissible fade show` + `btn-close` |
+| відступи / flex | `mb-3`, `py-4`, `gap-2`, `d-flex justify-content-between align-items-center` |
+| сховати на телефоні | `d-none d-md-table-cell`, `d-none d-md-inline` |
+| притиснути футер донизу | `body.d-flex.flex-column.min-vh-100` + `main.flex-grow-1` + `footer.mt-auto` |
+
+Теги повідомлень Django → кольори Bootstrap: `success`, `info`, `warning`
+збігаються, а `error` треба перетворити на `danger`:
+
+```django
+<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}">
+```
+
+### 15.3. Форми: django-crispy-forms
+
+`{{ form.as_p }}` дає голі `<input>` без класів. Щоб не прописувати
+`class="form-control"` кожному полю, ставимо crispy:
+
+```text
+# requirements.txt
+django-crispy-forms==2.7
+crispy-bootstrap5==2026.9
+```
+
+```python
+# settings/base.py
+INSTALLED_APPS = [..., "crispy_forms", "crispy_bootstrap5", ...]
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"
+```
+
+```django
+{% load crispy_forms_tags %}
+{{ form|crispy }}                              {# уся форма #}
+{{ cart_form.quantity|as_crispy_field }}       {# одне поле #}
+```
+
+Crispy сам додає `form-control` / `form-select`, підписи, зірочку
+обов'язкового поля і червоні помилки `is-invalid`.
+
+Ловушка: `as_crispy_field` обгортає поле в `div.mb-3`. У рядку «кількість +
+кнопка» через цей відступ кнопка з'їжджає — прибрали в CSS:
+
+```css
+.add-to-cart .mb-3 {
+    margin-bottom: 0 !important;
+}
+```
+
+### 15.4. Обкладинки: поле, а не ImageField
+
+Чому не `ImageField` з завантаженням файлу: у Railway файлова система
+контейнера **одноразова** — при кожному деплої створюється новий
+контейнер, і завантажені в `media/` файли зникають. Для `ImageField` на
+проді потрібне окреме сховище (S3, Cloudinary).
+
+Тому зберігаємо **рядок**: або посилання на картинку в інтернеті, або
+шлях до картинки в `static/` (вона потрапляє в Docker-образ і не
+зникає).
+
+```python
+# shop/models.py
+from django.templatetags.static import static
+
+
+class Book(models.Model):
+    ...
+    cover_url = models.CharField(_("обкладинка"), max_length=300, blank=True)
+
+    @property
+    def cover_src(self) -> str:
+        """Адреса обкладинки."""
+        if not self.cover_url or "://" in self.cover_url:
+            return self.cover_url          # зовнішнє посилання — як є
+        try:
+            return static(self.cover_url)  # "img/covers/kobzar.jpg" → "/static/img/covers/kobzar.<hash>.jpg"
+        except ValueError:
+            return ""                      # файла немає в маніфесті → заглушка, а не 500
+```
+
+```django
+<div class="book-cover">
+    {% if book.cover_src %}
+        <img src="{{ book.cover_src }}" alt="{{ book.title }}" loading="lazy">
+    {% else %}
+        <i class="bi bi-book"></i>
+    {% endif %}
+</div>
+```
+
+- Спершу поле було `URLField`, але `URLValidator` не пропускає шлях
+  `img/covers/...` без `https://` — менеджер не зміг би зберегти книгу у
+  формі. Тому `CharField` (міграція `0005`).
+- `try/except ValueError`: на проді `CompressedManifestStaticFilesStorage`.
+  `static()` шукає файл у `staticfiles.json` і, якщо його немає, кидає
+  `ValueError` → вся сторінка впала б з 500. У development звичайний
+  storage, там помилки немає — тому тест підміняє `url` через
+  `monkeypatch`.
+- На проді адреса виходить з хешем: `/static/img/covers/kobzar.bcc127313e29.jpg` —
+  браузер може кешувати її «назавжди», а після зміни файлу хеш інший.
+- В API — `cover_src = serializers.CharField(read_only=True)`: клієнту
+  одразу готова адреса.
+
+`object-fit: contain` — картинка вписується в блок, не обрізається і не
+розтягується:
+
+```css
+.book-cover img {
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+```
+
+### 15.5. Дані на проді — через міграцію
+
+На проді 12 книг, а доступу до бази з ПК немає (і не треба). Але
+`docker-entrypoint.sh` при старті робить `migrate` — тож дані можна
+оновити **data-міграцією**: вона один раз виконається при деплої.
+
+```python
+# shop/migrations/0005_alter_book_cover_url.py
+OLD_COVERS = ["", "https://covers.openlibrary.org/b/id/11215279-L.jpg"]
+
+
+def update_covers(apps, schema_editor) -> None:
+    """Обкладинки зі статики."""
+    Book = apps.get_model("shop", "Book")          # історична модель, не import
+    for title, url in BOOK_COVERS.items():
+        if "://" not in url:
+            Book.objects.filter(title=title, cover_url__in=OLD_COVERS).update(
+                cover_url=url
+            )
+
+
+class Migration(migrations.Migration):
+    operations = [
+        migrations.AlterField(...),
+        migrations.RunPython(update_covers, migrations.RunPython.noop),
+    ]
+```
+
+- `apps.get_model`, а не `from shop.models import Book`: у міграції модель
+  має бути такою, якою вона була **на цьому кроці**.
+- Фільтр `cover_url__in=OLD_COVERS` — не перезаписуємо те, що менеджер
+  уже ввів руками.
+- `RunPython.noop` — щоб міграцію можна було відкотити.
+- Перевірка перед push: локально `migrate shop 0004` → вставити книги
+  «як на проді» → `migrate` → подивитись результат.
+- `seed_shop` теж бере обкладинки з `BOOK_COVERS`: на чистій базі
+  міграція виконується **до** seed і книг ще не бачить.
+
+### 15.6. Пастки, на які натрапили
+
+| Пастка | Що відбувається | Рішення |
+|---|---|---|
+| `{% csrf_token %}` всередині `{% cache %}` | у кеш потрапить чужий токен → «CSRF verification failed» | форми — **поза** кешованим фрагментом |
+| `.update()` у міграції | сигнали `post_save` не викликаються → фрагменти в Redis не скидаються | старий вигляд до кінця `CACHE_TTL` (300 с) |
+| `runserver --noreload` | шаблони закешовані, правки не видно | перезапустити сервер |
+| `makemessages` по всьому проєкту | у `.po` налізли чужі рядки з `#, fuzzy` (неправильні переклади) | відкотити, нові рядки дописати руками, `msgfmt` |
+| картинки Open Library | редірект на archive.org, вантажаться 1–3 с; `loading="lazy"` — скріншот до завантаження порожній | своя картинка в `static/` вантажиться одразу |
+| `favicon.ico` 404 у консолі | браузер сам просить іконку | `<link rel="icon" href="{% static 'img/favicon.svg' %}">` |
+| категорія в картці | N+1: запит на кожну книгу | `Book.objects.select_related("category")` |
+
+Що тести тримали: `test_i18n` перевіряє тексти «Page 1 of 1», «Add to
+cart» — тому при переверстці **msgid не міняли**, лише обгортали їх у нові
+теги.
+
+### 15.7. Як у 1С
+
+| Frontend ДЗ 33.1 | 1С |
+|---|---|
+| Bootstrap-класи замість свого CSS | стилі й шрифти з конфігурації замість ручного кольору кожного поля |
+| `row-cols-*`, `d-none d-md-*` | адаптивна форма: групування і «Видимість» для мобільного клієнта |
+| crispy `{{ form\|crispy }}` | автоматично згенерована форма об'єкта |
+| `cover_url` + `static/` | картинка в загальних картинках конфігурації проти посилання на зовнішній файл |
+| data-міграція при деплої | обробник оновлення в БСП (`ОбновлениеИнформационнойБазы`), виконується при оновленні бази |
+| `try/except` у `cover_src` | `Попытка ... Исключение` навколо отримання картинки — форма відкривається і без неї |
+
+### 15.8. Питання для самоперевірки
+
+1. Навіщо `<meta name="viewport">` і що буде на телефоні без нього?
+2. Чому свій `style.css` підключаємо після Bootstrap?
+3. Чому на Railway не можна просто зробити `ImageField` з `upload_to`?
+4. Чим `URLField` завадив зберігати `img/covers/kobzar.jpg`?
+5. Чому `static()` на проді може кинути `ValueError`, а локально ні?
+6. Чому в міграції `apps.get_model`, а не імпорт моделі?
+7. Що станеться, якщо `{% csrf_token %}` опиниться всередині
+   `{% cache %}`?
+
+<details>
+<summary>Відповіді</summary>
+
+1. Без нього мобільний браузер малює сторінку шириною ~980 px і
+   зменшує — брейкпоінти `sm/md/lg` не спрацьовують.
+2. Правило з однаковою специфічністю перемагає те, що пізніше. Інакше
+   Bootstrap перезапише наші стилі.
+3. Контейнер одноразовий: після кожного деплою `media/` порожня. Потрібне
+   зовнішнє сховище (S3, Cloudinary).
+4. `URLValidator` вимагає схему (`https://`) — форма не пройшла б
+   валідацію.
+5. На проді `ManifestStaticFilesStorage` шукає файл у `staticfiles.json`;
+   в development звичайний storage просто склеює `STATIC_URL` + шлях.
+6. Міграція має працювати з моделлю такою, якою вона була на цьому кроці;
+   поточна модель могла вже змінитись (нові поля, яких ще немає в базі).
+7. Усім користувачам віддасться той самий токен з кешу → POST-форми
+   падатимуть з 403 CSRF.
+
+</details>
