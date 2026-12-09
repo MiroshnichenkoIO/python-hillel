@@ -9,6 +9,15 @@ param(
     [switch]$WithSecrets
 )
 $ErrorActionPreference = 'Continue'
+if (-not (Test-Path $Destination -PathType Container)) {
+    $drives = (Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Name):\" }) -join ', '
+    Write-Host "Папки '$Destination' немає. Доступні диски: $drives" -ForegroundColor Red
+    exit 1
+}
+if ($Extra -and -not (Test-Path $Extra -PathType Container)) {
+    Write-Host "Папки -Extra '$Extra' немає" -ForegroundColor Red
+    exit 1
+}
 $root = Split-Path $PSScriptRoot -Parent
 $stamp = Get-Date -Format 'yyyy-MM-dd'
 $python = Join-Path $root '.venv\Scripts\python.exe'

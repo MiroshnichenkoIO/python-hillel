@@ -77,7 +77,9 @@ def walk(root: Path):
 
 def main() -> None:
     target = Path(sys.argv[1]).resolve()
-    extra = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    if target.suffix.lower() != ".zip" or target.is_dir():
+        sys.exit(f"Архів має бути файлом .zip, а не {target}")
+    extra = Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] else None
     files, secrets = walk(ROOT)
     size = 0
     with zipfile.ZipFile(
