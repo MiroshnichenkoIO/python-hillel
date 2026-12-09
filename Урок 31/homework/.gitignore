@@ -1,0 +1,8 @@
+.env
+staticfiles/
+.pytest_cache/
+htmlcov/
+.coverage
+reports/
+celerybeat-schedule*
+*.log

@@ -1,0 +1,9 @@
+<nav class="navbar bg-primary" data-bs-theme="dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('catalog') }}">Книгарня</a>
+        <div class="navbar-nav flex-row gap-3">
+            <a class="nav-link" href="{{ url_for('catalog') }}">Каталог</a>
+            <a class="nav-link" href="{{ url_for('catalog', genre='поезія') }}">Поезія</a>
+        </div>
+    </div>
+</nav>

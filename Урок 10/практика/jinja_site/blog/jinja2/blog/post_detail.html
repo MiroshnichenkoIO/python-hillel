@@ -1,0 +1,12 @@
+{% extends "blog/base.html" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ post.title }}</h1>
+<p class="text-muted">{{ post.author.username }} · {{ post.created_at.strftime('%d.%m.%Y') }}</p>
+{% for paragraph in post.body.split('\n') if paragraph.strip() %}
+    <p>{{ paragraph }}</p>
+{% endfor %}
+<p><a href="{{ url('blog:post_list') }}">← до списку</a></p>
+{% endblock %}

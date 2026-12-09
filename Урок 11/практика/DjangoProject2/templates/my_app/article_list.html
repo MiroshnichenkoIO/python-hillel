@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>article list</title>
+</head>
+<body>
+    {% for message in messages %}
+        <p style="color: darkorange;"><b>{{ message }}</b></p>
+    {% endfor %}
+    <h1>Усі статті</h1>
+    <p>
+        <a href="{% url 'article_create' %}">Нова стаття</a> ·
+        <a href="{% url 'user_article_list' %}">Мої статті</a>
+    </p>
+    {% for article in articles %}
+        <p>
+            <a href="{% url 'article_detail' article.pk %}">{{ article.title }}</a>
+            — {{ article.author.username }}, {{ article.created_at|date:"d.m.Y" }}
+        </p>
+    {% empty %}
+        <p>Статей немає</p>
+    {% endfor %}
+</body>
+</html>

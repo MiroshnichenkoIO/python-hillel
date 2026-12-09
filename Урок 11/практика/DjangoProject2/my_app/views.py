@@ -1,13 +1,25 @@
+import datetime
+from decimal import Decimal
+
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import send_mail
 from django.db.models import F, Prefetch
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
+from django.views.generic import CreateView, DetailView, ListView
 
-from .forms import CourseForm, FeedbackForm, ProductForm
+from .forms import ArticleForm, CourseForm, FeedbackForm, ProductForm
 from .managers import InsufficientStock
-from .models import Course, Order, OrderItem, Product, WarehouseStock
+from .mixins import (
+    ActionLoggingMixin,
+    AuthorFormMixin,
+    NightWorkMixin,
+    OwnerQuerysetMixin,
+    PageTitleMixin,
+)
+from .models import Article, Book, Course, Order, OrderItem, Product, WarehouseStock
 from .queries import products_to_watch
 
 
@@ -25,6 +37,8 @@ def index_view(request: HttpRequest) -> HttpResponse:
         "Форма:    /products/ , /products/add/",
         "Курси:    /courses/ , /courses/add/ , /courses/<pk>/edit/",
         "Відгук:   /feedback/",
+        "Книги:    /books/ , /fbv/books/",
+        "CBV:      /cbv/",
     ])
 
 
@@ -200,3 +214,143 @@ def orders_report_view(request: HttpRequest) -> HttpResponse:
                          f"{item.quantity} × {item.price_at_order}")
         lines.append("")
     return text(lines)
+
+
+def book_list_fbv(request: HttpRequest) -> HttpResponse:
+    """Книги."""
+    books = Book.objects.all().order_by("-published_year")
+    return render(request, "my_app/book_list.html", {"books": books})
+
+
+def book_detail_fbv(request: HttpRequest, pk: int) -> HttpResponse:
+    """Книга."""
+    book = get_object_or_404(Book, pk=pk)
+    return render(request, "my_app/book_detail.html", {"book": book})
+
+
+class BookListView(ListView):
+    """List all books, or create a new book."""
+
+    model = Book
+    template_name = "my_app/book_list.html"
+    context_object_name = "books"
+    paginate_by = 5
+
+    def get_queryset(self):
+        return Book.objects.all().order_by("title")
+
+
+class BookDetailView(DetailView):
+    """Книга."""
+
+    model = Book
+    template_name = "my_app/book_detail.html"
+    context_object_name = "book"
+
+
+class UserArticleListView(
+    ActionLoggingMixin, LoginRequiredMixin, OwnerQuerysetMixin, PageTitleMixin, ListView
+):
+    """Мої статті."""
+
+    action_name = "перегляд своїх статей"
+    model = Article
+    template_name = "my_app/user_article_list.html"
+    context_object_name = "articles"
+    page_title = "Мої статті"
+
+    login_url = "/accounts/login/"
+
+
+def blog_home_view(request: HttpRequest) -> HttpResponse:
+    """Головна блогу."""
+    article = Article.objects.order_by("-created_at").first()
+    return render(request, "index.html", {"article": article})
+
+
+def about_view(request: HttpRequest) -> HttpResponse:
+    """Про мене."""
+    context = {
+        "name": "Ігор Мірошниченко",
+        "profession": "Python-розробник",
+        "skills": ["Python", "Django", "SQL", "HTML", "CSS"],
+    }
+    return render(request, "about.html", context)
+
+
+def catalog_view(request: HttpRequest) -> HttpResponse:
+    """Каталог товарів."""
+    products = [
+        {
+            "title": "Ноутбук Lenovo IdeaPad 5",
+            "description": "Легкий ноутбук з екраном 15.6 дюйма, процесором "
+                           "Ryzen 7 та 16 ГБ оперативної пам'яті для роботи.",
+            "price": Decimal("32999.00"),
+            "is_on_sale": True,
+            "created_at": datetime.date(2026, 9, 14),
+        },
+        {
+            "title": "Механічна клавіатура",
+            "description": "Клавіатура з тихими перемикачами і підсвіткою.",
+            "price": Decimal("2450.00"),
+            "is_on_sale": False,
+            "created_at": datetime.date(2026, 9, 28),
+        },
+        {
+            "title": "Монітор Dell 27",
+            "description": "Монітор 27 дюймів з IPS-матрицею, роздільністю "
+                           "2560x1440 і регулюванням висоти підставки.",
+            "price": Decimal("11800.00"),
+            "is_on_sale": True,
+            "created_at": datetime.date(2026, 10, 1),
+        },
+        {
+            "title": "Бездротова миша",
+            "description": "Тиха миша на батарейці AA, працює до 12 місяців "
+                           "без заміни елемента живлення.",
+            "price": Decimal("690.00"),
+            "is_on_sale": False,
+            "created_at": datetime.date(2026, 8, 3),
+        },
+    ]
+    return render(request, "catalog.html", {"products": products})
+
+
+def custom_page_not_found_view(request: HttpRequest, exception: Exception) -> HttpResponse:
+    """Сторінка 404."""
+    return render(request, "error/404.html", status=404)
+
+
+def custom_server_error_view(request: HttpRequest) -> HttpResponse:
+    """Сторінка 500."""
+    return render(request, "error/500.html", status=500)
+
+
+class ArticleCreateView(
+    ActionLoggingMixin, LoginRequiredMixin, AuthorFormMixin, PageTitleMixin, CreateView
+):
+    """Нова стаття."""
+
+    action_name = "створення статті"
+    model = Article
+    form_class = ArticleForm
+    template_name = "my_app/article_form.html"
+    success_url = reverse_lazy("article_list")
+    page_title = "Нова стаття"
+
+
+class ArticleListView(ActionLoggingMixin, NightWorkMixin, ListView):
+    """Усі статті."""
+
+    model = Article
+    template_name = "my_app/article_list.html"
+    context_object_name = "articles"
+    ordering = ["-created_at"]
+
+
+class ArticleDetailView(ActionLoggingMixin, NightWorkMixin, DetailView):
+    """Стаття."""
+
+    model = Article
+    template_name = "my_app/article_detail.html"
+    context_object_name = "article"

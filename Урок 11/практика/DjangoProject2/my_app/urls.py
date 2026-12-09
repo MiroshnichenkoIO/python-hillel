@@ -1,6 +1,17 @@
 from django.urls import path
 
 from .views import (
+    ArticleCreateView,
+    ArticleDetailView,
+    ArticleListView,
+    BookDetailView,
+    BookListView,
+    UserArticleListView,
+    about_view,
+    blog_home_view,
+    catalog_view,
+    book_detail_fbv,
+    book_list_fbv,
     course_create_view,
     course_delete_view,
     course_edit_view,
@@ -30,4 +41,15 @@ urlpatterns = [
     path('courses/<int:pk>/edit/', course_edit_view, name='course_edit_view'),
     path('courses/<int:pk>/delete/', course_delete_view, name='course_delete_view'),
     path('feedback/', feedback_view, name='feedback_view'),
+    path('fbv/books/', book_list_fbv, name='book-list-fbv'),
+    path('fbv/books/<int:pk>/', book_detail_fbv, name='book-detail-fbv'),
+    path('books/', BookListView.as_view(), name='book-list-cbv'),
+    path('books/<int:pk>/', BookDetailView.as_view(), name='book-detail-cbv'),
+    path('my-articles/', UserArticleListView.as_view(), name='user_article_list'),
+    path('articles/', ArticleListView.as_view(), name='article_list'),
+    path('articles/create/', ArticleCreateView.as_view(), name='article_create'),
+    path('articles/<int:pk>/', ArticleDetailView.as_view(), name='article_detail'),
+    path('blog/', blog_home_view, name='blog_home'),
+    path('about/', about_view, name='about'),
+    path('catalog/', catalog_view, name='catalog'),
 ]

@@ -1,0 +1,608 @@
+{
+  "info": {
+    "name": "core1 — JWT (урок 28)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "7492d286-a726-44d9-9ab4-e3e2c42ac06b"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8028"
+    },
+    {
+      "key": "username",
+      "value": "Admin"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "access",
+      "value": ""
+    },
+    {
+      "key": "refresh",
+      "value": ""
+    },
+    {
+      "key": "book_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Отримати токени",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/token/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "token",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set(\"access\", data.access);",
+              "pm.collectionVariables.set(\"refresh\", data.refresh);"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "2. Читати без токена — 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "3. Створити без токена — 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"title\": \"Мойсей\",\n    \"author\": \"Іван Франко\",\n    \"price\": \"120.00\",\n    \"published_date\": \"1905-01-01T00:00:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "4. Створити з токеном — 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"title\": \"Мойсей\",\n    \"author\": \"Іван Франко\",\n    \"price\": \"120.00\",\n    \"published_date\": \"1905-01-01T00:00:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test(\"Власник — хто увійшов\", function () {",
+              "    pm.expect(pm.response.json().owner).to.eql(pm.collectionVariables.get(\"username\"));",
+              "});",
+              "pm.collectionVariables.set(\"book_id\", pm.response.json().id);"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "5. Змінити свою книгу — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/{{book_id}}/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            "{{book_id}}",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"price\": \"150.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "6. Знижка на свою книгу — 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/{{book_id}}/discount/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            "{{book_id}}",
+            "discount",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"discount_percent\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "7. Без обов'язкових полів — 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"title\": \"Без автора\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "8. Зіпсований токен — 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access}}x",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "9. Новий access за refresh — 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/token/refresh/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "token",
+            "refresh",
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"refresh\": \"{{refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.collectionVariables.set(\"access\", pm.response.json().access);"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10. Видалити свою книгу — 204",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base}}/api/books/{{book_id}}/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            "{{book_id}}",
+            ""
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 204\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "11. CORS: дозволений origin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "http://localhost:3000"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Є Access-Control-Allow-Origin\", function () {",
+              "    pm.response.to.have.header(\"Access-Control-Allow-Origin\", \"http://localhost:3000\");",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "12. CORS: чужий origin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "http://evil.example"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/books/",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "books",
+            ""
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Статус 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Немає Access-Control-Allow-Origin\", function () {",
+              "    pm.response.to.not.have.header(\"Access-Control-Allow-Origin\");",
+              "});"
+            ],
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

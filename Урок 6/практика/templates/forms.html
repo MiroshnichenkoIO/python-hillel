@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <title>Форми та action</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<h1>Чотири форми — чотири варіанти action</h1>
+
+{% if message %}
+    <p class="ok">{{ message }}</p>
+{% endif %}
+
+<section>
+    <h2>1. GET: пошук</h2>
+    <p>Дані підуть у саму адресу: <code>/search?query=...</code></p>
+    <form method="get" action="/search">
+        <input name="query" placeholder="що шукаємо" value="{{ query or '' }}">
+        <button type="submit">Шукати</button>
+    </form>
+    {% if query %}
+        <p>Шукали: <strong>{{ query }}</strong>, знайдено записів: {{ found }}</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>2. POST з перенаправленням</h2>
+    <p>Правильний шлях: обробили — і відправили браузер на іншу сторінку.</p>
+    <form method="post" action="{{ url_for('add_note') }}">
+        <input name="text" placeholder="текст нотатки" required>
+        <button type="submit">Додати</button>
+    </form>
+</section>
+
+<section>
+    <h2>3. Порожній action — на цю саму адресу</h2>
+    <form method="post">
+        <input name="text" placeholder="теж нотатка" required>
+        <button type="submit">Додати сюди ж</button>
+    </form>
+</section>
+
+<section>
+    <h2>4. Завантаження файлу</h2>
+    <p>Без <code>enctype</code> прийде тільки ім'я файлу, а не сам файл.</p>
+    <form method="post" action="/upload" enctype="multipart/form-data">
+        <input name="document" type="file">
+        <button type="submit">Надіслати файл</button>
+    </form>
+</section>
+
+<section>
+    <h2>Нотатки</h2>
+    <ul>
+        {% for note in notes %}
+            <li>{{ note }}</li>
+        {% else %}
+            <li>Нотаток поки немає</li>
+        {% endfor %}
+    </ul>
+</section>
+
+</body>
+</html>

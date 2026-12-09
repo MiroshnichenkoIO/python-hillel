@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HTML за 15 хвилин</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>Анкета читача</h1>
+    <p>Сторінка показує основні теги HTML.</p>
+</header>
+
+<main>
+    <section>
+        <h2>Текст</h2>
+        <p>Це <strong>важливо</strong>, а це <em>з наголосом</em>.</p>
+        <p>Посилання: <a href="https://developer.mozilla.org/uk/">довідник MDN</a>.</p>
+    </section>
+
+    <section>
+        <h2>Списки</h2>
+        <ul>
+            <li>ненумерований пункт</li>
+            <li>ще один</li>
+        </ul>
+        <ol>
+            <li>перший крок</li>
+            <li>другий крок</li>
+        </ol>
+    </section>
+
+    <section>
+        <h2>Форма</h2>
+        {% if message %}
+            <p class="ok">{{ message }}</p>
+        {% endif %}
+
+        <form method="post" action="/form">
+            <label for="name">Ім'я</label>
+            <input id="name" name="name" type="text" required>
+
+            <label for="age">Вік</label>
+            <input id="age" name="age" type="number" min="1" max="120">
+
+            <label for="genre">Улюблений жанр</label>
+            <select id="genre" name="genre">
+                <option value="poetry">поезія</option>
+                <option value="prose">проза</option>
+                <option value="fantasy">фентезі</option>
+            </select>
+
+            <label>
+                <input name="subscribe" type="checkbox" value="yes">
+                хочу розсилку
+            </label>
+
+            <button type="submit">Надіслати</button>
+            <button type="button" id="greet">Привітатися без сервера</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Таблиця відповідей</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Ім'я</th>
+                <th>Вік</th>
+                <th>Жанр</th>
+                <th>Розсилка</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for answer in answers %}
+                <tr>
+                    <td>{{ answer.name }}</td>
+                    <td>{{ answer.age }}</td>
+                    <td>{{ answer.genre }}</td>
+                    <td>{{ "так" if answer.subscribe else "ні" }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4">Відповідей поки немає</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<footer>
+    <p>Урок 6 — приклад HTML</p>
+    <p id="clock">Час завантажується…</p>
+</footer>
+
+<script>
+    console.log("Це вбудований скрипт: виконується прямо тут.");
+</script>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+
+</body>
+</html>

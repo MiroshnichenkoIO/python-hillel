@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Анкета читача — Bootstrap</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+</head>
+<body class="bg-body-tertiary">
+
+<nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark">
+    <div class="container">
+        <a class="navbar-brand" href="/">Книгарня</a>
+        <div class="navbar-nav">
+            <a class="nav-link active" href="/">Анкета</a>
+            <a class="nav-link" href="/plain">Версія без Bootstrap</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <h1 class="h3 mb-1">Анкета читача</h1>
+            <p class="text-secondary">Та сама сторінка, але оформлена Bootstrap.</p>
+
+            {% if message %}
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endif %}
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">Заповніть анкету</div>
+                <div class="card-body">
+                    <form method="post" action="{{ url_for('submit') }}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">Ім'я</label>
+                                <input id="name" name="name" type="text"
+                                       class="form-control" placeholder="Ігор" required>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="age" class="form-label">Вік</label>
+                                <input id="age" name="age" type="number"
+                                       class="form-control" min="1" max="120">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="genre" class="form-label">Жанр</label>
+                                <select id="genre" name="genre" class="form-select">
+                                    <option value="поезія">поезія</option>
+                                    <option value="проза">проза</option>
+                                    <option value="фентезі">фентезі</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-check mt-3">
+                            <input id="subscribe" name="subscribe" type="checkbox"
+                                   value="yes" class="form-check-input">
+                            <label for="subscribe" class="form-check-label">
+                                Хочу розсилку новинок
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary mt-3">Надіслати</button>
+                        <button type="button" id="greet"
+                                class="btn btn-outline-secondary mt-3">
+                            Привітатися без сервера
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Відповіді</span>
+                    <span class="badge text-bg-secondary">{{ answers|length }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover mb-0 align-middle">
+                        <thead>
+                        <tr>
+                            <th scope="col">Ім'я</th>
+                            <th scope="col">Вік</th>
+                            <th scope="col">Жанр</th>
+                            <th scope="col">Розсилка</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for answer in answers %}
+                            <tr>
+                                <td>{{ answer.name }}</td>
+                                <td>{{ answer.age }}</td>
+                                <td>{{ answer.genre }}</td>
+                                <td>
+                                    {% if answer.subscribe %}
+                                        <span class="badge text-bg-success">так</span>
+                                    {% else %}
+                                        <span class="badge text-bg-light">ні</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary py-4">
+                                    Відповідей поки немає
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<footer class="container text-secondary small border-top py-3">
+    Урок 6 — приклад Bootstrap · <span id="clock">час завантажується…</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+
+</body>
+</html>

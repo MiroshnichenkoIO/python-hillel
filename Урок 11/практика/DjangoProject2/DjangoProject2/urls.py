@@ -19,5 +19,10 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('cbv/', include('my_app.urls_cbv')),
     path('', include('my_app.urls')),
+    path('accounts/', include('allauth.urls')),
 ]
+
+handler404 = 'my_app.views.custom_page_not_found_view'
+handler500 = 'my_app.views.custom_server_error_view'

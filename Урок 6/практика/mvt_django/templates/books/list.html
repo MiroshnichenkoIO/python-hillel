@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Книги{% endblock %}
+
+{% block content %}
+    <h1>Книги</h1>
+
+    <ul>
+        {% for book in books %}
+            <li>
+                <a href="{% url 'book_detail' book.id %}">{{ book.title }}</a>
+                — {{ book.author }}, {{ book.price }} грн
+            </li>
+        {% empty %}
+            <li>Книг поки немає</li>
+        {% endfor %}
+    </ul>
+
+    <p>Разом: {{ total }} грн</p>
+    <a href="{% url 'book_create' %}">Додати книгу</a>
+{% endblock %}

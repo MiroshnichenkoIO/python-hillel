@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <title>Книги</title>
+</head>
+<body>
+<h1>Книги</h1>
+
+{% if error %}
+    <p style="color: red">{{ error }}</p>
+{% endif %}
+
+<ul>
+    {% for book in books %}
+        <li>{{ book.title }} — {{ book.author }}, {{ "%.2f"|format(book.price) }} грн</li>
+    {% else %}
+        <li>Книг поки немає</li>
+    {% endfor %}
+</ul>
+
+<p>Разом: {{ "%.2f"|format(total) }} грн</p>
+
+<form method="post" action="/books">
+    <input name="title" placeholder="Назва">
+    <input name="author" placeholder="Автор">
+    <input name="price" placeholder="Ціна" type="number" step="0.01">
+    <button type="submit">Додати</button>
+</form>
+</body>
+</html>

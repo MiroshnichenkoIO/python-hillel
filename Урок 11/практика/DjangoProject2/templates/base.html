@@ -1,0 +1,15 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body>
+{% block content %}{% endblock %}
+<footer>
+    {% block footer %}© {{ CURRENT_YEAR }} {{ SITE_NAME }}{% endblock %}
+</footer>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "blog/base.html" %}
+
+{% block title %}Усі пости{% endblock %}
+
+{% block content %}
+<h1>Пости ({{ posts|length }})</h1>
+{% for post in posts %}
+    <article class="mb-3">
+        <h2><a href="{{ url('blog:post_detail', args=[post.pk]) }}">{{ post.title }}</a></h2>
+        <small class="text-muted">
+            {{ post.author.username }} ·
+            {{ post.created_at.strftime('%d.%m.%Y %H:%M') }} ·
+            {{ post.word_count() }} сл. ·
+            №{{ loop.index }} з {{ loop.length }}
+        </small>
+    </article>
+{% else %}
+    <p>Постів поки немає — додай у <a href="/admin/">адмінці</a>.</p>
+{% endfor %}
+{% endblock %}

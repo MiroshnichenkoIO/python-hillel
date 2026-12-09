@@ -1756,3 +1756,121 @@ HTTP Client вбудований лише в **Professional** (у виклада
 | пароль | `# @prompt` — питає щоразу | `http-client.private.env.json` (не в git) |
 | оточення (dev/prod) | `rest-client.environmentVariables` у settings.json | `http-client.env.json` |
 | безкоштовно | так | лише Professional |
+
+### 2.18. `Meta` у `Category` (викладач, 21:19)
+
+```python
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name="Category Name")
+    description = models.TextField(verbose_name="Category Description")
+
+    class Meta:
+        verbose_name = "Category"
+        verbose_name_plural = "Categories"
+```
+
+```
+python manage.py makemigrations   → books\migrations\0004_alter_category_options.py  ~ Change Meta options on category
+python manage.py migrate          → Applying books.0004_alter_category_options... OK
+```
+
+- без `verbose_name_plural` адмінка пише «Categorys» (Django просто додає `s`);
+- міграція є, хоча таблиця в БД не змінюється: Django відстежує **всі**
+  опції моделі, міграція лише запам'ятовує новий стан (`AlterModelOptions`);
+- у нас номер **`0007_alter_category_options`** (у нас більше своїх міграцій:
+  `discount`, `owner`…); поля `name`/`description` лишились з нашими
+  `verbose_name` («Назва», «Опис»), `Meta` — як у викладача.
+
+### 2.19. Підключення CORS (наше, ще до викладача)
+
+`core1/settings.py`:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "rest_framework_simplejwt",
+    "corsheaders",
+]
+
+MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',          # перший
+    "django.middleware.security.SecurityMiddleware",
+    # ...
+]
+
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+]
+```
+
+Перевірка (сервер 8028, запити 8–10 у `api.http`):
+
+| Запит | Відповідь |
+|---|---|
+| `GET` з `Origin: http://localhost:3000` | 200 + `access-control-allow-origin: http://localhost:3000` |
+| `GET` з `Origin: http://evil.example` | 200, **без** заголовка CORS → браузер відповідь скрипту не віддасть |
+| `OPTIONS` preflight (`Access-Control-Request-Method: POST`, `...-Headers: authorization, content-type`) | 200 + `allow-origin`, `allow-headers: accept, authorization, content-type, …`, `allow-methods: DELETE, GET, OPTIONS, PATCH, POST, PUT`, `max-age: 86400` |
+
+Що видно:
+- сервер **не блокує** чужий origin — відповідь 200 в обох випадках. Блокує
+  **браузер**, коли не бачить дозволу (розд. 2.11). curl/Postman/REST Client
+  отримують дані завжди;
+- `authorization` у `allow-headers` за замовчуванням — тому JWT з фронтенду
+  працює без додаткових налаштувань;
+- `max-age: 86400` — браузер запам'ятовує дозвіл на добу і не шле preflight
+  перед кожним запитом.
+
+Тести: 38 OK. Сервер перезапущено з автоперезавантаженням
+(раніше був `--noreload` — зміни `settings.py` не підхоплював).
+
+### 2.20. Готова колекція Postman — `практика/core1/core1_jwt.postman_collection.json`
+
+Імпорт: Postman → **Import** → перетягнути файл → з'явиться колекція
+**core1 — JWT (урок 28)**.
+
+Налаштування колекції (клік на назву колекції):
+- **Variables**: `base = http://127.0.0.1:8028`, `username = Admin`,
+  `password` — **порожній, вписати свій** (Current value), `access`,
+  `refresh`, `book_id` — заповнюються самі;
+- **Authorization**: Bearer Token `{{access}}` — усі запити успадковують
+  (Inherit auth from parent); запити без токена мають `No Auth`.
+
+12 запитів, у кожному — перевірка коду у вкладці **Scripts → Post-response**:
+
+| № | Запит | Очікуємо | Скрипт ще |
+|---|---|---|---|
+| 1 | `POST /api/token/` | 200 | зберігає `access`, `refresh` |
+| 2 | `GET /api/books/` без токена | 200 | |
+| 3 | `POST /api/books/` без токена | 401 | |
+| 4 | `POST /api/books/` з токеном | 201 | `owner == username`, зберігає `book_id` |
+| 5 | `PATCH /api/books/{{book_id}}/` | 200 | |
+| 6 | `POST .../{{book_id}}/discount/` | 200 | |
+| 7 | `POST` без `author` | 400 | |
+| 8 | зіпсований токен (`{{access}}x`) | 401 | |
+| 9 | `POST /api/token/refresh/` | 200 | оновлює `access` |
+| 10 | `DELETE /api/books/{{book_id}}/` | 204 | прибирає створену книгу |
+| 11 | CORS `Origin: http://localhost:3000` | 200 | є `Access-Control-Allow-Origin` |
+| 12 | CORS `Origin: http://evil.example` | 200 | немає заголовка |
+
+Усі разом: колекція → **Run** (Runner) → Run — 12 запитів підряд, зелені
+й червоні тести. Протух токен — запустити 1 ще раз.
+
+Пароль у файл колекції не записаний (поле порожнє); у Postman вписувати
+в **Current value** — воно лишається локально і не потрапляє в експорт
+чи хмару.
+
+**Пастка: «Something went wrong» при відкритті запиту після імпорту.**
+Колекція імпортувалася, усі 12 запитів видно, але клік на запит дає
+«Postman has encountered an error». Причина — Postman 11 чекає в кожному
+скрипті поля `packages` (бібліотеки пакетів Postman); у файлі, написаному
+вручну, його не було. Що виправлено у файлі:
+
+```json
+"script": {"type": "text/javascript", "exec": [...], "packages": {}, "requests": {}}
+```
+
+плюс `info._postman_id` (uuid) і `"response": []` у кожному запиті. Після
+правки: стару колекцію видалити (… → **Delete**), імпортувати файл знову.
+Якщо помилка лишилась — **Console** внизу ліворуч покаже, що саме не
+сподобалось. Запасний шлях — `api.http` (розд. 2.17), там усе працює.

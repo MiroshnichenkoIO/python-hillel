@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Про мене{% endblock %}
+
+{% block content %}
+<div class="about">
+    <h1>{{ name }}</h1>
+    <p>Професія: {{ profession }}</p>
+
+    <h2>Навички</h2>
+    <ul>
+        {% for skill in skills %}
+            <li>{{ skill }}</li>
+        {% empty %}
+            <li>Навичок ще немає</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

@@ -1,6 +1,8 @@
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-from .managers import ActiveManager, WarehouseStockManager
+from .managers import ActiveManager, CustomUserManager, WarehouseStockManager
 
 
 class Student(models.Model):
@@ -181,3 +183,64 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product.title} × {self.quantity}"
+
+
+class Book(models.Model):
+    """Книга."""
+
+    title = models.CharField("назва", max_length=200)
+    author = models.CharField("автор", max_length=100)
+    published_year = models.PositiveSmallIntegerField("рік видання")
+    price = models.DecimalField("ціна", max_digits=10, decimal_places=2, default=0)
+    description = models.TextField("опис", blank=True)
+
+    class Meta:
+        verbose_name = "книга"
+        verbose_name_plural = "книги"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Article(models.Model):
+    """Стаття."""
+
+    title = models.CharField("заголовок", max_length=200)
+    content = models.TextField("текст", blank=True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="articles",
+        verbose_name="автор",
+    )
+    created_at = models.DateTimeField("створено", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "стаття"
+        verbose_name_plural = "статті"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class CustomUser(AbstractUser):
+    """Користувач."""
+
+    email = models.EmailField(verbose_name='Email', max_length=100, unique=True)
+    phone_number = models.CharField(
+        verbose_name='Phone number',
+        max_length=20,
+        unique=True,
+        blank=True,
+        null=True,
+    )
+    is_verified = models.BooleanField(default=False, verbose_name='Verified')
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['phone_number']
+
+    objects = CustomUserManager()
+
+    def __str__(self) -> str:
+        return self.email

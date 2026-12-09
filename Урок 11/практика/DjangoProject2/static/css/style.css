@@ -1,0 +1,64 @@
+.test1 {
+    color: darkred;
+    font-weight: bold;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 40px;
+}
+
+.about {
+    max-width: 600px;
+}
+
+.about h1 {
+    color: #2c3e50;
+}
+
+.cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.card {
+    width: 260px;
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+    margin-top: 0;
+    font-size: 16px;
+}
+
+.date {
+    color: gray;
+    font-size: 13px;
+}
+
+.price {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.price.sale {
+    color: #c0392b;
+}
+
+.badge {
+    display: inline-block;
+    padding: 2px 10px;
+    background: #e74c3c;
+    color: white;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+footer {
+    margin-top: 40px;
+    color: gray;
+}

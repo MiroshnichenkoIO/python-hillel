@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load blog_extras %}
+{% block content %}
+Welcome to '{{ SITE_NAME }}!'
+
+Total of articles: {% total_articles_count %}
+
+    {{ article.title }}
+    {{ article.content|cut_words:8 }}
+    {% show_latest_articles 3 %}
+
+
+{% endblock %}
+
+{% block footer %}
+    {{ CURRENT_YEAR }} {{ SITE_NAME }}
+    All rights reserved.
+{% endblock %}

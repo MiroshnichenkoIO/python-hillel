@@ -1,11 +1,15 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 from django.db.models import Count, F, QuerySet, Sum
 from django.http import HttpRequest
 from django.utils.html import format_html
 
 from .models import (
+    Article,
+    Book,
     Category,
     Course,
+    CustomUser,
     Lesson,
     Order,
     OrderItem,
@@ -178,3 +182,35 @@ admin.site.register(Warehouse)
 admin.site.site_header = "DjangoProject2 — адміністрування"
 admin.site.site_title = "DjangoProject2"
 admin.site.index_title = "Розділи"
+
+
+@admin.register(Book)
+class BookAdmin(admin.ModelAdmin):
+    """Книги."""
+
+    list_display = ["title", "author", "published_year"]
+    search_fields = ["title", "author"]
+
+
+@admin.register(Article)
+class ArticleAdmin(admin.ModelAdmin):
+    """Статті."""
+
+    list_display = ["title", "author", "created_at"]
+    list_filter = ["author"]
+    list_select_related = ["author"]
+
+
+@admin.register(CustomUser)
+class CustomUserAdmin(UserAdmin):
+    """Користувачі."""
+
+    list_display = ["email", "username", "phone_number", "is_verified"]
+    ordering = ["email"]
+    fieldsets = UserAdmin.fieldsets + (
+        ("Додатково", {"fields": ("phone_number", "is_verified")}),
+    )
+    add_fieldsets = (
+        (None, {"fields": ("email", "username", "phone_number",
+                           "password1", "password2")}),
+    )

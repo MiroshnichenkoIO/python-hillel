@@ -29,3 +29,16 @@ Thumbs.db
 
 # База даних Django (створюється командою migrate)
 db.sqlite3
+*.log
+
+# JetBrains HTTP Client: паролі
+http-client.private.env.json
+
+# Логи браузера Playwright MCP
+.playwright-mcp/
+
+# Чужий репозиторій (клон MDN, має свій .git) — переноситься архівом
+Урок 1/homework/django/
+
+# Демо-база alembic (створюється командою)
+*.db

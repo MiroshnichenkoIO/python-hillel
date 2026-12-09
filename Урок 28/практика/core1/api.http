@@ -58,3 +58,17 @@ Content-Type: application/json
 {
     "refresh": "{{login.response.body.refresh}}"
 }
+
+### 8. CORS: дозволене походження — у відповіді Access-Control-Allow-Origin
+GET {{base}}/api/books/
+Origin: http://localhost:3000
+
+### 9. CORS: чуже походження — заголовка немає (браузер відповідь не віддав би)
+GET {{base}}/api/books/
+Origin: http://evil.example
+
+### 10. CORS preflight — що браузер питає перед POST з токеном
+OPTIONS {{base}}/api/books/
+Origin: http://localhost:3000
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type

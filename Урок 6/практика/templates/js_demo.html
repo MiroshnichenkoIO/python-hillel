@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Нотатки без перезавантаження</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+</head>
+<body class="bg-body-tertiary">
+
+<main class="container py-4" style="max-width: 640px">
+
+    <h1 class="h3">Нотатки</h1>
+    <p class="text-secondary">
+        Сторінка не перезавантажується: усе робить JavaScript через
+        <code>fetch</code>.
+    </p>
+
+    <div id="status" class="alert" hidden></div>
+
+    <form id="note-form" class="input-group mb-3">
+        <input id="text" class="form-control" placeholder="текст нотатки" autocomplete="off">
+        <button type="submit" class="btn btn-primary">Додати</button>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between">
+            <span>Список</span>
+            <span class="badge text-bg-secondary" id="counter">0</span>
+        </div>
+        <ul class="list-group list-group-flush" id="list"></ul>
+    </div>
+
+    <p class="text-secondary small mt-3">
+        Відкрий <kbd>F12</kbd> → вкладка Network і подивись, як летять запити.
+    </p>
+
+</main>
+
+<script src="{{ url_for('static', filename='notes.js') }}"></script>
+
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends "blog/base.html" %}
+
+{% block title %}Усі пости{% endblock %}
+
+{% block content %}
+<h1>Пости</h1>
+{% for post in posts %}
+    <article class="mb-3">
+        <h2><a href="{% url 'blog:post_detail' post.pk %}">{{ post.title }}</a></h2>
+        <small class="text-muted">{{ post.author.username }} · {{ post.created_at|date:"d.m.Y H:i" }}</small>
+    </article>
+{% empty %}
+    <p>Постів поки немає — додай у <a href="/admin/">адмінці</a>.</p>
+{% endfor %}
+{% endblock %}

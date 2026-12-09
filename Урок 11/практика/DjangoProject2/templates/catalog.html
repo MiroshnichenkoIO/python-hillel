@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог{% endblock %}
+
+{% block content %}
+<h1>Каталог товарів</h1>
+
+<div class="cards">
+    {% for product in products %}
+        <div class="card">
+            <h3>{{ product.title|upper }}</h3>
+            <p>{{ product.description|truncatechars:60 }}</p>
+            <p class="date">Додано: {{ product.created_at|date:"d.m.Y" }}</p>
+            {% if product.is_on_sale %}
+                <span class="badge">Знижка!</span>
+                <p class="price sale">{{ product.price }} грн</p>
+            {% else %}
+                <p class="price">{{ product.price }} грн</p>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>Товарів немає</p>
+    {% endfor %}
+</div>
+{% endblock %}

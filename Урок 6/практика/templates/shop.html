@@ -1,0 +1,71 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Книгарня — каталог{% endblock %}
+
+{% block navbar %}
+    <nav class="navbar bg-primary" data-bs-theme="dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('shop') }}">Книгарня</a>
+            <span class="navbar-text">книг у каталозі: {{ books|length }}</span>
+        </div>
+    </nav>
+{% endblock %}
+
+{% macro book_card(book) %}
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6 card-title">{{ book.title }}</h3>
+                <p class="card-text text-secondary small mb-2">
+                    {{ book.author }} · {{ book.year }} р.
+                </p>
+                <p class="card-text small">{{ book.description|short(70) }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">{{ book.price|hryvnia }}</span>
+                {% if book.price is expensive %}
+                    <span class="badge text-bg-danger">дорого</span>
+                {% else %}
+                    <span class="badge text-bg-success">доступно</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% block content %}
+    <h1 class="h3">Каталог</h1>
+
+    <form method="get" class="row g-2 my-3">
+        <div class="col-sm-8">
+            <input name="q" value="{{ query }}" class="form-control"
+                   placeholder="пошук за назвою або автором">
+        </div>
+        <div class="col-sm-4 d-grid">
+            <button class="btn btn-primary">Шукати</button>
+        </div>
+    </form>
+
+    {% if query %}
+        <p class="text-secondary">
+            Запит <strong>{{ query }}</strong> — знайдено {{ books|length }}
+            {{ "книгу" if books|length == 1 else "книг" }}.
+            <a href="{{ url_for('shop') }}">скинути</a>
+        </p>
+    {% endif %}
+
+    {% if books %}
+        <div class="row g-3">
+            {% for book in books %}
+                {{ book_card(book) }}
+            {% endfor %}
+        </div>
+
+        <p class="mt-3 text-secondary small">
+            Усього на суму {{ books|sum(attribute='price')|hryvnia }},
+            найдорожча — {{ (books|sort(attribute='price', reverse=true)|first).title }}.
+        </p>
+    {% else %}
+        <div class="alert alert-warning">Нічого не знайдено.</div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "layout/base.html" %}
+
+{% block title %}Каталог — Книгарня{% endblock %}
+
+{% macro price_badge(price) %}
+    {% if price > 200 %}
+        <span class="badge text-bg-danger">{{ "%.2f"|format(price) }} грн</span>
+    {% else %}
+        <span class="badge text-bg-success">{{ "%.2f"|format(price) }} грн</span>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+    <h1 class="h3">Каталог</h1>
+
+    <p class="text-secondary">
+        Книг у каталозі: {{ books|length }}, на суму
+        {{ books|sum(attribute='price')|round(2) }} грн.
+        {% if genre %}Фільтр: <strong>{{ genre }}</strong>.{% endif %}
+    </p>
+
+    {% if books %}
+        <div class="list-group shadow-sm">
+            {% for book in books %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ loop.index }}. {{ book.title }}</strong>
+                            <div class="text-secondary small">
+                                {{ book.author|upper }} · {{ book.genre }} ·
+                                {{ book.year }} р.
+                            </div>
+                        </div>
+                        {{ price_badge(book.price) }}
+                    </div>
+
+                    <p class="mb-0 mt-2 small">
+                        {{ book.description|truncate(60) }}
+                    </p>
+
+                    {% if loop.first %}
+                        <span class="badge text-bg-warning mt-2">новинка</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning">За таким фільтром книг немає.</div>
+    {% endif %}
+
+    <h2 class="h5 mt-4">Що вміє шаблон</h2>
+    <ul class="small text-secondary">
+        <li>Змінна без екранування небезпечна: {{ raw_html }}</li>
+        <li>Те саме, але як HTML: {{ raw_html|safe }}</li>
+        <li>Значення за замовчуванням: {{ missing|default("немає даних") }}</li>
+        <li>Дата: {{ now }}</li>
+    </ul>
+{% endblock %}

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ page_title }}</title>
+</head>
+<body>
+    <h1>{{ page_title }} — {{ request.user.username }}</h1>
+    <p><a href="{% url 'article_create' %}">Нова стаття</a></p>
+    {% for article in articles %}
+        <p>{{ article.title }} — {{ article.created_at|date:"d.m.Y" }}</p>
+    {% empty %}
+        <p>У вас ще немає статей</p>
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ article.title }}</title>
+</head>
+<body>
+    {% for message in messages %}
+        <p style="color: darkorange;"><b>{{ message }}</b></p>
+    {% endfor %}
+    <h1>{{ article.title }}</h1>
+    <p>{{ article.author.username }}, {{ article.created_at|date:"d.m.Y H:i" }}</p>
+    <p>{{ article.content|linebreaksbr }}</p>
+    <p><a href="{% url 'article_list' %}">Усі статті</a></p>
+</body>
+</html>

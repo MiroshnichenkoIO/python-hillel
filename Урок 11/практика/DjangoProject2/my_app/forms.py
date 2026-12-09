@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import Course, Product, Student
+from .models import Article, Course, Product, Student
 from .widgets import BootstrapFormMixin, PriceInput, SkuInput
 
 
@@ -123,3 +123,15 @@ class ProductForm(BootstrapFormMixin, forms.ModelForm):
                 "Товар дорожчий за 100000 не можна одразу робити активним"
             )
         return cleaned
+
+
+class ArticleForm(forms.ModelForm):
+    """Стаття."""
+
+    class Meta:
+        model = Article
+        fields = ["title", "content"]
+        widgets = {
+            "title": forms.TextInput(attrs={"class": "form-control"}),
+            "content": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
+        }
