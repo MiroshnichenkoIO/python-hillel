@@ -3259,3 +3259,32 @@ cd backend; python -m app.core.init_db      # створити таблиці
 8. Без нього SQLAlchemy зберігає **імена** членів (`TODO`), з ним — значення (`todo`), як у API.
 9. `./` — відносно папки запуску: з кореня і з `backend` — різні файли.
 10. Знизу вгору: останній рядок — що сталося, перший рядок з нашим файлом — де виправляти.
+
+---
+
+## 11. Фінальний проєкт — ДЗ 34.1
+
+Захищається як диплом: показ живого сайту, архітектура, питання.
+
+**Завдання (коротко):** два окремі Django-проєкти з REST API між ними.
+ProjectA — книжковий магазин з усіх попередніх ДЗ; ProjectB — додатковий
+сервіс (warehouse management, analytics або payment gateway). Обидва:
+Django 4.2+, DRF, PostgreSQL, Redis, Celery, Docker Compose, NGINX,
+Gunicorn. Обов'язково: Custom User, permissions & groups, CBV з
+наслідуванням, JWT, Celery, i18n (2+ мови), кешування, Bootstrap;
+міжсервісні запити з error handling і logging; coverage ≥ 70 %; CI/CD,
+прод, Sentry; README з архітектурною діаграмою, Swagger. Опціонально —
+SPA (React + Vite + TypeScript або Vue 3) з роутингом, state management,
+axios interceptors.
+
+**Важливо:** у класі викладач почав диплом на FastAPI
+(`fullstack_task_manager`, розділ 9), а завдання вимагає **два Django**.
+Перевіряють за текстом завдання → обидва проєкти на Django; з уроку
+беремо ідеї: шари (окремий клієнт для іншого сервісу), мережі
+`edge` / `internal` (розділ 4.6), порядок старту в compose (розділ 6.3).
+
+**Обрано:** ProjectB — склад + аналітика залишків (швидкість продажів,
+на скільки днів вистачить, сегменти Stock / OverStock / DeadStock).
+Резервів немає — тільки прихід і відвантаження.
+
+Повний опис проєкту — [ДИПЛОМ.md](ДИПЛОМ.md).
