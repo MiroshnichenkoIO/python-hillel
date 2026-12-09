@@ -4,7 +4,13 @@
     {% trans "Помилка оплати" %}
 {% endblock %}
 {% block content %}
-    <h2>{% trans "Помилка оплати" %}</h2>
-    <p>{{ error }}</p>
-    <a href="{% url 'cart:cart_detail' %}">{% trans "До кошика" %}</a>
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="alert alert-danger">
+                <h2 class="h4 alert-heading"><i class="bi bi-exclamation-octagon me-1"></i>{% trans "Помилка оплати" %}</h2>
+                <p class="mb-0">{{ error }}</p>
+            </div>
+            <a class="btn btn-outline-secondary" href="{% url 'cart:cart_detail' %}">{% trans "До кошика" %}</a>
+        </div>
+    </div>
 {% endblock %}

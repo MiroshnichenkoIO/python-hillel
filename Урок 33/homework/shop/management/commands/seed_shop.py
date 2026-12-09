@@ -3,6 +3,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from shop.covers import BOOK_COVERS
 from shop.models import Book, Category
 
 
@@ -46,6 +47,7 @@ class Command(BaseCommand):
                     "price": price,
                     "stock": stock,
                     "category": category_objects[slug],
+                    "cover_url": BOOK_COVERS.get(title, ""),
                 },
             )
             if was_created:

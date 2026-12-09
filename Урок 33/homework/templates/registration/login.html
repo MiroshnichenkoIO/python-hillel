@@ -1,12 +1,22 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n crispy_forms_tags %}
 {% block content %}
-    <h2>{% trans "Вхід" %}</h2>
-
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">{% trans "Увійти" %}</button>
-    </form>
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-4 text-center"><i class="bi bi-person-circle me-1"></i>{% trans "Вхід" %}</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        <input type="hidden" name="next" value="{{ next }}">
+                        <button type="submit" class="btn btn-primary w-100">{% trans "Увійти" %}</button>
+                    </form>
+                    <p class="text-center small mt-3 mb-0">
+                        <a href="{% url 'users:register' %}">{% trans "Реєстрація" %}</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

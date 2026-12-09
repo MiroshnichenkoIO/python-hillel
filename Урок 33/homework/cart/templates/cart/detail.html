@@ -4,28 +4,68 @@
     {% trans "Кошик" %}
 {% endblock %}
 {% block content %}
-    <h2>{% trans "Кошик" %}</h2>
-
-    {% for item in cart %}
-        <article class="card">
-            <h3>{{ item.book.title }}</h3>
-            <p>{{ item.quantity }} {% trans "шт." %} x {{ item.price }} {% trans "грн" %} = {{ item.total_price }} {% trans "грн" %}</p>
-            <form method="post" action="{% url 'cart:cart_remove' item.book.id %}">
-                {% csrf_token %}
-                <button type="submit">{% trans "Прибрати" %}</button>
-            </form>
-        </article>
-    {% empty %}
-        <p>{% trans "Кошик порожній" %}</p>
-    {% endfor %}
+    <h2 class="mb-4"><i class="bi bi-cart3 me-1"></i>{% trans "Кошик" %}</h2>
 
     {% if cart|length > 0 %}
-        <p>{% trans "Разом" %}: {{ cart.get_total_price }} {% trans "грн" %}</p>
-        <form method="post" action="{% url 'cart:cart_clear' %}">
-            {% csrf_token %}
-            <button type="submit">{% trans "Очистити кошик" %}</button>
-        </form>
-        <a href="{% url 'orders:order_create' %}">{% trans "Оформити замовлення" %}</a>
+        <div class="card shadow-sm mb-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{% trans "Книга" %}</th>
+                            <th class="text-center">{% trans "Кількість" %}</th>
+                            <th class="text-end d-none d-md-table-cell">{% trans "Ціна" %}</th>
+                            <th class="text-end">{% trans "Сума" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart %}
+                            <tr>
+                                <td><a href="{% url 'shop:book_detail' item.book.id %}">{{ item.book.title }}</a></td>
+                                <td class="text-center">{{ item.quantity }} {% trans "шт." %}</td>
+                                <td class="text-end text-nowrap d-none d-md-table-cell">{{ item.price }} {% trans "грн" %}</td>
+                                <td class="text-end text-nowrap fw-semibold">{{ item.total_price }} {% trans "грн" %}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'cart:cart_remove' item.book.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="{% trans 'Прибрати' %}">
+                                            <i class="bi bi-x-lg"></i> <span class="d-none d-md-inline">{% trans "Прибрати" %}</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="2" class="text-end">{% trans "Разом" %}:</th>
+                            <th class="d-none d-md-table-cell"></th>
+                            <th class="text-end text-nowrap fs-5 text-success">{{ cart.get_total_price }} {% trans "грн" %}</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div class="d-flex gap-2 align-items-center">
+                <a class="btn btn-outline-secondary" href="{% url 'shop:book_list' %}">{% trans "До каталогу" %}</a>
+                <form method="post" action="{% url 'cart:cart_clear' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">{% trans "Очистити кошик" %}</button>
+                </form>
+            </div>
+            <a class="btn btn-success btn-lg" href="{% url 'orders:order_create' %}">
+                {% trans "Оформити замовлення" %} <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cart-x display-1 text-secondary"></i>
+            <p class="fs-5 mt-3">{% trans "Кошик порожній" %}</p>
+            <a class="btn btn-primary" href="{% url 'shop:book_list' %}">{% trans "До каталогу" %}</a>
+        </div>
     {% endif %}
-    <a href="{% url 'shop:book_list' %}">{% trans "До каталогу" %}</a>
 {% endblock %}

@@ -393,3 +393,21 @@ msgstr "phone"
 #: .\users\models.py:13
 msgid "користувачі"
 msgstr "users"
+
+msgid "В наявності"
+msgstr "In stock"
+
+msgid "Немає в наявності"
+msgstr "Out of stock"
+
+msgid "Скасувати"
+msgstr "Cancel"
+
+msgid "Сума"
+msgstr "Total"
+
+msgid "Ваше замовлення"
+msgstr "Your order"
+
+msgid "обкладинка"
+msgstr "cover"
