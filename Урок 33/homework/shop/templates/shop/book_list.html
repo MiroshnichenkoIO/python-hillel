@@ -24,7 +24,7 @@
                     {% cache cache_ttl book_card book.pk LANGUAGE_CODE %}
                         <div class="book-cover">
                             {% if book.cover_url %}
-                                <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
+                                <img src="{{ book.cover_src }}" alt="{{ book.title }}" loading="lazy">
                             {% else %}
                                 <i class="bi bi-book"></i>
                             {% endif %}

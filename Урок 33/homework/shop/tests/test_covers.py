@@ -1,6 +1,7 @@
 from io import StringIO
 
 import pytest
+from django.contrib.staticfiles.storage import StaticFilesStorage
 from django.core.management import call_command
 from django.urls import reverse
 
@@ -39,3 +40,28 @@ class TestCovers:
         call_command("seed_shop", stdout=StringIO())
         book = Book.objects.get(title="Смерть на Нілі")
         assert book.cover_url == BOOK_COVERS["Смерть на Нілі"]
+
+    def test_static_cover(self, client) -> None:
+        """Обкладинка зі статики."""
+        book = BookFactory(cover_url="img/covers/kobzar.jpg")
+        assert book.cover_src == "/static/img/covers/kobzar.jpg"
+        response = client.get(reverse("shop:book_detail", args=[book.pk]))
+        assert (
+            'src="/static/img/covers/kobzar.jpg"' in response.content.decode()
+        )
+
+    def test_missing_static_cover(self, monkeypatch) -> None:
+        """Немає файлу."""
+
+        def fail(self, name: str) -> str:
+            raise ValueError(name)
+
+        monkeypatch.setattr(StaticFilesStorage, "url", fail)
+        book = BookFactory(cover_url="img/covers/nope.jpg")
+        assert book.cover_src == ""
+
+    def test_api_cover_src(self, client) -> None:
+        """API."""
+        book = BookFactory(cover_url="img/covers/kobzar.jpg")
+        response = client.get(f"/api/books/{book.pk}/")
+        assert response.json()["cover_src"] == "/static/img/covers/kobzar.jpg"

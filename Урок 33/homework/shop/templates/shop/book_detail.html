@@ -15,7 +15,7 @@
         <div class="row g-0">
             <div class="col-md-4 book-cover book-cover-lg rounded-start">
                 {% if book.cover_url %}
-                    <img src="{{ book.cover_url }}" alt="{{ book.title }}">
+                    <img src="{{ book.cover_src }}" alt="{{ book.title }}">
                 {% else %}
                     <i class="bi bi-book"></i>
                 {% endif %}

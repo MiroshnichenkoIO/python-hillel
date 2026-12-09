@@ -42,6 +42,7 @@ class BookSerializer(serializers.ModelSerializer):
     category_id = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(), source="category", write_only=True
     )
+    cover_src = serializers.CharField(read_only=True)
 
     class Meta:
         model = Book
@@ -53,6 +54,7 @@ class BookSerializer(serializers.ModelSerializer):
             "description",
             "stock",
             "cover_url",
+            "cover_src",
             "category",
             "category_id",
             "created_at",
