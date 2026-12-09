@@ -1,4 +1,5 @@
 from django.db import models
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
@@ -26,7 +27,7 @@ class Book(models.Model):
     price = models.DecimalField(_("ціна"), max_digits=10, decimal_places=2)
     description = models.TextField(_("опис"), blank=True)
     stock = models.PositiveIntegerField(_("залишок"), default=0)
-    cover_url = models.URLField(_("обкладинка"), blank=True)
+    cover_url = models.CharField(_("обкладинка"), max_length=300, blank=True)
     created_at = models.DateTimeField(_("створено"), auto_now_add=True)
     category = models.ForeignKey(
         Category,
@@ -42,6 +43,16 @@ class Book(models.Model):
     def __str__(self) -> str:
         """Назва книги."""
         return self.title
+
+    @property
+    def cover_src(self) -> str:
+        """Адреса обкладинки."""
+        if not self.cover_url or "://" in self.cover_url:
+            return self.cover_url
+        try:
+            return static(self.cover_url)
+        except ValueError:
+            return ""
 
     def get_absolute_url(self) -> str:
         """Сторінка книги."""
