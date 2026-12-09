@@ -16,6 +16,7 @@
 | 11 | віртуалізація, контейнеризація, гіпервізор |
 | 12 | 9 кроків деплою (схема викладача) |
 | 13 | підсумок уроку |
+| 14 | розбір ДЗ 33.1: settings, CI/CD, Docker Hub, Railway + Neon + Upstash |
 
 ---
 
@@ -1191,3 +1192,313 @@ docker load -i shop.tar
 | `migrate` | оновлення конфігурації бази даних |
 | nginx | IIS / Apache з публікацією |
 | моніторинг | журнал реєстрації, технологічний журнал |
+
+---
+
+## 14. Розбір ДЗ 33.1 — деплой bookshop (9 грудня 2026)
+
+Завдання: GitHub Actions (flake8, black, pytest + coverage, Docker image →
+Docker Hub), settings base/development/production, прод-налаштування
+через `.env`, деплой на Railway/Heroku/Render з PostgreSQL і Redis у
+хмарі, Gunicorn + WhiteNoise, health check, бейджі в README.
+
+Основа — bookshop з ДЗ 31.1, копія в `Урок 33/homework`, гілка
+`lesson_33`. Живий сайт:
+https://bookshop-production-026af398.up.railway.app
+
+### 14.1. Схема, яка вийшла
+
+```text
+git push (lesson_33)
+   │
+   ▼
+GitHub Actions ──► lint: black --check, flake8
+                   │
+                   ▼
+                   test: pytest --cov (сервіси postgres:16 і redis:7)
+                   │            └─► бейдж покриття (гілка badges)
+                   ▼
+                   docker: build → push igormiro78/bookshop:<sha> і :latest
+                   │
+                   ▼
+                   deploy: Railway API — «візьми образ <sha>» → deploy
+                   │       → чекаємо /health/ = 200
+                   ▼
+Railway (контейнер: gunicorn + WhiteNoise)
+   ├── PostgreSQL — Neon (Франкфурт)
+   └── Redis      — Upstash (Франкфурт, rediss:// з TLS)
+```
+
+Хмара тут — **три різні сервіси**: застосунок у Railway, база в Neon,
+кеш в Upstash. Вони знаходять одне одного лише за адресами з
+`DATABASE_URL` і `REDIS_URL` — це і є «код один, налаштування різні».
+
+### 14.2. Settings: пакет замість файлу
+
+```text
+bookshop/settings/
+├── __init__.py        # порожній
+├── base.py            # спільне: apps, middleware, БД, кеш, DRF, Celery
+├── development.py     # DEBUG=True, debug_toolbar, лог у файл
+└── production.py      # DEBUG=False, безпека, WhiteNoise-сховище
+```
+
+```python
+# development.py
+from .base import *  # noqa: F401,F403
+from .base import INSTALLED_APPS, MIDDLEWARE, env
+
+DEBUG = env.bool("DEBUG", default=True)
+INSTALLED_APPS = [*INSTALLED_APPS, "debug_toolbar"]
+```
+
+- `BASE_DIR` став на рівень глибше: `Path(__file__).resolve().parent.parent.parent`.
+- Хто що підхоплює за замовчуванням: `manage.py`, `celery.py`,
+  `pytest.ini` → `development`; `wsgi.py`, `asgi.py`, Dockerfile →
+  `production`. Перебити можна змінною `DJANGO_SETTINGS_MODULE`.
+- `from .base import *` — єдине місце, де «зірочка» доречна; flake8
+  глушимо `# noqa: F401,F403`, а потрібні імена імпортуємо явно.
+- **Не змінювати словник з base на місці.** `DATABASES["default"]["CONN_MAX_AGE"] = 60`
+  у production змінило б той самий об'єкт, який бачить development
+  (це один словник). Правильно — новий словник:
+
+```python
+DATABASES = {
+    "default": {
+        **DATABASES["default"],
+        "CONN_MAX_AGE": env.int("CONN_MAX_AGE", default=60),
+        "CONN_HEALTH_CHECKS": True,
+    },
+}
+```
+
+### 14.3. Змінні середовища: django-environ
+
+```python
+env = environ.Env()
+environ.Env.read_env(BASE_DIR / ".env")
+
+DATABASES = {
+    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+}
+DEBUG = env.bool("DEBUG", default=False)
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost"])
+```
+
+- Один рядок `DATABASE_URL` замість п'яти `POSTGRES_*` — так дають
+  адресу всі хмари (Neon, Railway, Render, Heroku).
+- `env.bool("DEBUG")` правильно розуміє `"False"` — пастка
+  `bool("False") == True` з розділу 13.2 закрита.
+- `read_env` **не перезаписує** змінні, які вже задані в оточенні
+  (тест чи CI може підставити свої).
+
+### 14.4. Production: безпека
+
+```python
+DEBUG = False
+SECRET_KEY = env("SECRET_KEY")              # без default — впаде, якщо не задано
+USE_HTTPS = env.bool("USE_HTTPS", default=True)
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = USE_HTTPS
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]     # health check ходить по HTTP
+SESSION_COOKIE_SECURE = USE_HTTPS
+CSRF_COOKIE_SECURE = USE_HTTPS
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600) * USE_HTTPS
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+```
+
+- `USE_HTTPS=False` — для локального `docker compose` по `http://localhost`:
+  інакше secure-cookie не працюють і вхід ламається.
+- Перевірка: `manage.py check --deploy` з прод-налаштуваннями. Лишилося
+  тільки попередження W021 про HSTS preload — свідомо: preload для
+  тимчасового домену `*.up.railway.app` не потрібен.
+- На живому сайті заголовки видно через `curl -I`: HSTS, `X-Frame-Options:
+  DENY`, `nosniff`, cookie з `Secure; HttpOnly`; `http://` → 301 на `https://`.
+
+**Django 6.1 і пошта.** У 6.1 пошта налаштовується через `MAILERS`, а
+старі `EMAIL_HOST` тощо **заборонено** поруч із ним:
+`ImproperlyConfigured: Deprecated email settings are not allowed when MAILERS is defined`.
+Тому змінні названо `SMTP_HOST`, `SMTP_USER`… А якщо SMTP не задано —
+лишається консольний бекенд, і перевірку `mail.E001` вимкнено явно
+(`SILENCED_SYSTEM_CHECKS`), а не мовчки.
+
+### 14.5. Gunicorn і WhiteNoise
+
+```python
+# gunicorn.conf.py
+bind = f"0.0.0.0:{os.getenv('PORT', '8000')}"   # хмара сама каже порт
+workers = int(os.getenv("WEB_CONCURRENCY", "3"))
+threads = int(os.getenv("GUNICORN_THREADS", "2"))
+timeout = 30
+max_requests = 1000          # перезапуск воркера — захист від витоків пам'яті
+max_requests_jitter = 100    # щоб не всі воркери перезапускались разом
+accesslog = "-"              # лог у stdout — його збирає платформа
+```
+
+На безкоштовному плані 512 МБ: `WEB_CONCURRENCY=2`, інакше воркерів
+стане `cpu*2+1` і пам'яті не вистачить.
+
+WhiteNoise — роздача статики самим Django-процесом, без nginx:
+
+```python
+MIDDLEWARE = [..., "django.middleware.security.SecurityMiddleware",
+              "whitenoise.middleware.WhiteNoiseMiddleware", ...]   # одразу після Security
+
+STORAGES = {"staticfiles": {
+    "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
+```
+
+`collectstatic` — **при збиранні образу** (`RUN SECRET_KEY=build-only python manage.py collectstatic`),
+у файлах хеш в імені (`style.4cd6b154ee9f.css`) і заголовок
+`Cache-Control: max-age=315360000, immutable` — браузер кешує на рік,
+а нова версія CSS має нове ім'я.
+
+### 14.6. Health check
+
+```python
+def health(request: HttpRequest) -> JsonResponse:
+    checks = {"database": check_database(), "cache": check_cache()}
+    healthy = all(checks.values())
+    return JsonResponse({...}, status=200 if healthy else 503)
+```
+
+- База — `SELECT 1`, кеш — `set` + `get`. Будь-який збій → `503`, і
+  платформа не пустить нову версію в роботу.
+- Тести: усе працює → 200; `connection.cursor` кидає виняток → 503;
+  `cache.set` кидає виняток → 503 (через `unittest.mock.patch`).
+- Платформа стукає на `/health/` зі своїм `Host`: Railway —
+  `healthcheck.railway.app`. Його треба додати в `ALLOWED_HOSTS`, інакше
+  Django відповість 400 і деплой «впаде», хоча сайт живий.
+
+### 14.7. Dockerfile для продакшну
+
+```dockerfile
+ENV DJANGO_SETTINGS_MODULE=bookshop.settings.production
+RUN SECRET_KEY=build-only python manage.py collectstatic --noinput \
+    && useradd --create-home appuser && chown -R appuser /app
+USER appuser                                   # не від root
+HEALTHCHECK CMD python -c "...urlopen('http://localhost:8000/health/')"
+CMD ["gunicorn", "bookshop.wsgi:application", "-c", "gunicorn.conf.py"]
+```
+
+`docker-entrypoint.sh` перед gunicorn робить `migrate` — на
+безкоштовних планах окремої «pre-deploy команди» немає.
+
+### 14.8. GitHub Actions
+
+Файл має лежати **в корені репозиторію** (`.github/workflows/django.yml`),
+а не в папці уроку — інакше GitHub його не бачить. Тому:
+
+```yaml
+on:
+  push:
+    branches: [lesson_33]
+    paths: ["Урок 33/homework/**", ".github/workflows/django.yml"]
+defaults:
+  run:
+    working-directory: "Урок 33/homework"
+```
+
+Ланцюжок через `needs:` — `lint → test → docker → deploy`; впав лінт —
+тести навіть не запускаються.
+
+- **Тести на справжніх PostgreSQL і Redis** — блок `services:` у job;
+  `DATABASE_URL`/`REDIS_URL` вказують на `localhost`.
+- `--cov-fail-under=80` — покриття нижче 80% валить збірку (у нас 98%).
+- **Секрети** (`DOCKERHUB_TOKEN`, `RAILWAY_TOKEN`) — тільки
+  `${{ secrets.… }}`; у логах GitHub їх маскує зірочками.
+- Тег образу — `${{ github.sha }}`: деплоїться **саме той образ**, що
+  пройшов тести, а не «якийсь latest».
+
+### 14.9. Бейджі
+
+| Бейдж | Звідки |
+|---|---|
+| build | `…/actions/workflows/django.yml/badge.svg?branch=lesson_33` — сам GitHub |
+| coverage | workflow пише `coverage.json` у гілку `badges`, shields.io малює (`img.shields.io/endpoint?url=…`) |
+| docker | `img.shields.io/docker/image-size/igormiro78/bookshop` |
+| railway | `img.shields.io/website?url=…/health/` — онлайн чи ні |
+
+### 14.10. Пастки, на які наступили
+
+| Пастка | Що сталося | Як вирішили |
+|---|---|---|
+| `genbadge` у CI | `No module named 'pkg_resources'` — новий setuptools його прибрав | бейдж через JSON для shields.io, без пакета |
+| ручний запуск workflow | `github.event_name` = `workflow_dispatch`, а умова була `== 'push'` — push образу пропускався | умова `!= 'pull_request'` |
+| `.env` для compose з `db`/`redis` | `read_env` підхопив його і в звичайних тестах → 127 помилок «host db не знайдено» | файл для compose — `.env.docker` |
+| Django 6.1 `MAILERS` | `EMAIL_HOST` поруч заборонено | змінні `SMTP_*` |
+| Render | Blueprint, Postgres і навіть API (402) вимагають картку | Railway (trial без картки) |
+| Render Root Directory | кирилиця `Урок 33` не проходить перевірку `^[A-Za-z0-9-_./ ]*$` | — (перейшли на Railway з готовим образом) |
+| Railway health check | `Host: healthcheck.railway.app` → 400 | додали в `ALLOWED_HOSTS` при `RAILWAY_ENVIRONMENT` |
+| `seed_shop` на проді | створює `admin/admin` і `pass12345` — відкрита адмінка | залили тільки категорії й книги |
+| Neon: два рядки | `-pooler` (PgBouncer) не дружить з `CONN_MAX_AGE` і серверними курсорами | рядок **без** `-pooler` |
+| Upstash: вкладка REST | це HTTP-API, не Redis-протокол | вкладка TCP, адреса `rediss://` (з TLS) |
+| токени | повний показують **один раз**; у списку — `rlwy_wksp_****` | копіювати у вікні створення |
+
+### 14.11. Секрети: як не засвітити пароль
+
+- У GitHub — `gh secret set NAME` (питає значення прихованим вводом).
+- На своєму ПК — файл, зашифрований Windows (DPAPI), розшифрувати
+  може тільки ваш обліковий запис:
+
+```powershell
+Read-Host "що" -AsSecureString | ConvertFrom-SecureString |
+    Set-Content "$env:USERPROFILE\.ssh\name.dpapi"
+```
+
+- Після роботи — файли видалити, тимчасові токени відкликати (Render
+  API key, Railway account token). Лишаються тільки ті, якими працює CI.
+- GitHub при вході через нього в сторонні сервіси вимагає **2FA** —
+  QR-код і setup key не показувати нікому (це і є секрет).
+
+### 14.12. Як у 1С
+
+| ДЗ 33.1 | 1С |
+|---|---|
+| settings base / development / production | одна конфігурація, різні параметри робочої і тестової бази |
+| GitHub Actions: lint → test → build → deploy | перевірка конфігурації → тести → збирання `.cf` → оновлення робочої бази |
+| образ з тегом `<sha>` | `.cf` конкретної версії зі сховища |
+| Docker Hub | сховище конфігурацій / каталог поставок |
+| health check `/health/` | перевірка, що база відкривається і сервіс публікації відповідає |
+| Neon / Upstash окремо від Railway | СУБД на окремому сервері від сервера 1С |
+| секрети в `secrets` / DPAPI | паролі не в модулях, а в захищеному сховищі |
+
+### 14.13. Питання для самоперевірки
+
+1. Чому `.github/workflows` лежить у корені репозиторію, а не в
+   `Урок 33/homework`? Як тоді job потрапляє в папку проєкту?
+2. Що станеться з `development`, якщо в `production.py` написати
+   `DATABASES["default"]["CONN_MAX_AGE"] = 60`?
+3. Навіщо `SECURE_REDIRECT_EXEMPT = [r"^health/$"]`?
+4. Чому деплоїмо образ з тегом `<sha>`, а не `latest`?
+5. Чим рядок Neon з `-pooler` відрізняється від рядка без нього? Який
+   брати для Django з `CONN_MAX_AGE`?
+6. Чому `seed_shop` не можна запускати на публічному проді?
+7. Health check повертає 400, а сайт у браузері відкривається. Що
+   перевірити першим?
+
+<details>
+<summary>Відповіді</summary>
+
+1. GitHub шукає workflow тільки в корені. У job —
+   `defaults.run.working-directory: "Урок 33/homework"`, у docker —
+   `context: Урок 33/homework`.
+2. Змінився б той самий словник, що й у base/development (`import *` не
+   копіює, а дає посилання) — налаштування «протекли» б у dev і тести.
+3. Платформа перевіряє здоров'я по HTTP всередині мережі; редирект 301
+   на HTTPS вона вважала б помилкою.
+4. `<sha>` — той самий образ, що пройшов тести в цьому запуску; `latest`
+   могли перезаписати, і платформа могла б узяти старий з кешу.
+5. `-pooler` іде через PgBouncer у режимі транзакцій: тримати з'єднання
+   (`CONN_MAX_AGE`) і серверні курсори він не вміє. Беремо прямий — без
+   `-pooler`.
+6. Він створює суперкористувача `admin` / `admin` — будь-хто зайде в
+   адмінку.
+7. `ALLOWED_HOSTS`: перевірка платформи приходить зі своїм `Host`
+   (у Railway — `healthcheck.railway.app`).
+
+</details>
