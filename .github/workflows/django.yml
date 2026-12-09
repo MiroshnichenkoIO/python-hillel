@@ -1,0 +1,234 @@
+name: Django CI/CD
+
+on:
+  push:
+    branches: [lesson_33]
+    paths:
+      - "Урок 33/homework/**"
+      - ".github/workflows/django.yml"
+  pull_request:
+    branches: [lesson_33]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+  APP_DIR: "Урок 33/homework"
+
+defaults:
+  run:
+    working-directory: "Урок 33/homework"
+
+jobs:
+  lint:
+    name: Lint (flake8, black)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install linters
+        run: pip install black==26.12.0 flake8==7.5.0
+
+      - name: Black
+        run: black --check --diff .
+
+      - name: Flake8
+        run: flake8 .
+
+  test:
+    name: Tests (pytest + coverage)
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bookshop
+          POSTGRES_USER: bookshop
+          POSTGRES_PASSWORD: bookshop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bookshop"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: bookshop.settings.development
+      DATABASE_URL: postgres://bookshop:bookshop@localhost:5432/bookshop
+      REDIS_URL: redis://localhost:6379/1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: "${{ env.APP_DIR }}/requirements*.txt"
+
+      - name: Install dependencies
+        run: pip install -r requirements.dev.txt
+
+      - name: Django checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Pytest
+        run: >-
+          pytest
+          --cov
+          --cov-report=term
+          --cov-report=xml
+          --cov-fail-under=80
+
+      - name: Coverage badge
+        shell: python
+        working-directory: "Урок 33/homework"
+        run: |
+          import json
+          import xml.etree.ElementTree as ET
+
+          rate = float(ET.parse("coverage.xml").getroot().get("line-rate"))
+          percent = round(rate * 100)
+          color = "brightgreen" if percent >= 90 else "yellow"
+          badge = {
+              "schemaVersion": 1,
+              "label": "coverage",
+              "message": f"{percent}%",
+              "color": color,
+          }
+          with open("coverage.json", "w") as file:
+              json.dump(badge, file)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            ${{ env.APP_DIR }}/coverage.xml
+            ${{ env.APP_DIR }}/coverage.json
+
+  coverage-badge:
+    name: Publish coverage badge
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: /tmp/coverage
+
+      - name: Push badge to badges branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin badges; then
+            git fetch origin badges
+            git switch badges
+          else
+            git switch --orphan badges
+            git rm -rf --quiet . || true
+          fi
+          cp /tmp/coverage/coverage.json coverage.json
+          git add coverage.json
+          git commit -m "coverage badge" || exit 0
+          git push origin badges
+
+  docker:
+    name: Build and push Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.APP_DIR }}
+          push: ${{ github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != '' }}
+          tags: |
+            ${{ env.DOCKERHUB_USERNAME || 'local' }}/bookshop:latest
+            ${{ env.DOCKERHUB_USERNAME || 'local' }}/bookshop:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Railway
+    needs: docker
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE_ID: f22460da-0bc8-46a8-96bc-894371a2c3b1
+      RAILWAY_ENVIRONMENT_ID: 69be1254-7c54-4311-b44d-68527b1b6d9b
+      IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/bookshop:${{ github.sha }}
+      APP_URL: https://bookshop-production-026af398.up.railway.app
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Deploy image to Railway
+        if: env.RAILWAY_TOKEN != ''
+        run: |
+          railway() {
+            curl -fsS https://backboard.railway.com/graphql/v2 \
+              -H "Project-Access-Token: $RAILWAY_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$1"
+            echo
+          }
+          railway "$(jq -n --arg s "$RAILWAY_SERVICE_ID" \
+            --arg e "$RAILWAY_ENVIRONMENT_ID" --arg img "$IMAGE" '{
+            query: "mutation($s:String!,$e:String!,$i:ServiceInstanceUpdateInput!){serviceInstanceUpdate(serviceId:$s,environmentId:$e,input:$i)}",
+            variables: {s: $s, e: $e, i: {source: {image: $img}}}}')"
+          railway "$(jq -n --arg s "$RAILWAY_SERVICE_ID" \
+            --arg e "$RAILWAY_ENVIRONMENT_ID" '{
+            query: "mutation($s:String!,$e:String!){serviceInstanceDeployV2(serviceId:$s,environmentId:$e)}",
+            variables: {s: $s, e: $e}}')"
+
+      - name: Wait for new version
+        if: env.RAILWAY_TOKEN != ''
+        run: |
+          sleep 30
+          for i in $(seq 1 30); do
+            if curl -fsS "$APP_URL/health/"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
