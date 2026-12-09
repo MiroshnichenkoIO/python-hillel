@@ -1,10 +1,19 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block content %}
-    <h2>{% blocktrans with title=book.title %}Видалити {{ title }}?{% endblocktrans %}</h2>
-
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit">{% trans "Так, видалити" %}</button>
-    </form>
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-exclamation-triangle text-danger display-5"></i>
+                    <h2 class="h4 my-3">{% blocktrans with title=book.title %}Видалити {{ title }}?{% endblocktrans %}</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">{% trans "Так, видалити" %}</button>
+                        <a class="btn btn-outline-secondary" href="{% url 'shop:book_detail' book.pk %}">{% trans "Скасувати" %}</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

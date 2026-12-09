@@ -26,6 +26,7 @@ class Book(models.Model):
     price = models.DecimalField(_("ціна"), max_digits=10, decimal_places=2)
     description = models.TextField(_("опис"), blank=True)
     stock = models.PositiveIntegerField(_("залишок"), default=0)
+    cover_url = models.URLField(_("обкладинка"), blank=True)
     created_at = models.DateTimeField(_("створено"), auto_now_add=True)
     category = models.ForeignKey(
         Category,

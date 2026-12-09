@@ -4,32 +4,76 @@
     {% trans "Каталог книг" %}
 {% endblock %}
 {% block content %}
-    <h2>{% trans "Каталог книг" %}</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-0">{% trans "Каталог книг" %}</h2>
+            <span class="text-secondary">{% trans "Знайдено книг" %}: {{ page_obj.paginator.count }}</span>
+        </div>
+        <form method="get" class="input-group search-form">
+            <input type="text" name="q" class="form-control" placeholder="{% trans 'Пошук книги...' %}" value="{{ request.GET.q }}">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> {% trans "Знайти" %}
+            </button>
+        </form>
+    </div>
 
-    <form method="get">
-        <input type="text" name="q" placeholder="{% trans 'Пошук книги...' %}" value="{{ request.GET.q }}">
-        <button type="submit">{% trans "Знайти" %}</button>
-    </form>
-    <p>{% trans "Знайдено книг" %}: {{ page_obj.paginator.count }}</p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        {% for book in page_obj %}
+            <div class="col">
+                <div class="card h-100 shadow-sm book-card">
+                    {% cache cache_ttl book_card book.pk LANGUAGE_CODE %}
+                        <div class="book-cover">
+                            {% if book.cover_url %}
+                                <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
+                            {% else %}
+                                <i class="bi bi-book"></i>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <span class="badge text-bg-light border mb-2">{{ book.category.name }}</span>
+                            <h5 class="card-title">
+                                <a class="stretched-link text-decoration-none text-reset" href="{% url 'shop:book_detail' book.pk %}">{{ book.title }}</a>
+                            </h5>
+                            <p class="card-text text-secondary mb-0">{{ book.author }}</p>
+                        </div>
+                        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                            <span class="fs-5 fw-bold text-success">{{ book.price }} {% trans "грн" %}</span>
+                            {% if book.stock > 0 %}
+                                <span class="badge text-bg-success">{% trans "В наявності" %}</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">{% trans "Немає в наявності" %}</span>
+                            {% endif %}
+                        </div>
+                    {% endcache %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-light border text-center">{% trans "Книг не знайдено" %}</div>
+            </div>
+        {% endfor %}
+    </div>
 
-    {% for book in page_obj %}
-        {% cache cache_ttl book_card book.pk LANGUAGE_CODE %}
-            <article class="card">
-                <h3><a href="{% url 'shop:book_detail' book.pk %}">{{ book.title }}</a></h3>
-                <p>{{ book.author }} - {{ book.price }} {% trans "грн" %}</p>
-            </article>
-        {% endcache %}
-    {% empty %}
-        <p>{% trans "Книг не знайдено" %}</p>
-    {% endfor %}
-
-    <nav>
-        {% if page_obj.has_previous %}
-            <a href="{% querystring page=page_obj.previous_page_number %}">{% trans "Попередня сторінка" %}</a>
-        {% endif %}
-        {% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}Сторінка {{ number }} з {{ total }}{% endblocktrans %}
-        {% if page_obj.has_next %}
-            <a href="{% querystring page=page_obj.next_page_number %}">{% trans "Наступна сторінка" %}</a>
-        {% endif %}
+    <nav class="d-flex flex-column align-items-center mt-4">
+        <ul class="pagination mb-1">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">&laquo; {% trans "Попередня сторінка" %}</a>
+                </li>
+            {% endif %}
+            {% for number in page_obj.paginator.page_range %}
+                <li class="page-item {% if number == page_obj.number %}active{% endif %}">
+                    <a class="page-link" href="{% querystring page=number %}">{{ number }}</a>
+                </li>
+            {% endfor %}
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">{% trans "Наступна сторінка" %} &raquo;</a>
+                </li>
+            {% endif %}
+        </ul>
+        <small class="text-secondary">
+            {% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}Сторінка {{ number }} з {{ total }}{% endblocktrans %}
+        </small>
     </nav>
 {% endblock %}

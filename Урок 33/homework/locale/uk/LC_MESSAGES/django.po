@@ -392,3 +392,21 @@ msgstr ""
 #: .\users\models.py:13
 msgid "користувачі"
 msgstr ""
+
+msgid "В наявності"
+msgstr ""
+
+msgid "Немає в наявності"
+msgstr ""
+
+msgid "Скасувати"
+msgstr ""
+
+msgid "Сума"
+msgstr ""
+
+msgid "Ваше замовлення"
+msgstr ""
+
+msgid "обкладинка"
+msgstr ""

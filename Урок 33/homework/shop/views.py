@@ -35,7 +35,7 @@ class BookListView(ListView):
 
     def get_queryset(self) -> QuerySet:
         """Фільтрує книги за параметром ?q= без урахування регістру."""
-        books = Book.objects.order_by("title")
+        books = Book.objects.select_related("category").order_by("title")
 
         q = self.request.GET.get("q")
         if q:
@@ -74,7 +74,15 @@ class BookCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     """Створення книги, доступне з правом shop.add_book."""
 
     model = Book
-    fields = ["title", "author", "category", "price", "stock", "description"]
+    fields = [
+        "title",
+        "author",
+        "category",
+        "price",
+        "stock",
+        "cover_url",
+        "description",
+    ]
     permission_required = "shop.add_book"
 
     def form_valid(self, form) -> HttpResponse:
@@ -87,7 +95,15 @@ class BookUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     """Редагування книги, доступне з правом shop.change_book."""
 
     model = Book
-    fields = ["title", "author", "category", "price", "stock", "description"]
+    fields = [
+        "title",
+        "author",
+        "category",
+        "price",
+        "stock",
+        "cover_url",
+        "description",
+    ]
     permission_required = "shop.change_book"
 
 
@@ -107,7 +123,7 @@ class BookDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
 @cache_page(settings.CACHE_TTL, cache="pages")
 async def book_list_api(request: HttpRequest) -> JsonResponse:
     """Асинхронно повертає JSON зі списком книг і пошуком ?q=."""
-    books = Book.objects.order_by("title")
+    books = Book.objects.select_related("category").order_by("title")
     q = request.GET.get("q")
     if q:
         books = books.filter(title__icontains=q)

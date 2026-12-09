@@ -4,15 +4,16 @@
     {% trans "Оплата" %}
 {% endblock %}
 {% block content %}
-    <h2>{{ order }}</h2>
-
-    {% for item in items %}
-        <p>{{ item.book.title }} - {{ item.quantity }} {% trans "шт." %} - {{ item.get_cost }} {% trans "грн" %}</p>
-    {% endfor %}
-    <p>{% trans "Разом" %}: {{ order.get_total_cost }} {% trans "грн" %}</p>
-
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit">{% trans "Оплатити через" %} Stripe</button>
-    </form>
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <h2 class="mb-4">{{ order }}</h2>
+            {% include "orders/summary.html" with items=items total=order.get_total_cost %}
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-credit-card me-1"></i>{% trans "Оплатити через" %} Stripe
+                </button>
+            </form>
+        </div>
+    </div>
 {% endblock %}

@@ -1,34 +1,73 @@
 {% extends "base.html" %}
-{% load i18n cache %}
+{% load i18n cache crispy_forms_tags %}
 {% block title %}
     {{ book.title }}
 {% endblock %}
 {% block content %}
-    <a href="{% url 'shop:book_list' %}">{% trans "До каталогу" %}</a>
+    <nav class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'shop:book_list' %}">{% trans "До каталогу" %}</a></li>
+            <li class="breadcrumb-item active">{{ book.title }}</li>
+        </ol>
+    </nav>
 
-    {% cache cache_ttl book_info book.pk LANGUAGE_CODE %}
-        <article class="card">
-            <h2>{{ book.title }}</h2>
-            <p>{% trans "Автор" %}: {{ book.author }}</p>
-            <p>{% trans "Категорія" %}: {{ book.category.name }}</p>
-            <p>{% trans "Ціна" %}: {{ book.price }} {% trans "грн" %}</p>
-            <p>{% trans "Залишок" %}: {{ book.stock }}</p>
-            <p>{{ book.description }}</p>
-        </article>
-    {% endcache %}
+    <div class="card shadow-sm">
+        <div class="row g-0">
+            <div class="col-md-4 book-cover book-cover-lg rounded-start">
+                {% if book.cover_url %}
+                    <img src="{{ book.cover_url }}" alt="{{ book.title }}">
+                {% else %}
+                    <i class="bi bi-book"></i>
+                {% endif %}
+            </div>
+            <div class="col-md-8">
+                <div class="card-body p-4">
+                    {% cache cache_ttl book_info book.pk LANGUAGE_CODE %}
+                        <h2 class="card-title">{{ book.title }}</h2>
+                        <dl class="row mb-3">
+                            <dt class="col-sm-3">{% trans "Автор" %}</dt>
+                            <dd class="col-sm-9">{{ book.author }}</dd>
+                            <dt class="col-sm-3">{% trans "Категорія" %}</dt>
+                            <dd class="col-sm-9">{{ book.category.name }}</dd>
+                            <dt class="col-sm-3">{% trans "Залишок" %}</dt>
+                            <dd class="col-sm-9">{{ book.stock }}</dd>
+                        </dl>
+                        <p class="text-secondary">{{ book.description }}</p>
+                        <p class="fs-3 fw-bold text-success mb-3">{% trans "Ціна" %}: {{ book.price }} {% trans "грн" %}</p>
+                    {% endcache %}
 
-    {% if book.stock > 0 %}
-        <form method="post" action="{% url 'cart:cart_add' book.pk %}">
-            {% csrf_token %}
-            {{ cart_form }}
-            <button type="submit">{% trans "В кошик" %}</button>
-        </form>
-    {% endif %}
+                    {% if book.stock > 0 %}
+                        <form method="post" action="{% url 'cart:cart_add' book.pk %}" class="row g-2 align-items-end add-to-cart">
+                            {% csrf_token %}
+                            {{ cart_form.override }}
+                            <div class="col-auto">
+                                {{ cart_form.quantity|as_crispy_field }}
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-cart-plus me-1"></i>{% trans "В кошик" %}
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-secondary mb-0">{% trans "Немає в наявності" %}</div>
+                    {% endif %}
 
-    {% if perms.shop.change_book %}
-        <a href="{% url 'shop:book_update' book.pk %}">{% trans "Змінити" %}</a>
-    {% endif %}
-    {% if perms.shop.delete_book %}
-        <a href="{% url 'shop:book_delete' book.pk %}">{% trans "Видалити" %}</a>
-    {% endif %}
+                    {% if perms.shop.change_book or perms.shop.delete_book %}
+                        <hr>
+                        {% if perms.shop.change_book %}
+                            <a class="btn btn-outline-primary btn-sm" href="{% url 'shop:book_update' book.pk %}">
+                                <i class="bi bi-pencil me-1"></i>{% trans "Змінити" %}
+                            </a>
+                        {% endif %}
+                        {% if perms.shop.delete_book %}
+                            <a class="btn btn-outline-danger btn-sm" href="{% url 'shop:book_delete' book.pk %}">
+                                <i class="bi bi-trash me-1"></i>{% trans "Видалити" %}
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

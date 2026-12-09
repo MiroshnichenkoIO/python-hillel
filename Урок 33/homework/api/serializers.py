@@ -52,6 +52,7 @@ class BookSerializer(serializers.ModelSerializer):
             "price",
             "description",
             "stock",
+            "cover_url",
             "category",
             "category_id",
             "created_at",
