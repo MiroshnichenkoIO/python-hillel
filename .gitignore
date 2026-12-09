@@ -42,3 +42,6 @@ http-client.private.env.json
 
 # Демо-база alembic (створюється командою)
 *.db
+
+# Список .env, які не увійшли в архів (створює tools/archive_course.py)
+tools/SKIPPED_SECRETS.txt

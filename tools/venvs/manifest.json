@@ -1,0 +1,74 @@
+[
+  {
+    "venv": ".venv",
+    "python": "3.12",
+    "packages": ".venv.txt",
+    "count": 99
+  },
+  {
+    "venv": ".venv-1",
+    "python": "3.12",
+    "packages": ".venv-1.txt",
+    "count": 51
+  },
+  {
+    "venv": "Урок 1/exe_demo/venv",
+    "python": "3.12",
+    "packages": "Урок__1__exe_demo__venv.txt",
+    "count": 7
+  },
+  {
+    "venv": "Урок 1/homework/django/django-locallibrary-tutorial/.venv",
+    "python": "3.12",
+    "packages": "Урок__1__homework__django__django-locallibrary-tutorial__.venv.txt",
+    "count": 12
+  },
+  {
+    "venv": "Урок 1/homework/venv",
+    "python": "3.12",
+    "packages": "Урок__1__homework__venv.txt",
+    "count": 12
+  },
+  {
+    "venv": "Урок 26/практика/.venv",
+    "python": "3.12",
+    "packages": "Урок__26__практика__.venv.txt",
+    "count": 9
+  },
+  {
+    "venv": "Урок 28/homework/.venv",
+    "python": "3.12",
+    "packages": "Урок__28__homework__.venv.txt",
+    "count": 45
+  },
+  {
+    "venv": "Урок 30/практика/celery_task_manager/.venv",
+    "python": "3.12",
+    "packages": "Урок__30__практика__celery_task_manager__.venv.txt",
+    "count": 24
+  },
+  {
+    "venv": "Урок 31/практика/.venv",
+    "python": "3.12",
+    "packages": "Урок__31__практика__.venv.txt",
+    "count": 7
+  },
+  {
+    "venv": "Урок 32/практика/ci_cd_demo/.venv",
+    "python": "3.11",
+    "packages": "Урок__32__практика__ci_cd_demo__.venv.txt",
+    "count": 8
+  },
+  {
+    "venv": "Урок 33/homework/.venv",
+    "python": "3.12",
+    "packages": "Урок__33__homework__.venv.txt",
+    "count": 65
+  },
+  {
+    "venv": "Урок 34/практика/fullstack_task_manager/.venv",
+    "python": "3.12",
+    "packages": "Урок__34__практика__fullstack_task_manager__.venv.txt",
+    "count": 31
+  }
+]
