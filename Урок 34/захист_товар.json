@@ -1,0 +1,37 @@
+{
+  "batch_id": "7d1a0c52-34f1-4c0e-9b61-5f2e8a34d001",
+  "source": "demo-1c",
+  "mode": "delta",
+  "generated_at": "2026-12-14T09:00:00+02:00",
+  "sales_received_to": 0,
+  "price_types": [],
+  "warehouses": [],
+  "categories": [],
+  "products": [
+    {
+      "id": "p901",
+      "code": "00901",
+      "sku": "DEMO-901",
+      "name": "Термокухоль «Котик», 500 мл",
+      "brand": "Demo",
+      "description": "Товар для показу на захисті",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": ["2100000009015"],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    }
+  ],
+  "prices": [
+    {"product_id": "p901", "price_type_id": "pt1", "price": "450.00", "old_price": "520.00"},
+    {"product_id": "p901", "price_type_id": "pt2", "price": "450.00", "old_price": "520.00"}
+  ],
+  "stocks": [
+    {"product_id": "p901", "warehouse_id": "w1", "quantity": "5.000"},
+    {"product_id": "p901", "warehouse_id": "w2", "quantity": "3.000"}
+  ]
+}
