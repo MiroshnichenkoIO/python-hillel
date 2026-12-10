@@ -1,0 +1,16 @@
+{% load i18n %}
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">{% trans "Ваше замовлення" %}</div>
+    <ul class="list-group list-group-flush">
+        {% for item in items %}
+            <li class="list-group-item d-flex justify-content-between">
+                <span>{{ item.product.name }} <span class="text-secondary">&times; {{ item.quantity }} {% trans "шт." %}</span></span>
+                <span class="text-nowrap">{% firstof item.total_price item.get_cost %} {% trans "грн" %}</span>
+            </li>
+        {% endfor %}
+        <li class="list-group-item d-flex justify-content-between fw-bold">
+            <span>{% trans "Разом" %}:</span>
+            <span class="text-success text-nowrap">{{ total|floatformat:2 }} {% trans "грн" %}</span>
+        </li>
+    </ul>
+</div>

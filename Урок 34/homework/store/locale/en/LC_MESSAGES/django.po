@@ -1,0 +1,1057 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 15:42+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: .\cart\forms.py:11 .\cart\templates\cart\detail.html:16
+msgid "Кількість"
+msgstr "Quantity"
+
+#: .\cart\models.py:17 .\imports\models.py:46 .\orders\models.py:19
+#: .\users\models.py:12
+msgid "користувач"
+msgstr "user"
+
+#: .\cart\models.py:19 .\imports\models.py:48 .\orders\models.py:34
+#: .\sales\models.py:88 .\shop\models.py:193
+msgid "створено"
+msgstr "created"
+
+#: .\cart\models.py:22 .\cart\models.py:49
+msgid "кошик"
+msgstr "cart"
+
+#: .\cart\models.py:23
+msgid "кошики"
+msgstr "carts"
+
+#: .\cart\models.py:55 .\orders\models.py:82 .\sales\models.py:115
+#: .\shop\models.py:198 .\shop\models.py:229 .\shop\models.py:249
+#: .\shop\models.py:287
+msgid "товар"
+msgstr "product"
+
+#: .\cart\models.py:57 .\orders\models.py:85 .\sales\models.py:127
+#: .\shop\models.py:296
+msgid "кількість"
+msgstr "quantity"
+
+#: .\cart\models.py:61
+msgid "рядок кошика"
+msgstr "cart item"
+
+#: .\cart\models.py:62
+msgid "рядки кошика"
+msgstr "cart items"
+
+#: .\cart\templates\cart\detail.html:4 .\cart\templates\cart\detail.html:7
+#: .\templates\base.html:65
+msgid "Кошик"
+msgstr "Cart"
+
+#: .\cart\templates\cart\detail.html:15
+#: .\shop\templates\shop\product_form.html:8
+msgid "Товар"
+msgstr "Product"
+
+#: .\cart\templates\cart\detail.html:17
+msgid "Ціна"
+msgstr "Price"
+
+#: .\cart\templates\cart\detail.html:18
+msgid "Сума"
+msgstr "Total"
+
+#: .\cart\templates\cart\detail.html:26
+#: .\orders\templates\orders\summary.html:7
+msgid "шт."
+msgstr "pcs"
+
+#: .\cart\templates\cart\detail.html:27 .\cart\templates\cart\detail.html:28
+#: .\cart\templates\cart\detail.html:44
+#: .\orders\templates\orders\summary.html:8
+#: .\orders\templates\orders\summary.html:13
+#: .\shop\templates\shop\product_detail.html:36
+#: .\shop\templates\shop\product_list.html:61
+msgid "грн"
+msgstr "UAH"
+
+#: .\cart\templates\cart\detail.html:32 .\cart\templates\cart\detail.html:33
+msgid "Прибрати"
+msgstr "Remove"
+
+#: .\cart\templates\cart\detail.html:42
+#: .\orders\templates\orders\summary.html:12
+#: .\sales\templates\sales\report.html:20
+#: .\sales\templates\sales\report.html:39
+msgid "Разом"
+msgstr "Total"
+
+#: .\cart\templates\cart\detail.html:54 .\cart\templates\cart\detail.html:68
+#: .\orders\templates\orders\completed.html:11
+#: .\shop\templates\shop\product_detail.html:9
+#: .\shop\templates\shop\product_form.html:13
+msgid "До каталогу"
+msgstr "Back to catalog"
+
+#: .\cart\templates\cart\detail.html:57
+msgid "Очистити кошик"
+msgstr "Clear cart"
+
+#: .\cart\templates\cart\detail.html:61
+msgid "Оформити замовлення"
+msgstr "Checkout"
+
+#: .\cart\templates\cart\detail.html:66
+#: .\shop\templates\shop\product_list.html:15
+#: .\templates\registration\login.html:6
+msgid "Котик у військовій формі"
+msgstr "Cat in military uniform"
+
+#: .\cart\templates\cart\detail.html:67
+msgid "Кошик порожній"
+msgstr "Your cart is empty"
+
+#: .\clients\fiscal.py:37 .\clients\fiscal.py:43
+msgid "Сервіс чеків не відповідає"
+msgstr "The receipt service is not responding"
+
+#: .\clients\fiscal.py:65
+msgid "Сервіс чеків не налаштовано"
+msgstr "The receipt service is not configured"
+
+#: .\config\settings\base.py:141
+msgid "Українська"
+msgstr "Ukrainian"
+
+#: .\config\settings\base.py:142
+msgid "English"
+msgstr "English"
+
+#: .\imports\apps.py:9 .\imports\templates\imports\importbatch_detail.html:6
+#: .\imports\templates\imports\importbatch_list.html:3
+#: .\imports\templates\imports\importbatch_list.html:6
+#: .\imports\templates\imports\upload.html:14 .\templates\base.html:38
+msgid "Імпорт"
+msgstr "Import"
+
+#: .\imports\forms.py:13
+msgid "Файл JSON"
+msgstr "JSON file"
+
+#: .\imports\forms.py:21
+msgid "Це не JSON"
+msgstr "This is not JSON"
+
+#: .\imports\models.py:13
+msgid "зміни"
+msgstr "changes"
+
+#: .\imports\models.py:14
+msgid "повний набір"
+msgstr "full set"
+
+#: .\imports\models.py:19 .\sales\models.py:34
+msgid "очікує"
+msgstr "waiting"
+
+#: .\imports\models.py:20
+msgid "завантажено"
+msgstr "loaded"
+
+#: .\imports\models.py:21 .\sales\models.py:36
+msgid "помилка"
+msgstr "failed"
+
+#: .\imports\models.py:23
+msgid "номер пакета"
+msgstr "batch number"
+
+#: .\imports\models.py:24 .\shop\models.py:19
+msgid "джерело"
+msgstr "source"
+
+#: .\imports\models.py:26
+msgid "режим"
+msgstr "mode"
+
+#: .\imports\models.py:28
+msgid "сформовано"
+msgstr "generated"
+
+#: .\imports\models.py:30
+msgid "враховано продажі до"
+msgstr "sales received to"
+
+#: .\imports\models.py:32
+msgid "дані"
+msgstr "data"
+
+#: .\imports\models.py:33
+msgid "результат"
+msgstr "result"
+
+#: .\imports\models.py:35
+msgid "стан"
+msgstr "status"
+
+#: .\imports\models.py:49
+msgid "оброблено"
+msgstr "processed"
+
+#: .\imports\models.py:53 .\imports\models.py:72
+msgid "пакет імпорту"
+msgstr "import batch"
+
+#: .\imports\models.py:54
+msgid "пакети імпорту"
+msgstr "import batches"
+
+#: .\imports\models.py:74
+msgid "розділ"
+msgstr "section"
+
+#: .\imports\models.py:75
+msgid "рядок"
+msgstr "row"
+
+#: .\imports\models.py:76
+msgid "поле"
+msgstr "field"
+
+#: .\imports\models.py:77
+msgid "причина"
+msgstr "reason"
+
+#: .\imports\models.py:81
+msgid "помилка рядка"
+msgstr "row error"
+
+#: .\imports\models.py:82
+msgid "помилки рядків"
+msgstr "row errors"
+
+#: .\imports\templates\imports\importbatch_detail.html:3
+msgid "Пакет"
+msgstr "Batch"
+
+#: .\imports\templates\imports\importbatch_detail.html:13
+msgid "Пакет ще обробляється."
+msgstr "The batch is still being processed."
+
+#: .\imports\templates\imports\importbatch_detail.html:14
+msgid "Оновити сторінку"
+msgstr "Refresh the page"
+
+#: .\imports\templates\imports\importbatch_detail.html:17
+msgid "Пакет не завантажено, дані не змінились."
+msgstr "The batch was not loaded, nothing has changed."
+
+#: .\imports\templates\imports\importbatch_detail.html:20
+msgid "Типи цін"
+msgstr "Price types"
+
+#: .\imports\templates\imports\importbatch_detail.html:21
+msgid "Склади"
+msgstr "Warehouses"
+
+#: .\imports\templates\imports\importbatch_detail.html:22
+msgid "Категорії"
+msgstr "Categories"
+
+#: .\imports\templates\imports\importbatch_detail.html:23
+msgid "Товари"
+msgstr "Products"
+
+#: .\imports\templates\imports\importbatch_detail.html:24
+msgid "Ціни"
+msgstr "Prices"
+
+#: .\imports\templates\imports\importbatch_detail.html:25
+msgid "Залишки"
+msgstr "Stock balances"
+
+#: .\imports\templates\imports\importbatch_detail.html:29
+#: .\imports\templates\imports\importbatch_list.html:20
+msgid "Помилок"
+msgstr "Errors"
+
+#: .\imports\templates\imports\importbatch_detail.html:34
+msgid "Розділ"
+msgstr "Section"
+
+#: .\imports\templates\imports\importbatch_detail.html:35
+msgid "Рядок"
+msgstr "Row"
+
+#: .\imports\templates\imports\importbatch_detail.html:36
+msgid "Поле"
+msgstr "Field"
+
+#: .\imports\templates\imports\importbatch_detail.html:37
+msgid "Причина"
+msgstr "Reason"
+
+#: .\imports\templates\imports\importbatch_list.html:8
+#: .\imports\templates\imports\upload.html:3
+#: .\imports\templates\imports\upload.html:9
+#: .\imports\templates\imports\upload.html:13
+msgid "Завантажити файл"
+msgstr "Upload file"
+
+#: .\imports\templates\imports\importbatch_list.html:16
+msgid "Створено"
+msgstr "Created"
+
+#: .\imports\templates\imports\importbatch_list.html:17
+msgid "Джерело"
+msgstr "Source"
+
+#: .\imports\templates\imports\importbatch_list.html:18
+msgid "Режим"
+msgstr "Mode"
+
+#: .\imports\templates\imports\importbatch_list.html:19
+msgid "Стан"
+msgstr "Status"
+
+#: .\imports\templates\imports\importbatch_list.html:32
+msgid "Детальніше"
+msgstr "Details"
+
+#: .\imports\templates\imports\importbatch_list.html:36
+msgid "Пакетів ще немає"
+msgstr "No batches yet"
+
+#: .\imports\templates\imports\importbatch_list.html:46
+#: .\shop\templates\shop\product_list.html:87
+msgid "Попередня сторінка"
+msgstr "Previous page"
+
+#: .\imports\templates\imports\importbatch_list.html:49
+#: .\shop\templates\shop\product_list.html:97
+msgid "Наступна сторінка"
+msgstr "Next page"
+
+#: .\imports\views.py:58
+msgid "Файл прийнято"
+msgstr "File accepted"
+
+#: .\imports\views.py:60
+msgid "Цей пакет уже завантажували"
+msgstr "This batch was already uploaded"
+
+#: .\orders\admin.py:40
+msgid "Позначити оплаченими"
+msgstr "Mark as paid"
+
+#: .\orders\forms.py:14
+msgid "Вкажіть для доставки"
+msgstr "Required for delivery"
+
+#: .\orders\forms.py:25
+msgid "Отримання"
+msgstr "Delivery method"
+
+#: .\orders\forms.py:27
+msgid "Доставка за адресою"
+msgstr "Delivery to address"
+
+#: .\orders\forms.py:41
+msgid "Ім'я"
+msgstr "First name"
+
+#: .\orders\forms.py:42
+msgid "Прізвище"
+msgstr "Last name"
+
+#: .\orders\forms.py:44
+msgid "Місто"
+msgstr "City"
+
+#: .\orders\forms.py:45
+msgid "Адреса"
+msgstr "Address"
+
+#: .\orders\models.py:21
+msgid "ім'я"
+msgstr "first name"
+
+#: .\orders\models.py:22
+msgid "прізвище"
+msgstr "last name"
+
+#: .\orders\models.py:23
+msgid "email"
+msgstr "email"
+
+#: .\orders\models.py:30
+msgid "магазин самовивозу"
+msgstr "pickup store"
+
+#: .\orders\models.py:32 .\shop\models.py:86
+msgid "місто"
+msgstr "city"
+
+#: .\orders\models.py:33
+msgid "адреса"
+msgstr "address"
+
+#: .\orders\models.py:35
+msgid "оплачено"
+msgstr "paid"
+
+#: .\orders\models.py:37
+msgid "проблемне"
+msgstr "problem"
+
+#: .\orders\models.py:40
+msgid "Поверніть гроші: товару вже немає або замовлення оплачено двічі"
+msgstr "Refund the money: out of stock or paid twice"
+
+#: .\orders\models.py:43
+msgid "видано"
+msgstr "issued"
+
+#: .\orders\models.py:44
+msgid "id у Stripe"
+msgstr "Stripe id"
+
+#: .\orders\models.py:48 .\orders\models.py:49 .\orders\models.py:76
+#: .\sales\models.py:65
+msgid "замовлення"
+msgstr "order"
+
+#: .\orders\models.py:53 .\orders\utils.py:28
+#, python-format
+msgid "Замовлення №%(id)s"
+msgstr "Order #%(id)s"
+
+#: .\orders\models.py:59
+#, python-format
+msgid "самовивіз, %(name)s"
+msgstr "pickup, %(name)s"
+
+#: .\orders\models.py:84 .\sales\models.py:125 .\shop\admin.py:88
+#: .\shop\forms.py:14 .\shop\models.py:257 .\shop\models.py:267
+msgid "ціна"
+msgstr "price"
+
+#: .\orders\models.py:88
+msgid "рядок замовлення"
+msgstr "order item"
+
+#: .\orders\models.py:89
+msgid "рядки замовлення"
+msgstr "order items"
+
+#: .\orders\services.py:105
+msgid "Замовлення вже оплачено"
+msgstr "The order is already paid"
+
+#: .\orders\services.py:126
+msgid "Замовлення вже видано"
+msgstr "The order is already issued"
+
+#: .\orders\services.py:128
+msgid "Замовлення ще не оплачено"
+msgstr "The order is not paid yet"
+
+#: .\orders\services.py:130
+msgid "Проблемне замовлення. Покличте менеджера"
+msgstr "Problem order. Call the manager"
+
+#: .\orders\templates\orders\canceled.html:4
+#: .\orders\templates\orders\canceled.html:9
+msgid "Оплату скасовано"
+msgstr "Payment canceled"
+
+#: .\orders\templates\orders\canceled.html:10
+#, python-format
+msgid "%(order)s не оплачено."
+msgstr "%(order)s is not paid."
+
+#: .\orders\templates\orders\canceled.html:11
+msgid "Спробувати ще раз"
+msgstr "Try again"
+
+#: .\orders\templates\orders\completed.html:4
+msgid "Оплачено"
+msgstr "Paid"
+
+#: .\orders\templates\orders\completed.html:9
+msgid "Дякуємо за оплату!"
+msgstr "Thank you for your payment!"
+
+#: .\orders\templates\orders\completed.html:10
+#, python-format
+msgid "%(order)s на суму %(total)s грн."
+msgstr "%(order)s, total %(total)s UAH."
+
+#: .\orders\templates\orders\create.html:4
+#: .\orders\templates\orders\create.html:7
+msgid "Оформлення замовлення"
+msgstr "Checkout"
+
+#: .\orders\templates\orders\create.html:16
+msgid "Замовити"
+msgstr "Place order"
+
+#: .\orders\templates\orders\payment_error.html:4
+#: .\orders\templates\orders\payment_error.html:10
+msgid "Помилка оплати"
+msgstr "Payment error"
+
+#: .\orders\templates\orders\payment_error.html:13
+msgid "До кошика"
+msgstr "Back to cart"
+
+#: .\orders\templates\orders\process.html:4
+msgid "Оплата"
+msgstr "Payment"
+
+#: .\orders\templates\orders\process.html:13
+msgid "Можна оплатити в магазині"
+msgstr "You can pay in the store"
+
+#: .\orders\templates\orders\process.html:14
+#, python-format
+msgid "Назвіть касиру номер замовлення %(id)s."
+msgstr "Tell the cashier your order number: %(id)s."
+
+#: .\orders\templates\orders\process.html:20
+msgid "Оплатити через"
+msgstr "Pay with"
+
+#: .\orders\templates\orders\summary.html:3
+msgid "Ваше замовлення"
+msgstr "Your order"
+
+#: .\orders\utils.py:13
+#, python-format
+msgid ""
+"Вітаємо, %(name)s!\n"
+"\n"
+"Ваше замовлення №%(id)s створено.\n"
+"Сума: %(total)s грн.\n"
+"Отримання: %(place)s"
+msgstr ""
+"Hello, %(name)s!\n"
+"\n"
+"Your order #%(id)s has been created.\n"
+"Total: %(total)s UAH.\n"
+"Delivery: %(place)s"
+
+#: .\orders\utils.py:25
+msgid "Назвіть касиру номер замовлення. Оплатити можна в магазині."
+msgstr "Tell the cashier your order number. You can pay in the store."
+
+#: .\orders\utils.py:38
+#, python-format
+msgid ""
+"Вітаємо, %(name)s!\n"
+"\n"
+"Замовлення №%(id)s оплачено.\n"
+"Сума: %(total)s грн.\n"
+"Фіскальний номер чека: %(number)s\n"
+"%(url)s"
+msgstr ""
+"Hello, %(name)s!\n"
+"\n"
+"Order #%(id)s is paid.\n"
+"Total: %(total)s UAH.\n"
+"Fiscal receipt number: %(number)s\n"
+"%(url)s"
+
+#: .\orders\utils.py:51
+#, python-format
+msgid "Чек до замовлення №%(id)s"
+msgstr "Receipt for order #%(id)s"
+
+#: .\orders\views.py:66 .\orders\views.py:98 .\sales\api.py:118
+#, python-format
+msgid "Недостатньо на складі: %(name)s"
+msgstr "Not enough in stock: %(name)s"
+
+#: .\orders\views.py:178
+msgid "Потрібно увійти"
+msgstr "Login required"
+
+#: .\sales\apps.py:9
+msgid "Продажі"
+msgstr "Sales"
+
+#: .\sales\forms.py:9
+msgid "З"
+msgstr "From"
+
+#: .\sales\forms.py:13
+msgid "По"
+msgstr "To"
+
+#: .\sales\forms.py:21
+msgid "Початок пізніше за кінець"
+msgstr "The start is later than the end"
+
+#: .\sales\models.py:22 .\sales\models.py:93 .\sales\models.py:109
+#: .\sales\models.py:166
+msgid "продаж"
+msgstr "sale"
+
+#: .\sales\models.py:23
+msgid "повернення"
+msgstr "refund"
+
+#: .\sales\models.py:28
+msgid "сайт"
+msgstr "website"
+
+#: .\sales\models.py:29
+msgid "каса"
+msgstr "cash register"
+
+#: .\sales\models.py:35
+msgid "зареєстровано"
+msgstr "registered"
+
+#: .\sales\models.py:38
+msgid "ключ"
+msgstr "key"
+
+#: .\sales\models.py:40
+msgid "вид"
+msgstr "kind"
+
+#: .\sales\models.py:43
+msgid "канал"
+msgstr "channel"
+
+#: .\sales\models.py:49 .\shop\models.py:98 .\shop\models.py:293
+msgid "склад"
+msgstr "warehouse"
+
+#: .\sales\models.py:57
+msgid "касир"
+msgstr "cashier"
+
+#: .\sales\models.py:73
+msgid "первинний продаж"
+msgstr "original sale"
+
+#: .\sales\models.py:75 .\sales\models.py:171
+msgid "сума"
+msgstr "amount"
+
+#: .\sales\models.py:77
+msgid "стан чека"
+msgstr "receipt status"
+
+#: .\sales\models.py:84
+msgid "фіскальний номер"
+msgstr "fiscal number"
+
+#: .\sales\models.py:86
+msgid "посилання на чек"
+msgstr "receipt link"
+
+#: .\sales\models.py:94
+msgid "продажі"
+msgstr "sales"
+
+#: .\sales\models.py:95
+msgid "Може робити повернення"
+msgstr "Can refund sales"
+
+#: .\sales\models.py:123
+msgid "первинний рядок"
+msgstr "original line"
+
+#: .\sales\models.py:132
+msgid "рядок продажу"
+msgstr "sale line"
+
+#: .\sales\models.py:133
+msgid "рядки продажу"
+msgstr "sale lines"
+
+#: .\sales\models.py:158
+msgid "готівка"
+msgstr "cash"
+
+#: .\sales\models.py:159
+msgid "картка"
+msgstr "card"
+
+#: .\sales\models.py:160
+msgid "оплата на сайті"
+msgstr "online payment"
+
+#: .\sales\models.py:169
+msgid "спосіб"
+msgstr "method"
+
+#: .\sales\models.py:174
+msgid "оплата"
+msgstr "payment"
+
+#: .\sales\models.py:175
+msgid "оплати"
+msgstr "payments"
+
+#: .\sales\services.py:42
+#, python-format
+msgid "Сума оплати не збігається. До сплати: %(total)s"
+msgstr "Payment amount does not match. Total due: %(total)s"
+
+#: .\sales\services.py:78
+#, python-format
+msgid "Товар не продається: %(name)s"
+msgstr "Product is not for sale: %(name)s"
+
+#: .\sales\services.py:107
+msgid "Стільки повернути не можна"
+msgstr "This quantity can not be refunded"
+
+#: .\sales\services.py:129
+msgid "Повернути можна лише продаж каси"
+msgstr "Only cash register sales can be refunded"
+
+#: .\sales\services.py:158
+msgid "Ще не всі чеки зареєстровано. Зачекайте хвилину"
+msgstr "Some receipts are not registered yet. Wait a minute"
+
+#: .\sales\services.py:164
+#, python-format
+msgid "Зміну відкрив інший касир: %(name)s"
+msgstr "The shift was opened by another cashier: %(name)s"
+
+#: .\sales\templates\sales\report.html:3 .\sales\templates\sales\report.html:5
+msgid "Звіт продажів"
+msgstr "Sales report"
+
+#: .\sales\templates\sales\report.html:10
+msgid "Показати"
+msgstr "Show"
+
+#: .\sales\templates\sales\report.html:17
+msgid "День"
+msgstr "Day"
+
+#: .\sales\templates\sales\report.html:18
+msgid "Каса"
+msgstr "Cash register"
+
+#: .\sales\templates\sales\report.html:19
+msgid "Сайт"
+msgstr "Website"
+
+#: .\sales\templates\sales\report.html:33
+msgid "Продажів немає"
+msgstr "No sales"
+
+#: .\sales\templates\sales\report.html:49
+msgid "Найпопулярніші товари"
+msgstr "Best sellers"
+
+#: .\shop\admin.py:63
+msgid "Зробити складом сайту"
+msgstr "Make online warehouse"
+
+#: .\shop\admin.py:69
+msgid "Оберіть один склад"
+msgstr "Choose one warehouse"
+
+#: .\shop\admin.py:72
+msgid "Склад сайту змінено"
+msgstr "Online warehouse changed"
+
+#: .\shop\admin.py:93 .\shop\forms.py:20 .\shop\models.py:300
+msgid "залишок"
+msgstr "stock"
+
+#: .\shop\models.py:21
+msgid "id у джерелі"
+msgstr "id in the source"
+
+#: .\shop\models.py:37 .\shop\models.py:60 .\shop\models.py:85
+#: .\shop\models.py:169
+msgid "назва"
+msgstr "name"
+
+#: .\shop\models.py:38
+msgid "слаг"
+msgstr "slug"
+
+#: .\shop\models.py:45
+msgid "батьківська категорія"
+msgstr "parent category"
+
+#: .\shop\models.py:49 .\shop\models.py:176
+msgid "категорія"
+msgstr "category"
+
+#: .\shop\models.py:50
+msgid "категорії"
+msgstr "categories"
+
+#: .\shop\models.py:61
+msgid "валюта"
+msgstr "currency"
+
+#: .\shop\models.py:62
+msgid "ціна з ПДВ"
+msgstr "VAT included"
+
+#: .\shop\models.py:65 .\shop\models.py:91 .\shop\models.py:255
+msgid "тип цін"
+msgstr "price type"
+
+#: .\shop\models.py:66
+msgid "типи цін"
+msgstr "price types"
+
+#: .\shop\models.py:84 .\shop\models.py:167
+msgid "код"
+msgstr "code"
+
+#: .\shop\models.py:93
+msgid "склад сайту"
+msgstr "online warehouse"
+
+#: .\shop\models.py:99
+msgid "склади"
+msgstr "warehouses"
+
+#: .\shop\models.py:165
+msgid "без ПДВ"
+msgstr "no VAT"
+
+#: .\shop\models.py:168
+msgid "артикул"
+msgstr "SKU"
+
+#: .\shop\models.py:170
+msgid "бренд / автор"
+msgstr "brand / author"
+
+#: .\shop\models.py:171
+msgid "опис"
+msgstr "description"
+
+#: .\shop\models.py:178
+msgid "одиниця"
+msgstr "unit"
+
+#: .\shop\models.py:180
+msgid "ставка ПДВ"
+msgstr "VAT rate"
+
+#: .\shop\models.py:185
+msgid "код УКТЗЕД"
+msgstr "UKTZED code"
+
+#: .\shop\models.py:186
+msgid "ваговий"
+msgstr "by weight"
+
+#: .\shop\models.py:187
+msgid "послуга"
+msgstr "service"
+
+#: .\shop\models.py:188
+msgid "фото"
+msgstr "photo"
+
+#: .\shop\models.py:190
+msgid "посилання на фото"
+msgstr "photo link"
+
+#: .\shop\models.py:192
+msgid "продається"
+msgstr "active"
+
+#: .\shop\models.py:199
+msgid "товари"
+msgstr "products"
+
+#: .\shop\models.py:231 .\shop\models.py:234
+msgid "штрихкод"
+msgstr "barcode"
+
+#: .\shop\models.py:235
+msgid "штрихкоди"
+msgstr "barcodes"
+
+#: .\shop\models.py:259
+msgid "стара ціна"
+msgstr "old price"
+
+#: .\shop\models.py:268
+msgid "ціни"
+msgstr "prices"
+
+#: .\shop\models.py:301
+msgid "залишки"
+msgstr "stock balances"
+
+#: .\shop\templates\shop\product_confirm_delete.html:9
+#, python-format
+msgid "Видалити %(name)s?"
+msgstr "Delete %(name)s?"
+
+#: .\shop\templates\shop\product_confirm_delete.html:12
+msgid "Так, видалити"
+msgstr "Yes, delete"
+
+#: .\shop\templates\shop\product_confirm_delete.html:13
+msgid "Скасувати"
+msgstr "Cancel"
+
+#: .\shop\templates\shop\product_detail.html:28
+msgid "Бренд / автор"
+msgstr "Brand / author"
+
+#: .\shop\templates\shop\product_detail.html:30
+msgid "Категорія"
+msgstr "Category"
+
+#: .\shop\templates\shop\product_detail.html:32
+msgid "Залишок"
+msgstr "In stock"
+
+#: .\shop\templates\shop\product_detail.html:48
+#: .\shop\templates\shop\product_list.html:66
+msgid "В кошик"
+msgstr "Add to cart"
+
+#: .\shop\templates\shop\product_detail.html:53
+#: .\shop\templates\shop\product_list.html:71
+msgid "Немає в наявності"
+msgstr "Out of stock"
+
+#: .\shop\templates\shop\product_detail.html:60
+msgid "Змінити"
+msgstr "Edit"
+
+#: .\shop\templates\shop\product_detail.html:65
+msgid "Видалити"
+msgstr "Delete"
+
+#: .\shop\templates\shop\product_form.html:12
+msgid "Зберегти"
+msgstr "Save"
+
+#: .\shop\templates\shop\product_list.html:4
+#: .\shop\templates\shop\product_list.html:11 .\templates\base.html:8
+#: .\templates\base.html:18 .\templates\base.html:107
+msgid "Все для котиків"
+msgstr "All for Kotyky"
+
+#: .\shop\templates\shop\product_list.html:12
+msgid ""
+"Ліхтарі, рукавички, термобілизна, рюкзаки й гарячий плов. Усе, що котику "
+"треба на службі."
+msgstr ""
+"Flashlights, gloves, thermals, backpacks and hot pilaf. Everything a kotyk "
+"needs on duty."
+
+#: .\shop\templates\shop\product_list.html:13
+msgid "Обрати спорядження"
+msgstr "Choose gear"
+
+#: .\shop\templates\shop\product_list.html:23
+msgid "Що треба котику?"
+msgstr "What does a kotyk need?"
+
+#: .\shop\templates\shop\product_list.html:24
+msgid "Знайдено товарів"
+msgstr "Products found"
+
+#: .\shop\templates\shop\product_list.html:27
+msgid "Пошук товару..."
+msgstr "Search for a product..."
+
+#: .\shop\templates\shop\product_list.html:29
+msgid "Знайти"
+msgstr "Search"
+
+#: .\shop\templates\shop\product_list.html:35
+msgid "Усі товари"
+msgstr "All products"
+
+#: .\shop\templates\shop\product_list.html:78
+msgid "Товарів не знайдено"
+msgstr "No products found"
+
+#: .\shop\templates\shop\product_list.html:102
+#, python-format
+msgid "Сторінка %(number)s з %(total)s"
+msgstr "Page %(number)s of %(total)s"
+
+#: .\shop\views.py:163
+msgid "Товар не знайдено"
+msgstr "Product not found"
+
+#: .\shop\views.py:191
+msgid "Статистика магазину"
+msgstr "Shop statistics"
+
+#: .\templates\base.html:26
+msgid "Каталог товарів"
+msgstr "Product catalog"
+
+#: .\templates\base.html:31
+msgid "Додати товар"
+msgstr "Add product"
+
+#: .\templates\base.html:45
+msgid "Звіт"
+msgstr "Report"
+
+#: .\templates\base.html:61
+msgid "Змінити мову"
+msgstr "Change language"
+
+#: .\templates\base.html:78
+msgid "Вийти"
+msgstr "Log out"
+
+#: .\templates\base.html:85 .\templates\registration\login.html:16
+#: .\templates\registration\signup.html:15
+msgid "Увійти"
+msgstr "Log in"
+
+#: .\templates\base.html:86 .\templates\registration\login.html:19
+#: .\templates\registration\signup.html:8
+msgid "Реєстрація"
+msgstr "Sign up"
+
+#: .\templates\registration\login.html:11
+msgid "Вхід"
+msgstr "Login"
+
+#: .\templates\registration\signup.html:12
+msgid "Зареєструватися"
+msgstr "Sign up"
+
+#: .\users\models.py:9
+msgid "телефон"
+msgstr "phone"
+
+#: .\users\models.py:13
+msgid "користувачі"
+msgstr "users"

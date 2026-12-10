@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_filters %}
+{% block title %}{% trans "Звіт продажів" %}{% endblock %}
+{% block content %}
+    <h2 class="mb-4">{% trans "Звіт продажів" %}</h2>
+    <form class="d-flex flex-wrap align-items-end gap-3 mb-4">
+        {{ form.non_field_errors }}
+        {{ form.start|as_crispy_field }}
+        {{ form.end|as_crispy_field }}
+        <button class="btn btn-primary mb-3">{% trans "Показати" %}</button>
+    </form>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>{% trans "День" %}</th>
+                        <th class="text-end">{% trans "Каса" %}</th>
+                        <th class="text-end">{% trans "Сайт" %}</th>
+                        <th class="text-end">{% trans "Разом" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in days %}
+                        <tr>
+                            <td>{{ row.day|date:"d.m.Y" }}</td>
+                            <td class="text-end">{{ row.pos }}</td>
+                            <td class="text-end">{{ row.online }}</td>
+                            <td class="text-end">{{ row.total }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-secondary py-4">{% trans "Продажів немає" %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="fw-bold">
+                        <td>{% trans "Разом" %}</td>
+                        <td class="text-end">{{ totals.pos }}</td>
+                        <td class="text-end">{{ totals.online }}</td>
+                        <td class="text-end">{{ totals.total }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% if products %}
+        <h3 class="h4">{% trans "Найпопулярніші товари" %}</h3>
+        <ol>
+            {% for row in products %}
+                <li>{{ row.product__name }} – {{ row.sold|floatformat:"-3" }} {{ row.product__unit }}</li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+{% endblock %}

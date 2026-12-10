@@ -1,0 +1,162 @@
+name: Diploma CI
+
+on:
+  push:
+    branches: [lesson_34]
+    paths:
+      - "Урок 34/homework/**"
+      - ".github/workflows/diploma.yml"
+  pull_request:
+    branches: [lesson_34]
+  workflow_dispatch:
+
+jobs:
+  django:
+    name: ${{ matrix.app }} (flake8, black, pytest)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [store, fiscal]
+    defaults:
+      run:
+        working-directory: "Урок 34/homework/${{ matrix.app }}"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      DATABASE_URL: postgres://app:app@localhost:5432/app
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "Урок 34/homework/${{ matrix.app }}/requirements*.txt"
+
+      - name: Install dependencies
+        run: pip install -r requirements.dev.txt
+
+      - name: Code style
+        run: |
+          black --check --diff .
+          flake8 .
+
+      - name: Django checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Pytest
+        run: pytest --cov --cov-report=term --cov-fail-under=80
+
+  pos:
+    name: pos (lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "Урок 34/homework/pos"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: "Урок 34/homework/pos/package-lock.json"
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Docker image ${{ matrix.app }}
+    needs: [django, pos]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [store, fiscal, pos]
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: "Урок 34/homework/${{ matrix.app }}"
+          push: ${{ github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != '' }}
+          tags: ${{ env.DOCKERHUB_USERNAME || 'local' }}/pos-store-${{ matrix.app }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  deploy:
+    name: Deploy to Railway
+    needs: docker
+    if: github.event_name != 'pull_request' && vars.DIPLOMA_URL != ''
+    runs-on: ubuntu-latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_DIPLOMA_TOKEN }}
+      ENVIRONMENT_ID: ${{ vars.RAILWAY_DIPLOMA_ENVIRONMENT }}
+      IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/pos-store
+      APP_URL: ${{ vars.DIPLOMA_URL }}
+    steps:
+      - name: Deploy images
+        run: |
+          railway() {
+            curl -fsS https://backboard.railway.com/graphql/v2 \
+              -H "Project-Access-Token: $RAILWAY_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$1" | jq -e '.errors == null'
+          }
+          deploy() {
+            railway "$(jq -n --arg s "$2" --arg e "$ENVIRONMENT_ID" \
+              --arg img "$IMAGE-$1:$GITHUB_SHA" '{
+              query: "mutation($s:String!,$e:String!,$i:ServiceInstanceUpdateInput!){serviceInstanceUpdate(serviceId:$s,environmentId:$e,input:$i)}",
+              variables: {s: $s, e: $e, i: {source: {image: $img}}}}')"
+            railway "$(jq -n --arg s "$2" --arg e "$ENVIRONMENT_ID" '{
+              query: "mutation($s:String!,$e:String!){serviceInstanceDeployV2(serviceId:$s,environmentId:$e)}",
+              variables: {s: $s, e: $e}}')"
+          }
+          deploy fiscal "${{ vars.RAILWAY_FISCAL_ID }}"
+          deploy store "${{ vars.RAILWAY_STORE_ID }}"
+          deploy pos "${{ vars.RAILWAY_POS_ID }}"
+
+      - name: Check the site
+        run: |
+          sleep 60
+          curl -fsS --retry 30 --retry-delay 10 --retry-all-errors \
+            "$APP_URL/health/"

@@ -1,0 +1,114 @@
+{% load static i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <title>{% block title %}{% trans "Все для котиків" %}{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@800;900&display=swap">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand brand" href="{% url 'shop:product_list' %}">
+                <img src="{% static 'img/favicon.svg' %}" alt="">{% trans "Все для котиків" %}
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'shop:product_list' %}">{% trans "Каталог товарів" %}</a>
+                    </li>
+                    {% if perms.shop.add_product %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'shop:product_create' %}">
+                                <i class="bi bi-plus-circle me-1"></i>{% trans "Додати товар" %}
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if perms.imports.add_importbatch %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'imports:batch_list' %}">
+                                <i class="bi bi-cloud-upload me-1"></i>{% trans "Імпорт" %}
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if perms.sales.view_sale %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'sales:report' %}">
+                                <i class="bi bi-bar-chart me-1"></i>{% trans "Звіт" %}
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form method="post" action="{% url 'set_language' %}" class="d-flex">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <select name="language" class="form-select form-select-sm" onchange="this.form.submit()">
+                            {% get_available_languages as languages %}
+                            {% for code, name in languages %}
+                                <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                        <noscript>
+                            <button type="submit" class="btn btn-sm btn-outline-light ms-1">{% trans "Змінити мову" %}</button>
+                        </noscript>
+                    </form>
+                    <a class="btn btn-warning btn-sm position-relative" href="{% url 'cart:cart_detail' %}">
+                        <i class="bi bi-cart3"></i> {% trans "Кошик" %}
+                        <span class="badge rounded-pill text-bg-danger">{{ cart|length }}</span>
+                    </a>
+                    {% if user.is_authenticated %}
+                        <div class="dropdown">
+                            <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle me-1"></i>{{ user.username }}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <form method="post" action="{% url 'users:logout' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-box-arrow-right me-1"></i>{% trans "Вийти" %}
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'users:login' %}">{% trans "Увійти" %}</a>
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'users:register' %}">{% trans "Реєстрація" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="flag-line"></div>
+    {% block hero %}{% endblock %}
+
+    <main class="container py-4 flex-grow-1">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="camo text-white py-4 mt-auto">
+        <div class="container small d-flex justify-content-between">
+            <span>&copy; {% now "Y" %} {% trans "Все для котиків" %}</span>
+            <a class="link-light" href="{% url 'swagger-ui' %}">API</a>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

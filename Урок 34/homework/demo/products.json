@@ -1,0 +1,2061 @@
+{
+  "batch_id": "1860b8f6-8d39-4601-89e5-b1bfdd915006",
+  "source": "demo-1c",
+  "mode": "full",
+  "generated_at": "2026-12-10T09:00:00+02:00",
+  "sales_received_to": 0,
+  "price_types": [
+    {
+      "id": "pt1",
+      "name": "Роздрібна",
+      "currency": "UAH",
+      "vat_included": true
+    },
+    {
+      "id": "pt2",
+      "name": "Оптова",
+      "currency": "UAH",
+      "vat_included": true
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "w1",
+      "code": "001",
+      "name": "Магазин Київ",
+      "city": "Київ",
+      "price_type_id": "pt1"
+    },
+    {
+      "id": "w2",
+      "code": "002",
+      "name": "Магазин Львів",
+      "city": "Львів",
+      "price_type_id": "pt1"
+    }
+  ],
+  "categories": [
+    {
+      "id": "c1",
+      "parent_id": null,
+      "name": "Спорядження"
+    },
+    {
+      "id": "c2",
+      "parent_id": "c1",
+      "name": "Ліхтарі та живлення"
+    },
+    {
+      "id": "c3",
+      "parent_id": "c1",
+      "name": "Ножі та інструмент"
+    },
+    {
+      "id": "c4",
+      "parent_id": null,
+      "name": "Одяг та взуття"
+    },
+    {
+      "id": "c5",
+      "parent_id": "c4",
+      "name": "Одяг"
+    },
+    {
+      "id": "c6",
+      "parent_id": "c4",
+      "name": "Взуття"
+    },
+    {
+      "id": "c7",
+      "parent_id": "c1",
+      "name": "Захист очей і слуху"
+    },
+    {
+      "id": "c8",
+      "parent_id": "c1",
+      "name": "Підсумки"
+    },
+    {
+      "id": "c9",
+      "parent_id": "c1",
+      "name": "Рюкзаки"
+    },
+    {
+      "id": "c10",
+      "parent_id": null,
+      "name": "Похід"
+    },
+    {
+      "id": "c11",
+      "parent_id": "c10",
+      "name": "Сон і тепло"
+    },
+    {
+      "id": "c12",
+      "parent_id": "c10",
+      "name": "Їжа, вода, газ"
+    },
+    {
+      "id": "c13",
+      "parent_id": "c10",
+      "name": "Маскування"
+    }
+  ],
+  "products": [
+    {
+      "id": "p001",
+      "code": "00001",
+      "sku": "DEMO-001",
+      "name": "Ліхтар Olight Oclip Pro, оливковий",
+      "brand": "Olight",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000012"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p002",
+      "code": "00002",
+      "sku": "DEMO-002",
+      "name": "Ліхтар туристичний Skif Outdoor Focus I",
+      "brand": "Skif Outdoor",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000029"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p003",
+      "code": "00003",
+      "sku": "DEMO-003",
+      "name": "Ліхтар налобний Skif Outdoor Uranus",
+      "brand": "Skif Outdoor",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000036"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p004",
+      "code": "00004",
+      "sku": "DEMO-004",
+      "name": "Ліхтар кемпінговий Skif Outdoor Light Grenade",
+      "brand": "Skif Outdoor",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000043"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p005",
+      "code": "00005",
+      "sku": "DEMO-005",
+      "name": "Ліхтар-брелок Olight I3E EOS, чорний",
+      "brand": "Olight",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000050"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p006",
+      "code": "00006",
+      "sku": "DEMO-006",
+      "name": "Акумулятор Olight 18650, 3400 мА·год",
+      "brand": "Olight",
+      "description": "",
+      "category_id": "c2",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000067"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p007",
+      "code": "00007",
+      "sku": "DEMO-007",
+      "name": "Ніж Skif Adventure II SW, оливковий",
+      "brand": "Skif",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000074"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p008",
+      "code": "00008",
+      "sku": "DEMO-008",
+      "name": "Ніж Skif Jock SW, G10, чорний",
+      "brand": "Skif",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000081"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p009",
+      "code": "00009",
+      "sku": "DEMO-009",
+      "name": "Ніж Morakniv Companion S, зелений",
+      "brand": "Morakniv",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000098"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p010",
+      "code": "00010",
+      "sku": "DEMO-010",
+      "name": "Ніж Ontario RAT I, чорний",
+      "brand": "Ontario Knife",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000104"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p011",
+      "code": "00011",
+      "sku": "DEMO-011",
+      "name": "Ніж Opinel №8 VRI",
+      "brand": "Opinel",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000111"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p012",
+      "code": "00012",
+      "sku": "DEMO-012",
+      "name": "Мультитул Leatherman Wave Plus",
+      "brand": "Leatherman",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000128"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p013",
+      "code": "00013",
+      "sku": "DEMO-013",
+      "name": "Точило-брелок Lansky Dog Bone Medium",
+      "brand": "Lansky",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000135"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p014",
+      "code": "00014",
+      "sku": "DEMO-014",
+      "name": "Лопата складана Glock з пилкою",
+      "brand": "Glock",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000142"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p015",
+      "code": "00015",
+      "sku": "DEMO-015",
+      "name": "Паракорд C&M Tactical 550, 10 м, олива",
+      "brand": "C&M Tactical",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000159"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p016",
+      "code": "00016",
+      "sku": "DEMO-016",
+      "name": "Паракорд C&M Tactical 550, 10 м, койот",
+      "brand": "C&M Tactical",
+      "description": "",
+      "category_id": "c3",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000166"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p017",
+      "code": "00017",
+      "sku": "DEMO-017",
+      "name": "Рукавички Mechanix FastFit, мультикам, L",
+      "brand": "Mechanix",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000173"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p018",
+      "code": "00018",
+      "sku": "DEMO-018",
+      "name": "Рукавички Mechanix Original, мультикам, L",
+      "brand": "Mechanix",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000180"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p019",
+      "code": "00019",
+      "sku": "DEMO-019",
+      "name": "Шкарпетки Chiruca Termolite, L",
+      "brand": "Chiruca",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000197"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p020",
+      "code": "00020",
+      "sku": "DEMO-020",
+      "name": "Шапка Skif Tac Гемба, зелена",
+      "brand": "Skif Tac",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000203"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p021",
+      "code": "00021",
+      "sku": "DEMO-021",
+      "name": "Шапка Pentagon Koris Watch Hat, чорна",
+      "brand": "Pentagon",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000210"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p022",
+      "code": "00022",
+      "sku": "DEMO-022",
+      "name": "Кепка Fahrenheit NYCO RipStop, мультикам",
+      "brand": "Fahrenheit",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000227"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p023",
+      "code": "00023",
+      "sku": "DEMO-023",
+      "name": "Термобілизна Hallyard Skif-Tac, олива, L",
+      "brand": "Hallyard",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000234"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p024",
+      "code": "00024",
+      "sku": "DEMO-024",
+      "name": "Штани VAV Wear Optac 12, камуфляж, L",
+      "brand": "VAV Wear",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000241"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p025",
+      "code": "00025",
+      "sku": "DEMO-025",
+      "name": "Куртка VAV Wear Optac 01, камуфляж, L",
+      "brand": "VAV Wear",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000258"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p026",
+      "code": "00026",
+      "sku": "DEMO-026",
+      "name": "Футболка Orbis Textil Collection, олива, L",
+      "brand": "Orbis Textil",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000265"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p027",
+      "code": "00027",
+      "sku": "DEMO-027",
+      "name": "Ремінь VAV Wear Tactical Outdoor Belt, хакі",
+      "brand": "VAV Wear",
+      "description": "",
+      "category_id": "c5",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000272"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p028",
+      "code": "00028",
+      "sku": "DEMO-028",
+      "name": "Кросівки Salomon XA PRO Forces GTX, чорні, 43⅓",
+      "brand": "Salomon",
+      "description": "",
+      "category_id": "c6",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000289"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p029",
+      "code": "00029",
+      "sku": "DEMO-029",
+      "name": "Кросівки Chiruca Patrol Gore-Tex, чорні, 43",
+      "brand": "Chiruca",
+      "description": "",
+      "category_id": "c6",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000296"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p030",
+      "code": "00030",
+      "sku": "DEMO-030",
+      "name": "Окуляри захисні Swiss Eye Raptor New, чорні",
+      "brand": "Swiss Eye",
+      "description": "",
+      "category_id": "c7",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000302"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p031",
+      "code": "00031",
+      "sku": "DEMO-031",
+      "name": "Окуляри захисні Swiss Eye Lancer, прозорі",
+      "brand": "Swiss Eye",
+      "description": "",
+      "category_id": "c7",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000319"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p032",
+      "code": "00032",
+      "sku": "DEMO-032",
+      "name": "Навушники активні Walker's Razor, FDE",
+      "brand": "Walker's",
+      "description": "",
+      "category_id": "c7",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000326"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p033",
+      "code": "00033",
+      "sku": "DEMO-033",
+      "name": "Навушники активні Walker's Razor Patriot, олива",
+      "brand": "Walker's",
+      "description": "",
+      "category_id": "c7",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000333"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p034",
+      "code": "00034",
+      "sku": "DEMO-034",
+      "name": "Підсумок Condor під турнікет, койот",
+      "brand": "Condor",
+      "description": "",
+      "category_id": "c8",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000340"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p035",
+      "code": "00035",
+      "sku": "DEMO-035",
+      "name": "Підсумок Балістика ПА1 під аптечку, мультикам",
+      "brand": "Балістика",
+      "description": "",
+      "category_id": "c8",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000357"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p036",
+      "code": "00036",
+      "sku": "DEMO-036",
+      "name": "Підсумок Condor Utility",
+      "brand": "Condor",
+      "description": "",
+      "category_id": "c8",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000364"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p037",
+      "code": "00037",
+      "sku": "DEMO-037",
+      "name": "Рюкзак Балістика Гамуз 55, мультикам",
+      "brand": "Балістика",
+      "description": "",
+      "category_id": "c9",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000371"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p038",
+      "code": "00038",
+      "sku": "DEMO-038",
+      "name": "Герморюкзак Tramp PVC Diamond 40, олива",
+      "brand": "Tramp",
+      "description": "",
+      "category_id": "c9",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000388"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p039",
+      "code": "00039",
+      "sku": "DEMO-039",
+      "name": "Спальний мішок Snugpak Nautilus LZ, олива",
+      "brand": "Snugpak",
+      "description": "",
+      "category_id": "c11",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000395"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p040",
+      "code": "00040",
+      "sku": "DEMO-040",
+      "name": "Каремат Skif Outdoor Transformer, олива",
+      "brand": "Skif Outdoor",
+      "description": "",
+      "category_id": "c11",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000401"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p041",
+      "code": "00041",
+      "sku": "DEMO-041",
+      "name": "Пончо Snugpak Enhanced Patrol, олива",
+      "brand": "Snugpak",
+      "description": "",
+      "category_id": "c11",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000418"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p042",
+      "code": "00042",
+      "sku": "DEMO-042",
+      "name": "Грілка Base Camp Body Warmer",
+      "brand": "Base Camp",
+      "description": "",
+      "category_id": "c11",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000425"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p043",
+      "code": "00043",
+      "sku": "DEMO-043",
+      "name": "Грілка для ніг Base Camp Foot Warmer, 42–47",
+      "brand": "Base Camp",
+      "description": "",
+      "category_id": "c11",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000432"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p044",
+      "code": "00044",
+      "sku": "DEMO-044",
+      "name": "Газовий балон Base Camp 4 Season, 230 г",
+      "brand": "Base Camp",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000449"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p045",
+      "code": "00045",
+      "sku": "DEMO-045",
+      "name": "Газовий балон Base Camp 4 Season, 450 г",
+      "brand": "Base Camp",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000456"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p046",
+      "code": "00046",
+      "sku": "DEMO-046",
+      "name": "Сублімат «Харчі» Плов XL узбецький",
+      "brand": "Харчі",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000463"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p047",
+      "code": "00047",
+      "sku": "DEMO-047",
+      "name": "Сублімат «Харчі» Гречка українська XL",
+      "brand": "Харчі",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000470"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p048",
+      "code": "00048",
+      "sku": "DEMO-048",
+      "name": "Набір посуду Wildo Camp-A-Box Light, олива",
+      "brand": "Wildo",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000487"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p049",
+      "code": "00049",
+      "sku": "DEMO-049",
+      "name": "Термос Zojirushi SF-CC15XA, 1,5 л",
+      "brand": "Zojirushi",
+      "description": "",
+      "category_id": "c12",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000494"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    },
+    {
+      "id": "p050",
+      "code": "00050",
+      "sku": "DEMO-050",
+      "name": "Фарба маскувальна RecOil, олива, 400 мл",
+      "brand": "RecOil",
+      "description": "",
+      "category_id": "c13",
+      "unit": "шт",
+      "barcodes": [
+        "2100000000500"
+      ],
+      "vat_rate": "20",
+      "uktzed": "",
+      "is_weight": false,
+      "is_service": false,
+      "image_url": "",
+      "active": true
+    }
+  ],
+  "prices": [
+    {
+      "product_id": "p001",
+      "price_type_id": "pt1",
+      "price": "1900.00",
+      "old_price": "2200.00"
+    },
+    {
+      "product_id": "p001",
+      "price_type_id": "pt2",
+      "price": "1615.00"
+    },
+    {
+      "product_id": "p002",
+      "price_type_id": "pt1",
+      "price": "250.00"
+    },
+    {
+      "product_id": "p002",
+      "price_type_id": "pt2",
+      "price": "212.50"
+    },
+    {
+      "product_id": "p003",
+      "price_type_id": "pt1",
+      "price": "600.00"
+    },
+    {
+      "product_id": "p003",
+      "price_type_id": "pt2",
+      "price": "510.00"
+    },
+    {
+      "product_id": "p004",
+      "price_type_id": "pt1",
+      "price": "700.00"
+    },
+    {
+      "product_id": "p004",
+      "price_type_id": "pt2",
+      "price": "595.00"
+    },
+    {
+      "product_id": "p005",
+      "price_type_id": "pt1",
+      "price": "500.00"
+    },
+    {
+      "product_id": "p005",
+      "price_type_id": "pt2",
+      "price": "425.00"
+    },
+    {
+      "product_id": "p006",
+      "price_type_id": "pt1",
+      "price": "900.00"
+    },
+    {
+      "product_id": "p006",
+      "price_type_id": "pt2",
+      "price": "765.00"
+    },
+    {
+      "product_id": "p007",
+      "price_type_id": "pt1",
+      "price": "1800.00"
+    },
+    {
+      "product_id": "p007",
+      "price_type_id": "pt2",
+      "price": "1530.00"
+    },
+    {
+      "product_id": "p008",
+      "price_type_id": "pt1",
+      "price": "1400.00"
+    },
+    {
+      "product_id": "p008",
+      "price_type_id": "pt2",
+      "price": "1190.00"
+    },
+    {
+      "product_id": "p009",
+      "price_type_id": "pt1",
+      "price": "750.00"
+    },
+    {
+      "product_id": "p009",
+      "price_type_id": "pt2",
+      "price": "637.50"
+    },
+    {
+      "product_id": "p010",
+      "price_type_id": "pt1",
+      "price": "3000.00"
+    },
+    {
+      "product_id": "p010",
+      "price_type_id": "pt2",
+      "price": "2550.00"
+    },
+    {
+      "product_id": "p011",
+      "price_type_id": "pt1",
+      "price": "550.00"
+    },
+    {
+      "product_id": "p011",
+      "price_type_id": "pt2",
+      "price": "467.50"
+    },
+    {
+      "product_id": "p012",
+      "price_type_id": "pt1",
+      "price": "7000.00"
+    },
+    {
+      "product_id": "p012",
+      "price_type_id": "pt2",
+      "price": "5950.00"
+    },
+    {
+      "product_id": "p013",
+      "price_type_id": "pt1",
+      "price": "700.00"
+    },
+    {
+      "product_id": "p013",
+      "price_type_id": "pt2",
+      "price": "595.00"
+    },
+    {
+      "product_id": "p014",
+      "price_type_id": "pt1",
+      "price": "3700.00"
+    },
+    {
+      "product_id": "p014",
+      "price_type_id": "pt2",
+      "price": "3145.00"
+    },
+    {
+      "product_id": "p015",
+      "price_type_id": "pt1",
+      "price": "110.00"
+    },
+    {
+      "product_id": "p015",
+      "price_type_id": "pt2",
+      "price": "93.50"
+    },
+    {
+      "product_id": "p016",
+      "price_type_id": "pt1",
+      "price": "110.00"
+    },
+    {
+      "product_id": "p016",
+      "price_type_id": "pt2",
+      "price": "93.50"
+    },
+    {
+      "product_id": "p017",
+      "price_type_id": "pt1",
+      "price": "950.00"
+    },
+    {
+      "product_id": "p017",
+      "price_type_id": "pt2",
+      "price": "807.50"
+    },
+    {
+      "product_id": "p018",
+      "price_type_id": "pt1",
+      "price": "1400.00"
+    },
+    {
+      "product_id": "p018",
+      "price_type_id": "pt2",
+      "price": "1190.00"
+    },
+    {
+      "product_id": "p019",
+      "price_type_id": "pt1",
+      "price": "850.00"
+    },
+    {
+      "product_id": "p019",
+      "price_type_id": "pt2",
+      "price": "722.50"
+    },
+    {
+      "product_id": "p020",
+      "price_type_id": "pt1",
+      "price": "400.00"
+    },
+    {
+      "product_id": "p020",
+      "price_type_id": "pt2",
+      "price": "340.00"
+    },
+    {
+      "product_id": "p021",
+      "price_type_id": "pt1",
+      "price": "650.00"
+    },
+    {
+      "product_id": "p021",
+      "price_type_id": "pt2",
+      "price": "552.50"
+    },
+    {
+      "product_id": "p022",
+      "price_type_id": "pt1",
+      "price": "1200.00"
+    },
+    {
+      "product_id": "p022",
+      "price_type_id": "pt2",
+      "price": "1020.00"
+    },
+    {
+      "product_id": "p023",
+      "price_type_id": "pt1",
+      "price": "2000.00"
+    },
+    {
+      "product_id": "p023",
+      "price_type_id": "pt2",
+      "price": "1700.00"
+    },
+    {
+      "product_id": "p024",
+      "price_type_id": "pt1",
+      "price": "3600.00"
+    },
+    {
+      "product_id": "p024",
+      "price_type_id": "pt2",
+      "price": "3060.00"
+    },
+    {
+      "product_id": "p025",
+      "price_type_id": "pt1",
+      "price": "3300.00"
+    },
+    {
+      "product_id": "p025",
+      "price_type_id": "pt2",
+      "price": "2805.00"
+    },
+    {
+      "product_id": "p026",
+      "price_type_id": "pt1",
+      "price": "450.00"
+    },
+    {
+      "product_id": "p026",
+      "price_type_id": "pt2",
+      "price": "382.50"
+    },
+    {
+      "product_id": "p027",
+      "price_type_id": "pt1",
+      "price": "300.00"
+    },
+    {
+      "product_id": "p027",
+      "price_type_id": "pt2",
+      "price": "255.00"
+    },
+    {
+      "product_id": "p028",
+      "price_type_id": "pt1",
+      "price": "9000.00"
+    },
+    {
+      "product_id": "p028",
+      "price_type_id": "pt2",
+      "price": "7650.00"
+    },
+    {
+      "product_id": "p029",
+      "price_type_id": "pt1",
+      "price": "8500.00"
+    },
+    {
+      "product_id": "p029",
+      "price_type_id": "pt2",
+      "price": "7225.00"
+    },
+    {
+      "product_id": "p030",
+      "price_type_id": "pt1",
+      "price": "2000.00"
+    },
+    {
+      "product_id": "p030",
+      "price_type_id": "pt2",
+      "price": "1700.00"
+    },
+    {
+      "product_id": "p031",
+      "price_type_id": "pt1",
+      "price": "1050.00"
+    },
+    {
+      "product_id": "p031",
+      "price_type_id": "pt2",
+      "price": "892.50"
+    },
+    {
+      "product_id": "p032",
+      "price_type_id": "pt1",
+      "price": "4200.00"
+    },
+    {
+      "product_id": "p032",
+      "price_type_id": "pt2",
+      "price": "3570.00"
+    },
+    {
+      "product_id": "p033",
+      "price_type_id": "pt1",
+      "price": "4500.00"
+    },
+    {
+      "product_id": "p033",
+      "price_type_id": "pt2",
+      "price": "3825.00"
+    },
+    {
+      "product_id": "p034",
+      "price_type_id": "pt1",
+      "price": "580.00"
+    },
+    {
+      "product_id": "p034",
+      "price_type_id": "pt2",
+      "price": "493.00"
+    },
+    {
+      "product_id": "p035",
+      "price_type_id": "pt1",
+      "price": "1250.00"
+    },
+    {
+      "product_id": "p035",
+      "price_type_id": "pt2",
+      "price": "1062.50"
+    },
+    {
+      "product_id": "p036",
+      "price_type_id": "pt1",
+      "price": "1200.00"
+    },
+    {
+      "product_id": "p036",
+      "price_type_id": "pt2",
+      "price": "1020.00"
+    },
+    {
+      "product_id": "p037",
+      "price_type_id": "pt1",
+      "price": "12000.00"
+    },
+    {
+      "product_id": "p037",
+      "price_type_id": "pt2",
+      "price": "10200.00"
+    },
+    {
+      "product_id": "p038",
+      "price_type_id": "pt1",
+      "price": "1350.00"
+    },
+    {
+      "product_id": "p038",
+      "price_type_id": "pt2",
+      "price": "1147.50"
+    },
+    {
+      "product_id": "p039",
+      "price_type_id": "pt1",
+      "price": "2300.00"
+    },
+    {
+      "product_id": "p039",
+      "price_type_id": "pt2",
+      "price": "1955.00"
+    },
+    {
+      "product_id": "p040",
+      "price_type_id": "pt1",
+      "price": "800.00"
+    },
+    {
+      "product_id": "p040",
+      "price_type_id": "pt2",
+      "price": "680.00"
+    },
+    {
+      "product_id": "p041",
+      "price_type_id": "pt1",
+      "price": "4000.00"
+    },
+    {
+      "product_id": "p041",
+      "price_type_id": "pt2",
+      "price": "3400.00"
+    },
+    {
+      "product_id": "p042",
+      "price_type_id": "pt1",
+      "price": "35.00"
+    },
+    {
+      "product_id": "p042",
+      "price_type_id": "pt2",
+      "price": "29.75"
+    },
+    {
+      "product_id": "p043",
+      "price_type_id": "pt1",
+      "price": "80.00"
+    },
+    {
+      "product_id": "p043",
+      "price_type_id": "pt2",
+      "price": "68.00"
+    },
+    {
+      "product_id": "p044",
+      "price_type_id": "pt1",
+      "price": "160.00"
+    },
+    {
+      "product_id": "p044",
+      "price_type_id": "pt2",
+      "price": "136.00"
+    },
+    {
+      "product_id": "p045",
+      "price_type_id": "pt1",
+      "price": "250.00"
+    },
+    {
+      "product_id": "p045",
+      "price_type_id": "pt2",
+      "price": "212.50"
+    },
+    {
+      "product_id": "p046",
+      "price_type_id": "pt1",
+      "price": "220.00"
+    },
+    {
+      "product_id": "p046",
+      "price_type_id": "pt2",
+      "price": "187.00"
+    },
+    {
+      "product_id": "p047",
+      "price_type_id": "pt1",
+      "price": "150.00"
+    },
+    {
+      "product_id": "p047",
+      "price_type_id": "pt2",
+      "price": "127.50"
+    },
+    {
+      "product_id": "p048",
+      "price_type_id": "pt1",
+      "price": "700.00"
+    },
+    {
+      "product_id": "p048",
+      "price_type_id": "pt2",
+      "price": "595.00"
+    },
+    {
+      "product_id": "p049",
+      "price_type_id": "pt1",
+      "price": "3000.00"
+    },
+    {
+      "product_id": "p049",
+      "price_type_id": "pt2",
+      "price": "2550.00"
+    },
+    {
+      "product_id": "p050",
+      "price_type_id": "pt1",
+      "price": "450.00"
+    },
+    {
+      "product_id": "p050",
+      "price_type_id": "pt2",
+      "price": "382.50"
+    }
+  ],
+  "stocks": [
+    {
+      "product_id": "p001",
+      "warehouse_id": "w1",
+      "quantity": "17.000"
+    },
+    {
+      "product_id": "p001",
+      "warehouse_id": "w2",
+      "quantity": "6.000"
+    },
+    {
+      "product_id": "p002",
+      "warehouse_id": "w1",
+      "quantity": "19.000"
+    },
+    {
+      "product_id": "p002",
+      "warehouse_id": "w2",
+      "quantity": "1.000"
+    },
+    {
+      "product_id": "p003",
+      "warehouse_id": "w1",
+      "quantity": "27.000"
+    },
+    {
+      "product_id": "p003",
+      "warehouse_id": "w2",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p004",
+      "warehouse_id": "w1",
+      "quantity": "29.000"
+    },
+    {
+      "product_id": "p004",
+      "warehouse_id": "w2",
+      "quantity": "1.000"
+    },
+    {
+      "product_id": "p005",
+      "warehouse_id": "w1",
+      "quantity": "29.000"
+    },
+    {
+      "product_id": "p005",
+      "warehouse_id": "w2",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p006",
+      "warehouse_id": "w1",
+      "quantity": "12.000"
+    },
+    {
+      "product_id": "p006",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p007",
+      "warehouse_id": "w1",
+      "quantity": "14.000"
+    },
+    {
+      "product_id": "p007",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p008",
+      "warehouse_id": "w1",
+      "quantity": "11.000"
+    },
+    {
+      "product_id": "p008",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p009",
+      "warehouse_id": "w1",
+      "quantity": "19.000"
+    },
+    {
+      "product_id": "p009",
+      "warehouse_id": "w2",
+      "quantity": "9.000"
+    },
+    {
+      "product_id": "p010",
+      "warehouse_id": "w1",
+      "quantity": "27.000"
+    },
+    {
+      "product_id": "p010",
+      "warehouse_id": "w2",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p011",
+      "warehouse_id": "w1",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p011",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p012",
+      "warehouse_id": "w1",
+      "quantity": "12.000"
+    },
+    {
+      "product_id": "p012",
+      "warehouse_id": "w2",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p013",
+      "warehouse_id": "w1",
+      "quantity": "1.000"
+    },
+    {
+      "product_id": "p013",
+      "warehouse_id": "w2",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p014",
+      "warehouse_id": "w1",
+      "quantity": "25.000"
+    },
+    {
+      "product_id": "p014",
+      "warehouse_id": "w2",
+      "quantity": "9.000"
+    },
+    {
+      "product_id": "p015",
+      "warehouse_id": "w1",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p015",
+      "warehouse_id": "w2",
+      "quantity": "1.000"
+    },
+    {
+      "product_id": "p016",
+      "warehouse_id": "w1",
+      "quantity": "12.000"
+    },
+    {
+      "product_id": "p016",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p017",
+      "warehouse_id": "w1",
+      "quantity": "24.000"
+    },
+    {
+      "product_id": "p017",
+      "warehouse_id": "w2",
+      "quantity": "9.000"
+    },
+    {
+      "product_id": "p018",
+      "warehouse_id": "w1",
+      "quantity": "23.000"
+    },
+    {
+      "product_id": "p018",
+      "warehouse_id": "w2",
+      "quantity": "1.000"
+    },
+    {
+      "product_id": "p019",
+      "warehouse_id": "w1",
+      "quantity": "26.000"
+    },
+    {
+      "product_id": "p019",
+      "warehouse_id": "w2",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p020",
+      "warehouse_id": "w1",
+      "quantity": "30.000"
+    },
+    {
+      "product_id": "p020",
+      "warehouse_id": "w2",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p021",
+      "warehouse_id": "w1",
+      "quantity": "19.000"
+    },
+    {
+      "product_id": "p021",
+      "warehouse_id": "w2",
+      "quantity": "11.000"
+    },
+    {
+      "product_id": "p022",
+      "warehouse_id": "w1",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p022",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p023",
+      "warehouse_id": "w1",
+      "quantity": "13.000"
+    },
+    {
+      "product_id": "p023",
+      "warehouse_id": "w2",
+      "quantity": "6.000"
+    },
+    {
+      "product_id": "p024",
+      "warehouse_id": "w1",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p024",
+      "warehouse_id": "w2",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p025",
+      "warehouse_id": "w1",
+      "quantity": "15.000"
+    },
+    {
+      "product_id": "p025",
+      "warehouse_id": "w2",
+      "quantity": "9.000"
+    },
+    {
+      "product_id": "p026",
+      "warehouse_id": "w1",
+      "quantity": "6.000"
+    },
+    {
+      "product_id": "p026",
+      "warehouse_id": "w2",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p027",
+      "warehouse_id": "w1",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p027",
+      "warehouse_id": "w2",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p028",
+      "warehouse_id": "w1",
+      "quantity": "23.000"
+    },
+    {
+      "product_id": "p028",
+      "warehouse_id": "w2",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p029",
+      "warehouse_id": "w1",
+      "quantity": "18.000"
+    },
+    {
+      "product_id": "p029",
+      "warehouse_id": "w2",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p030",
+      "warehouse_id": "w1",
+      "quantity": "8.000"
+    },
+    {
+      "product_id": "p030",
+      "warehouse_id": "w2",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p031",
+      "warehouse_id": "w1",
+      "quantity": "22.000"
+    },
+    {
+      "product_id": "p031",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p032",
+      "warehouse_id": "w1",
+      "quantity": "19.000"
+    },
+    {
+      "product_id": "p032",
+      "warehouse_id": "w2",
+      "quantity": "11.000"
+    },
+    {
+      "product_id": "p033",
+      "warehouse_id": "w1",
+      "quantity": "24.000"
+    },
+    {
+      "product_id": "p033",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p034",
+      "warehouse_id": "w1",
+      "quantity": "26.000"
+    },
+    {
+      "product_id": "p034",
+      "warehouse_id": "w2",
+      "quantity": "8.000"
+    },
+    {
+      "product_id": "p035",
+      "warehouse_id": "w1",
+      "quantity": "9.000"
+    },
+    {
+      "product_id": "p035",
+      "warehouse_id": "w2",
+      "quantity": "7.000"
+    },
+    {
+      "product_id": "p036",
+      "warehouse_id": "w1",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p036",
+      "warehouse_id": "w2",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p037",
+      "warehouse_id": "w1",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p037",
+      "warehouse_id": "w2",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p038",
+      "warehouse_id": "w1",
+      "quantity": "26.000"
+    },
+    {
+      "product_id": "p038",
+      "warehouse_id": "w2",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p039",
+      "warehouse_id": "w1",
+      "quantity": "13.000"
+    },
+    {
+      "product_id": "p039",
+      "warehouse_id": "w2",
+      "quantity": "6.000"
+    },
+    {
+      "product_id": "p040",
+      "warehouse_id": "w1",
+      "quantity": "15.000"
+    },
+    {
+      "product_id": "p040",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p041",
+      "warehouse_id": "w1",
+      "quantity": "17.000"
+    },
+    {
+      "product_id": "p041",
+      "warehouse_id": "w2",
+      "quantity": "12.000"
+    },
+    {
+      "product_id": "p042",
+      "warehouse_id": "w1",
+      "quantity": "27.000"
+    },
+    {
+      "product_id": "p042",
+      "warehouse_id": "w2",
+      "quantity": "8.000"
+    },
+    {
+      "product_id": "p043",
+      "warehouse_id": "w1",
+      "quantity": "14.000"
+    },
+    {
+      "product_id": "p043",
+      "warehouse_id": "w2",
+      "quantity": "8.000"
+    },
+    {
+      "product_id": "p044",
+      "warehouse_id": "w1",
+      "quantity": "12.000"
+    },
+    {
+      "product_id": "p044",
+      "warehouse_id": "w2",
+      "quantity": "3.000"
+    },
+    {
+      "product_id": "p045",
+      "warehouse_id": "w1",
+      "quantity": "15.000"
+    },
+    {
+      "product_id": "p045",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p046",
+      "warehouse_id": "w1",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p046",
+      "warehouse_id": "w2",
+      "quantity": "4.000"
+    },
+    {
+      "product_id": "p047",
+      "warehouse_id": "w1",
+      "quantity": "6.000"
+    },
+    {
+      "product_id": "p047",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p048",
+      "warehouse_id": "w1",
+      "quantity": "10.000"
+    },
+    {
+      "product_id": "p048",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    },
+    {
+      "product_id": "p049",
+      "warehouse_id": "w1",
+      "quantity": "30.000"
+    },
+    {
+      "product_id": "p049",
+      "warehouse_id": "w2",
+      "quantity": "5.000"
+    },
+    {
+      "product_id": "p050",
+      "warehouse_id": "w1",
+      "quantity": "17.000"
+    },
+    {
+      "product_id": "p050",
+      "warehouse_id": "w2",
+      "quantity": "2.000"
+    }
+  ]
+}

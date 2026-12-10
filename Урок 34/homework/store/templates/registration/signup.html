@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-4 text-center"><i class="bi bi-person-plus me-1"></i>{% trans "Реєстрація" %}</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        <button type="submit" class="btn btn-primary w-100">{% trans "Зареєструватися" %}</button>
+                    </form>
+                    <p class="text-center small mt-3 mb-0">
+                        <a href="{% url 'users:login' %}">{% trans "Увійти" %}</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

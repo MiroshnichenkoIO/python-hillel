@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Вхід" %}{% endblock %}
+{% block content %}
+    <form method="post" class="card card-body mx-auto" style="max-width: 360px">
+        <h1 class="h4">{% trans "Вхід для персоналу" %}</h1>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <label class="form-label">
+                {{ field.label }}
+                <input class="form-control" type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" required>
+            </label>
+        {% endfor %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-warning">{% trans "Увійти" %}</button>
+    </form>
+{% endblock %}

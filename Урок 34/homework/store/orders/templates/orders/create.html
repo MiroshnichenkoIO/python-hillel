@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_tags %}
+{% block title %}
+    {% trans "Оформлення замовлення" %}
+{% endblock %}
+{% block content %}
+    <h2 class="mb-4">{% trans "Оформлення замовлення" %}</h2>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+                        <button type="submit" class="btn btn-success btn-lg w-100">{% trans "Замовити" %}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            {% include "orders/summary.html" with items=cart total=cart.get_total_price %}
+        </div>
+    </div>
+
+    <script>
+        const pickup = document.querySelector('#id_pickup');
+
+        function showAddress() {
+            for (const name of ['city', 'address']) {
+                document.querySelector(`#div_id_${name}`).hidden = pickup.value !== '';
+            }
+        }
+
+        pickup.addEventListener('change', showAddress);
+        showAddress();
+    </script>
+{% endblock %}
