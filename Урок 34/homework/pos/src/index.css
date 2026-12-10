@@ -201,6 +201,7 @@ header select {
 
 .sale section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -237,6 +238,7 @@ header select {
 
 .product span {
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .product strong {
@@ -430,12 +432,12 @@ mark.error {
   }
 
   .sale {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 12px 12px 90px;
   }
 
   .products {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cart {
