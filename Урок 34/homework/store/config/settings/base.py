@@ -191,6 +191,7 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_TRACK_STARTED = True
 CELERY_RESULT_EXPIRES = 3600
+RETRY_MINUTES = env.int("RETRY_MINUTES", default=1)
 CELERY_BEAT_SCHEDULE = {
     "clear-expired-sessions": {
         "task": "users.tasks.clear_expired_sessions",
@@ -202,11 +203,11 @@ CELERY_BEAT_SCHEDULE = {
     },
     "send-waiting-receipts": {
         "task": "sales.tasks.send_waiting_receipts",
-        "schedule": crontab(),
+        "schedule": crontab(minute=f"*/{RETRY_MINUTES}"),
     },
     "process-waiting-batches": {
         "task": "imports.tasks.process_waiting",
-        "schedule": crontab(minute="*/10"),
+        "schedule": crontab(minute=f"*/{max(RETRY_MINUTES, 10)}"),
     },
 }
 
@@ -219,6 +220,8 @@ if SENTRY_DSN:
         traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.1),
         send_default_pii=False,
     )
+
+SEED_PASSWORD = env("SEED_PASSWORD", default="")
 
 STRIPE_PUBLISHABLE_KEY = env("STRIPE_PUBLISHABLE_KEY", default="")
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")

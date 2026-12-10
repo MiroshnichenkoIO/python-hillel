@@ -2,7 +2,8 @@ import importlib
 from unittest.mock import patch
 
 import pytest
-from django.urls import reverse
+from django.urls import resolve, reverse
+from django.views.static import serve
 
 
 @pytest.mark.django_db
@@ -62,3 +63,10 @@ def test_production_railway_hosts(monkeypatch) -> None:
     assert "store.up.railway.app" in production.ALLOWED_HOSTS
     assert "healthcheck.railway.app" in production.ALLOWED_HOSTS
     assert production.CSRF_TRUSTED_ORIGINS == ["https://store.up.railway.app"]
+
+
+def test_media() -> None:
+    """Адреса фото."""
+    match = resolve("/media/products/cat.webp")
+    assert match.func is serve
+    assert match.kwargs["path"] == "products/cat.webp"

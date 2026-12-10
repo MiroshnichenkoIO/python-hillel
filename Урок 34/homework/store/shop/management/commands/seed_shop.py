@@ -1,6 +1,7 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandParser
 from django.db import transaction
 
 from shop.images import PRODUCT_IMAGES
@@ -24,9 +25,21 @@ class Command(BaseCommand):
         ("Хроніки Нарнії", "Клайв Льюїс", 600, 0, "fentezi"),
     ]
 
+    def add_arguments(self, parser: CommandParser) -> None:
+        """Параметри."""
+        parser.add_argument(
+            "--users", action="store_true", help="Без товарів-прикладів"
+        )
+
     @transaction.atomic
     def handle(self, *args, **options) -> None:
         """Заповнення."""
+        if not options["users"]:
+            self.add_products()
+        self.add_users()
+
+    def add_products(self) -> None:
+        """Категорії і товари."""
         category_objects = {}
 
         for name, slug in self.categories:
@@ -62,6 +75,8 @@ class Command(BaseCommand):
             self.style.SUCCESS(f"Створено товарів: {created_products}")
         )
 
+    def add_users(self) -> None:
+        """Групи і користувачі."""
         managers, _ = Group.objects.get_or_create(name="Менеджери")
         managers.permissions.set(
             Permission.objects.filter(
@@ -92,7 +107,9 @@ class Command(BaseCommand):
         User = get_user_model()
 
         if not User.objects.filter(username="admin").exists():
-            User.objects.create_superuser("admin", "", "admin")
+            User.objects.create_superuser(
+                "admin", "", settings.SEED_PASSWORD or "admin"
+            )
 
         for username, group in (
             ("manager", managers),
@@ -101,7 +118,9 @@ class Command(BaseCommand):
             ("senior", seniors),
         ):
             if not User.objects.filter(username=username).exists():
-                user = User.objects.create_user(username, "", "pass12345")
+                user = User.objects.create_user(
+                    username, "", settings.SEED_PASSWORD or "pass12345"
+                )
                 user.groups.add(group)
 
         self.stdout.write(

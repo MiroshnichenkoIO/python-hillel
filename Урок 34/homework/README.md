@@ -12,7 +12,7 @@ flowchart LR
     cashier([Касир]) --> nginx
     system([Облікова система]) -- "JSON" --> nginx
     nginx -- "/" --> store
-    nginx -- "/pos/" --> pos[pos: React]
+    nginx -- "/pos/" --> pos[каса: React]
     pos -. "/api/pos/" .-> nginx
 
     subgraph A["store — магазин"]
@@ -53,6 +53,18 @@ flowchart LR
 | http://localhost:8035/api/docs/ | Swagger магазину |
 | http://localhost:8036 | журнал чеків |
 | http://localhost:8036/api/docs/ | Swagger сервісу чеків |
+
+## У хмарі (Railway)
+
+| Сервіс | Що в ньому |
+|---|---|
+| `pos` | NGINX: каса `/pos/`, решту передає в `store` |
+| `store` | Gunicorn і Celery (команда `all`), том для фото |
+| `fiscal` | Gunicorn і Celery (команда `all`) |
+| `redis` | черги й кеш |
+
+Бази — у Neon. `RETRY_MINUTES=30`: щохвилинна перевірка не давала б базі
+заснути. Користувачів створює `seed_shop --users` з паролем `SEED_PASSWORD`.
 
 ## Замовлення із самовивозом
 

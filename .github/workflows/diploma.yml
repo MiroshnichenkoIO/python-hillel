@@ -99,16 +99,64 @@ jobs:
     strategy:
       matrix:
         app: [store, fiscal, pos]
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Build
+      - name: Login to Docker Hub
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: "Урок 34/homework/${{ matrix.app }}"
-          push: false
-          tags: pos-store/${{ matrix.app }}:${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' && env.DOCKERHUB_TOKEN != '' }}
+          tags: ${{ env.DOCKERHUB_USERNAME || 'local' }}/pos-store-${{ matrix.app }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  deploy:
+    name: Deploy to Railway
+    needs: docker
+    if: github.event_name != 'pull_request' && vars.DIPLOMA_URL != ''
+    runs-on: ubuntu-latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_DIPLOMA_TOKEN }}
+      ENVIRONMENT_ID: ${{ vars.RAILWAY_DIPLOMA_ENVIRONMENT }}
+      IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/pos-store
+      APP_URL: ${{ vars.DIPLOMA_URL }}
+    steps:
+      - name: Deploy images
+        run: |
+          railway() {
+            curl -fsS https://backboard.railway.com/graphql/v2 \
+              -H "Project-Access-Token: $RAILWAY_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$1" | jq -e '.errors == null'
+          }
+          deploy() {
+            railway "$(jq -n --arg s "$2" --arg e "$ENVIRONMENT_ID" \
+              --arg img "$IMAGE-$1:$GITHUB_SHA" '{
+              query: "mutation($s:String!,$e:String!,$i:ServiceInstanceUpdateInput!){serviceInstanceUpdate(serviceId:$s,environmentId:$e,input:$i)}",
+              variables: {s: $s, e: $e, i: {source: {image: $img}}}}')"
+            railway "$(jq -n --arg s "$2" --arg e "$ENVIRONMENT_ID" '{
+              query: "mutation($s:String!,$e:String!){serviceInstanceDeployV2(serviceId:$s,environmentId:$e)}",
+              variables: {s: $s, e: $e}}')"
+          }
+          deploy fiscal "${{ vars.RAILWAY_FISCAL_ID }}"
+          deploy store "${{ vars.RAILWAY_STORE_ID }}"
+          deploy pos "${{ vars.RAILWAY_POS_ID }}"
+
+      - name: Check the site
+        run: |
+          sleep 60
+          curl -fsS --retry 30 --retry-delay 10 --retry-all-errors \
+            "$APP_URL/health/"

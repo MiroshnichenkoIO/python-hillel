@@ -153,10 +153,11 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_TRACK_STARTED = True
 CELERY_RESULT_EXPIRES = 3600
+RETRY_MINUTES = env.int("RETRY_MINUTES", default=1)
 CELERY_BEAT_SCHEDULE = {
     "register-waiting": {
         "task": "receipts.tasks.register_waiting",
-        "schedule": crontab(),
+        "schedule": crontab(minute=f"*/{RETRY_MINUTES}"),
     },
     "close-auto-shifts": {
         "task": "receipts.tasks.close_auto_shifts",

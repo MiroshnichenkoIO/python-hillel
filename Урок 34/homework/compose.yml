@@ -116,24 +116,14 @@ services:
       fiscal_web:
         condition: service_healthy
 
-  pos:
+  nginx:
     build: pos
     image: pos-store/pos
-
-  nginx:
-    image: nginx:1.27-alpine
     ports:
       - "127.0.0.1:8035:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - store_media:/var/www/media:ro
     depends_on:
       store_web:
         condition: service_healthy
-        restart: true
-      pos:
-        condition: service_started
-        restart: true
 
 volumes:
   store_pgdata:

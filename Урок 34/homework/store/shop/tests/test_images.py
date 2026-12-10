@@ -1,6 +1,7 @@
 from io import StringIO
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.storage import StaticFilesStorage
 from django.core.management import call_command
 from django.urls import reverse
@@ -44,6 +45,15 @@ class TestCovers:
         call_command("seed_shop", stdout=StringIO())
         product = Product.objects.get(name="Смерть на Нілі")
         assert product.image_url == PRODUCT_IMAGES["Смерть на Нілі"]
+
+    def test_seed_only_users(self, settings) -> None:
+        """Без товарів."""
+        settings.SEED_PASSWORD = "strong-pass-1"
+        call_command("seed_shop", "--users", stdout=StringIO())
+        assert not Product.objects.exists()
+        cashier = get_user_model().objects.get(username="cashier")
+        assert cashier.check_password("strong-pass-1")
+        assert cashier.has_perm("sales.add_sale")
 
     def test_static_cover(self, client) -> None:
         """Обкладинка зі статики."""
