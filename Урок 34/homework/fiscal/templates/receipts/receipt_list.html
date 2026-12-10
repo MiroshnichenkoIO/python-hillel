@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+    <h1 class="h3">{% trans "Чеки" %}</h1>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm {% if not status %}btn-dark{% else %}btn-outline-dark{% endif %}" href="?">{% trans "усі" %}</a>
+        {% for value, name in statuses %}
+            <a class="btn btn-sm {% if status == value %}btn-dark{% else %}btn-outline-dark{% endif %}" href="?status={{ value }}">{{ name }}</a>
+        {% endfor %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>{% trans "Чек" %}</th>
+                    <th>{% trans "Каса" %}</th>
+                    <th>{% trans "Час" %}</th>
+                    <th class="text-end">{% trans "Сума" %}</th>
+                    <th>{% trans "Стан" %}</th>
+                    <th>{% trans "Фіскальний номер" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for receipt in object_list %}
+                    <tr>
+                        <td><a href="{% url 'receipts:receipt_detail' receipt.pk %}">{{ receipt }}</a></td>
+                        <td>{{ receipt.register }}</td>
+                        <td>{{ receipt.created_at|date:"d.m.Y H:i" }}</td>
+                        <td class="text-end">{{ receipt.total }}</td>
+                        <td>{% include 'receipts/status.html' %}</td>
+                        <td>{{ receipt.fiscal_number|default:receipt.message }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">{% trans "Чеків немає" %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'receipts/pagination.html' %}
+{% endblock %}

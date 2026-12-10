@@ -1,0 +1,1 @@
+<span class="badge {% if receipt.status == 'done' %}text-bg-success{% elif receipt.status == 'error' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ receipt.get_status_display }}</span>

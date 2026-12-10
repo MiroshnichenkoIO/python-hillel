@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Зміна" %} {{ shift }}{% endblock %}
+{% block content %}
+    <h1 class="h3">{% trans "Зміна" %} {{ shift }}</h1>
+    <p>
+        {{ shift.opened_at|date:"d.m.Y H:i" }} –
+        {% if shift.closed_at %}{{ shift.closed_at|date:"d.m.Y H:i" }}{% else %}{% trans "ще відкрита" %}{% endif %}
+        {% if shift.cashier %}<br>{% trans "Касир" %}: {{ shift.cashier }}{% endif %}
+    </p>
+    <table class="table" style="max-width: 420px">
+        <tr><td>{% trans "Чеків" %}</td><td class="text-end">{{ totals.receipts }}</td></tr>
+        <tr><td>{% trans "Продажі" %}</td><td class="text-end">{{ totals.sales }}</td></tr>
+        <tr><td>{% trans "Повернення" %}</td><td class="text-end">{{ totals.refunds }}</td></tr>
+        <tr><td>{% trans "Готівка" %}</td><td class="text-end">{{ totals.cash }}</td></tr>
+        <tr><td>{% trans "Картка" %}</td><td class="text-end">{{ totals.card }}</td></tr>
+        <tr><td>{% trans "Оплата на сайті" %}</td><td class="text-end">{{ totals.online }}</td></tr>
+    </table>
+{% endblock %}

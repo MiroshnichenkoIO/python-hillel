@@ -1,0 +1,380 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 15:07+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: .\config\settings\base.py:118
+msgid "Українська"
+msgstr "Українська"
+
+#: .\config\settings\base.py:119
+msgid "English"
+msgstr "English"
+
+#: .\receipts\apps.py:10 .\templates\base.html:8 .\templates\base.html:15
+#: .\templates\receipts\receipt_list.html:4
+msgid "Чеки"
+msgstr "Receipts"
+
+#: .\receipts\models.py:19
+msgid "навчальний ПРРО"
+msgstr "training fiscal service"
+
+#: .\receipts\models.py:22 .\receipts\models.py:150
+msgid "код"
+msgstr "code"
+
+#: .\receipts\models.py:23 .\receipts\models.py:151
+msgid "назва"
+msgstr "name"
+
+#: .\receipts\models.py:25
+msgid "ПРРО"
+msgstr "fiscal service"
+
+#: .\receipts\models.py:31
+msgid "зміна відкривається сама"
+msgstr "shift opens automatically"
+
+#: .\receipts\models.py:36 .\receipts\models.py:51 .\receipts\models.py:95
+msgid "каса"
+msgstr "cash register"
+
+#: .\receipts\models.py:37
+msgid "каси"
+msgstr "cash registers"
+
+#: .\receipts\models.py:53 .\receipts\models.py:115
+msgid "касир"
+msgstr "cashier"
+
+#: .\receipts\models.py:54
+msgid "відкрито"
+msgstr "opened"
+
+#: .\receipts\models.py:55
+msgid "закрито"
+msgstr "closed"
+
+#: .\receipts\models.py:59 .\receipts\models.py:103
+msgid "зміна"
+msgstr "shift"
+
+#: .\receipts\models.py:60
+msgid "зміни"
+msgstr "shifts"
+
+#: .\receipts\models.py:80
+msgid "продаж"
+msgstr "sale"
+
+#: .\receipts\models.py:81
+msgid "повернення"
+msgstr "refund"
+
+#: .\receipts\models.py:86
+msgid "очікує"
+msgstr "waiting"
+
+#: .\receipts\models.py:87
+msgid "зареєстровано"
+msgstr "registered"
+
+#: .\receipts\models.py:88
+msgid "помилка"
+msgstr "error"
+
+#: .\receipts\models.py:90
+msgid "ключ"
+msgstr "key"
+
+#: .\receipts\models.py:105
+msgid "вид"
+msgstr "kind"
+
+#: .\receipts\models.py:112
+msgid "первинний чек"
+msgstr "original receipt"
+
+#: .\receipts\models.py:114
+msgid "номер продажу"
+msgstr "sale number"
+
+#: .\receipts\models.py:116 .\receipts\models.py:191
+msgid "сума"
+msgstr "total"
+
+#: .\receipts\models.py:118
+msgid "стан"
+msgstr "status"
+
+#: .\receipts\models.py:124 .\receipts\models.py:212
+msgid "повідомлення"
+msgstr "message"
+
+#: .\receipts\models.py:126
+msgid "фіскальний номер"
+msgstr "fiscal number"
+
+#: .\receipts\models.py:128
+msgid "посилання на чек"
+msgstr "receipt link"
+
+#: .\receipts\models.py:129
+msgid "створено"
+msgstr "created"
+
+#: .\receipts\models.py:133 .\receipts\models.py:148 .\receipts\models.py:186
+#: .\receipts\models.py:209
+msgid "чек"
+msgstr "receipt"
+
+#: .\receipts\models.py:134
+msgid "чеки"
+msgstr "receipts"
+
+#: .\receipts\models.py:152
+msgid "ціна"
+msgstr "price"
+
+#: .\receipts\models.py:154
+msgid "кількість"
+msgstr "quantity"
+
+#: .\receipts\models.py:159
+msgid "рядок чека"
+msgstr "receipt line"
+
+#: .\receipts\models.py:160
+msgid "рядки чека"
+msgstr "receipt lines"
+
+#: .\receipts\models.py:178
+msgid "готівка"
+msgstr "cash"
+
+#: .\receipts\models.py:179
+msgid "картка"
+msgstr "card"
+
+#: .\receipts\models.py:180
+msgid "оплата на сайті"
+msgstr "online payment"
+
+#: .\receipts\models.py:189
+msgid "спосіб"
+msgstr "method"
+
+#: .\receipts\models.py:194
+msgid "оплата"
+msgstr "payment"
+
+#: .\receipts\models.py:195
+msgid "оплати"
+msgstr "payments"
+
+#: .\receipts\models.py:211
+msgid "успішно"
+msgstr "success"
+
+#: .\receipts\models.py:213
+msgid "час"
+msgstr "time"
+
+#: .\receipts\models.py:217 .\receipts\models.py:218
+msgid "звернення до ПРРО"
+msgstr "fiscal request"
+
+#: .\receipts\providers\checkbox.py:95 .\receipts\providers\checkbox.py:99
+#: .\receipts\providers\checkbox.py:107
+msgid "Checkbox не відповідає"
+msgstr "Checkbox is not responding"
+
+#: .\receipts\providers\checkbox.py:127
+msgid "Ключі Checkbox не налаштовано"
+msgstr "Checkbox keys are not configured"
+
+#: .\receipts\providers\checkbox.py:145
+msgid "Checkbox ще обробляє зміну"
+msgstr "Checkbox is still processing the shift"
+
+#: .\receipts\providers\checkbox.py:176
+msgid "Checkbox скасував чек"
+msgstr "Checkbox cancelled the receipt"
+
+#: .\receipts\providers\checkbox.py:177
+msgid "Checkbox ще обробляє чек"
+msgstr "Checkbox is still processing the receipt"
+
+#: .\receipts\services.py:56
+msgid "Зміну вже закрито"
+msgstr "The shift is already closed"
+
+#: .\receipts\services.py:58
+msgid "Ще не всі чеки зареєстровано"
+msgstr "Some receipts are not registered yet"
+
+#: .\receipts\services.py:108
+msgid "Зміну ще не відкрито"
+msgstr "The shift is not open yet"
+
+#: .\receipts\views.py:84
+msgid "Чек знову в черзі"
+msgstr "The receipt is back in the queue"
+
+#: .\templates\base.html:16 .\templates\receipts\shift_list.html:3
+#: .\templates\receipts\shift_list.html:5
+msgid "Зміни"
+msgstr "Shifts"
+
+#: .\templates\base.html:22
+msgid "Мова"
+msgstr "Language"
+
+#: .\templates\base.html:32
+msgid "Вийти"
+msgstr "Log out"
+
+#: .\templates\receipts\receipt_detail.html:8
+#: .\templates\receipts\shift_detail.html:9
+#: .\templates\receipts\shift_list.html:11
+msgid "Касир"
+msgstr "Cashier"
+
+#: .\templates\receipts\receipt_detail.html:10
+msgid "Первинний чек"
+msgstr "Original receipt"
+
+#: .\templates\receipts\receipt_detail.html:14
+#: .\templates\receipts\shift_detail.html:3
+#: .\templates\receipts\shift_detail.html:5
+#: .\templates\receipts\shift_list.html:10
+msgid "Зміна"
+msgstr "Shift"
+
+#: .\templates\receipts\receipt_detail.html:17
+#: .\templates\receipts\receipt_list.html:20
+msgid "Фіскальний номер"
+msgstr "Fiscal number"
+
+#: .\templates\receipts\receipt_detail.html:18
+msgid "Відкрити чек"
+msgstr "Open receipt"
+
+#: .\templates\receipts\receipt_detail.html:24
+msgid "Надіслати ще раз"
+msgstr "Send again"
+
+#: .\templates\receipts\receipt_detail.html:36
+msgid "Разом"
+msgstr "Total"
+
+#: .\templates\receipts\receipt_detail.html:46
+msgid "Звернення до ПРРО"
+msgstr "Fiscal requests"
+
+#: .\templates\receipts\receipt_detail.html:51
+msgid "Ще не було"
+msgstr "None yet"
+
+#: .\templates\receipts\receipt_list.html:6
+msgid "усі"
+msgstr "all"
+
+#: .\templates\receipts\receipt_list.html:15
+msgid "Чек"
+msgstr "Receipt"
+
+#: .\templates\receipts\receipt_list.html:16
+msgid "Каса"
+msgstr "Cash register"
+
+#: .\templates\receipts\receipt_list.html:17
+msgid "Час"
+msgstr "Time"
+
+#: .\templates\receipts\receipt_list.html:18
+msgid "Сума"
+msgstr "Total"
+
+#: .\templates\receipts\receipt_list.html:19
+msgid "Стан"
+msgstr "Status"
+
+#: .\templates\receipts\receipt_list.html:34
+msgid "Чеків немає"
+msgstr "No receipts"
+
+#: .\templates\receipts\shift_detail.html:8
+msgid "ще відкрита"
+msgstr "still open"
+
+#: .\templates\receipts\shift_detail.html:12
+msgid "Чеків"
+msgstr "Receipts"
+
+#: .\templates\receipts\shift_detail.html:13
+msgid "Продажі"
+msgstr "Sales"
+
+#: .\templates\receipts\shift_detail.html:14
+msgid "Повернення"
+msgstr "Refunds"
+
+#: .\templates\receipts\shift_detail.html:15
+msgid "Готівка"
+msgstr "Cash"
+
+#: .\templates\receipts\shift_detail.html:16
+msgid "Картка"
+msgstr "Card"
+
+#: .\templates\receipts\shift_detail.html:17
+msgid "Оплата на сайті"
+msgstr "Online payment"
+
+#: .\templates\receipts\shift_list.html:12
+msgid "Відкрито"
+msgstr "Opened"
+
+#: .\templates\receipts\shift_list.html:13
+msgid "Закрито"
+msgstr "Closed"
+
+#: .\templates\receipts\shift_list.html:25
+msgid "Змін немає"
+msgstr "No shifts"
+
+#: .\templates\registration\login.html:3
+msgid "Вхід"
+msgstr "Log in"
+
+#: .\templates\registration\login.html:6
+msgid "Вхід для персоналу"
+msgstr "Staff login"
+
+#: .\templates\registration\login.html:16
+msgid "Увійти"
+msgstr "Log in"
+
+#: .\users\models.py:9
+msgid "користувач"
+msgstr "user"
+
+#: .\users\models.py:10
+msgid "користувачі"
+msgstr "users"

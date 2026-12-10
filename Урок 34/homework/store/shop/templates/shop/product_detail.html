@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n cache crispy_forms_tags %}
+{% block title %}
+    {{ product.name }}
+{% endblock %}
+{% block content %}
+    <nav class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'shop:product_list' %}">{% trans "До каталогу" %}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm">
+        <div class="row g-0">
+            <div class="col-md-4 product-image product-image-lg">
+                {% if product.image_src %}
+                    <img src="{{ product.image_src }}" alt="{{ product.name }}">
+                {% else %}
+                    <i class="bi bi-box-seam"></i>
+                {% endif %}
+            </div>
+            <div class="col-md-8">
+                <div class="card-body p-4">
+                    {% cache cache_ttl product_info product.pk LANGUAGE_CODE %}
+                        <h2 class="card-title">{{ product.name }}</h2>
+                        <dl class="row mb-3">
+                            <dt class="col-sm-3">{% trans "Бренд / автор" %}</dt>
+                            <dd class="col-sm-9">{{ product.brand }}</dd>
+                            <dt class="col-sm-3">{% trans "Категорія" %}</dt>
+                            <dd class="col-sm-9">{{ product.category.name }}</dd>
+                            <dt class="col-sm-3">{% trans "Залишок" %}</dt>
+                            <dd class="col-sm-9">{{ product.stock|floatformat:"-3" }} {{ product.unit }}</dd>
+                        </dl>
+                        <p class="text-secondary">{{ product.description }}</p>
+                        <p class="price price-lg mb-4">{{ product.price|floatformat:2 }} {% trans "грн" %}</p>
+                    {% endcache %}
+
+                    {% if product.stock > 0 %}
+                        <form method="post" action="{% url 'cart:cart_add' product.pk %}" class="row g-2 align-items-end add-to-cart">
+                            {% csrf_token %}
+                            {{ cart_form.override }}
+                            <div class="col-auto">
+                                {{ cart_form.quantity|as_crispy_field }}
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-cart-plus me-1"></i>{% trans "В кошик" %}
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-secondary mb-0">{% trans "Немає в наявності" %}</div>
+                    {% endif %}
+
+                    {% if perms.shop.change_product or perms.shop.delete_product %}
+                        <hr>
+                        {% if perms.shop.change_product %}
+                            <a class="btn btn-outline-primary btn-sm" href="{% url 'shop:product_update' product.pk %}">
+                                <i class="bi bi-pencil me-1"></i>{% trans "Змінити" %}
+                            </a>
+                        {% endif %}
+                        {% if perms.shop.delete_product %}
+                            <a class="btn btn-outline-danger btn-sm" href="{% url 'shop:product_delete' product.pk %}">
+                                <i class="bi bi-trash me-1"></i>{% trans "Видалити" %}
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

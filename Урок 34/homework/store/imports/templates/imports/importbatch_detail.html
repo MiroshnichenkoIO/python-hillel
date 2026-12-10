@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Пакет" %}{% endblock %}
+{% block content %}
+    {% with batch=importbatch %}
+        <a href="{% url 'imports:batch_list' %}">&laquo; {% trans "Імпорт" %}</a>
+        <h2 class="h4 my-3">{{ batch.source }} {% include "imports/status.html" %}</h2>
+        <p class="text-secondary">
+            {{ batch.batch_id }}, {{ batch.get_mode_display }}, {{ batch.created_at|date:"d.m.Y H:i" }}
+        </p>
+        {% if batch.status == "waiting" %}
+            <div class="alert alert-info">
+                {% trans "Пакет ще обробляється." %}
+                <a href="{{ batch.get_absolute_url }}">{% trans "Оновити сторінку" %}</a>
+            </div>
+        {% elif batch.status == "failed" %}
+            <div class="alert alert-danger">{% trans "Пакет не завантажено, дані не змінились." %}</div>
+        {% else %}
+            <ul class="list-group mb-4">
+                <li class="list-group-item d-flex justify-content-between">{% trans "Типи цін" %} <b>{{ batch.result.price_types }}</b></li>
+                <li class="list-group-item d-flex justify-content-between">{% trans "Склади" %} <b>{{ batch.result.warehouses }}</b></li>
+                <li class="list-group-item d-flex justify-content-between">{% trans "Категорії" %} <b>{{ batch.result.categories }}</b></li>
+                <li class="list-group-item d-flex justify-content-between">{% trans "Товари" %} <b>{{ batch.result.products }}</b></li>
+                <li class="list-group-item d-flex justify-content-between">{% trans "Ціни" %} <b>{{ batch.result.prices }}</b></li>
+                <li class="list-group-item d-flex justify-content-between">{% trans "Залишки" %} <b>{{ batch.result.stocks }}</b></li>
+            </ul>
+        {% endif %}
+        {% if errors %}
+            <h3 class="h5">{% trans "Помилок" %}: {{ batch.errors_count }}</h3>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>{% trans "Розділ" %}</th>
+                            <th>{% trans "Рядок" %}</th>
+                            <th>{% trans "Поле" %}</th>
+                            <th>{% trans "Причина" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for error in errors %}
+                            <tr>
+                                <td>{{ error.section }}</td>
+                                <td>{{ error.row }}</td>
+                                <td>{{ error.field }}</td>
+                                <td>{{ error.message }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endwith %}
+{% endblock %}

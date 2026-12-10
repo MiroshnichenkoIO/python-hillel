@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+*.log
+reports/
+celerybeat-schedule*
+.venv/
+.git
+.pytest_cache/
+htmlcov/
+.coverage
+.env.docker
+media/
