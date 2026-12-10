@@ -516,10 +516,6 @@ msgstr "Place order"
 msgid "Помилка оплати"
 msgstr "Payment error"
 
-#: .\orders\templates\orders\payment_error.html:13
-msgid "До кошика"
-msgstr "Back to cart"
-
 #: .\orders\templates\orders\process.html:4
 msgid "Оплата"
 msgstr "Payment"
@@ -1055,3 +1051,12 @@ msgstr "phone"
 #: .\users\models.py:13
 msgid "користувачі"
 msgstr "users"
+
+msgid "Оплата карткою на сайті зараз недоступна."
+msgstr "Card payment on the site is not available now."
+
+msgid "Не вдалося перейти до оплати. Спробуйте ще раз трохи пізніше."
+msgstr "Could not open the payment page. Please try again later."
+
+msgid "До замовлення"
+msgstr "Back to order"

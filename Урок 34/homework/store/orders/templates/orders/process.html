@@ -14,12 +14,17 @@
                     {% blocktrans with id=order.id %}Назвіть касиру номер замовлення {{ id }}.{% endblocktrans %}
                 </div>
             {% endif %}
-            <form method="post" class="mt-4">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-primary btn-lg w-100">
-                    <i class="bi bi-credit-card me-1"></i>{% trans "Оплатити через" %} Stripe
-                </button>
-            </form>
+            {% if can_pay %}
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-credit-card me-1"></i>{% trans "Оплатити через" %} Stripe
+                    </button>
+                </form>
+            {% else %}
+                <p class="mt-4">{% trans "Оплата карткою на сайті зараз недоступна." %}</p>
+                <a class="btn btn-outline-secondary" href="{% url 'shop:product_list' %}">{% trans "До каталогу" %}</a>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

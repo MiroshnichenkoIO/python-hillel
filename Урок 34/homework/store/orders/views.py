@@ -1,3 +1,5 @@
+import logging
+
 import stripe
 from django.conf import settings
 from django.contrib import messages
@@ -18,6 +20,8 @@ from .services import add_items, check_lines, get_lines, pay_order
 from .tasks import send_order_email_task
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
+
+logger = logging.getLogger("orders")
 
 PAID_EVENTS = (
     "checkout.session.completed",
@@ -125,16 +129,20 @@ def payment_process(request: HttpRequest, order_id: int) -> HttpResponse:
         try:
             session = stripe.checkout.Session.create(**session_data)
         except stripe.StripeError as error:
+            logger.error("Stripe, замовлення %s: %s", order.id, error)
             return render(
-                request, "orders/payment_error.html", {"error": str(error)}
+                request, "orders/payment_error.html", {"order": order}
             )
         order.stripe_id = session.id
         order.save(update_fields=["stripe_id"])
         return redirect(session.url)
 
-    return render(
-        request, "orders/process.html", {"order": order, "items": items}
-    )
+    context = {
+        "order": order,
+        "items": items,
+        "can_pay": bool(settings.STRIPE_SECRET_KEY),
+    }
+    return render(request, "orders/process.html", context)
 
 
 def payment_completed(request: HttpRequest, order_id: int) -> HttpResponse:
