@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import stripe
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase
@@ -140,6 +141,25 @@ class OrderTests(TestCase):
         self.assertEqual(OrderItem.objects.count(), 0)
         self.assertEqual(get_stock(self.product1), 5)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_no_stripe_key(self) -> None:
+        """Без ключа Stripe."""
+        self.client.post(reverse("orders:order_create"), ORDER_DATA)
+        url = reverse("orders:payment_process", args=[Order.objects.get().id])
+        with self.settings(STRIPE_SECRET_KEY=""):
+            self.assertNotContains(self.client.get(url), "Stripe")
+        with self.settings(STRIPE_SECRET_KEY="test"):
+            self.assertContains(self.client.get(url), "Stripe")
+
+    @patch("orders.views.stripe.checkout.Session.create")
+    def test_stripe_error(self, create) -> None:
+        """Збій Stripe."""
+        create.side_effect = stripe.StripeError("secret details")
+        self.client.post(reverse("orders:order_create"), ORDER_DATA)
+        url = reverse("orders:payment_process", args=[Order.objects.get().id])
+        response = self.client.post(url)
+        self.assertContains(response, "Не вдалося перейти до оплати")
+        self.assertNotContains(response, "secret details")
 
     @patch("orders.views.stripe.checkout.Session.create")
     def test_stripe_checkout(self, create) -> None:

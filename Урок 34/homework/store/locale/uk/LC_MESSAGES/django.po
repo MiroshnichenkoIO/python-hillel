@@ -517,10 +517,6 @@ msgstr ""
 msgid "Помилка оплати"
 msgstr ""
 
-#: .\orders\templates\orders\payment_error.html:13
-msgid "До кошика"
-msgstr ""
-
 #: .\orders\templates\orders\process.html:4
 msgid "Оплата"
 msgstr ""
@@ -1042,4 +1038,13 @@ msgstr ""
 
 #: .\users\models.py:13
 msgid "користувачі"
+msgstr ""
+
+msgid "Оплата карткою на сайті зараз недоступна."
+msgstr ""
+
+msgid "Не вдалося перейти до оплати. Спробуйте ще раз трохи пізніше."
+msgstr ""
+
+msgid "До замовлення"
 msgstr ""

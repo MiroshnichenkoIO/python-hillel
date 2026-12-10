@@ -8,9 +8,9 @@
         <div class="col-lg-6">
             <div class="alert alert-danger">
                 <h2 class="h4 alert-heading"><i class="bi bi-exclamation-octagon me-1"></i>{% trans "Помилка оплати" %}</h2>
-                <p class="mb-0">{{ error }}</p>
+                <p class="mb-0">{% trans "Не вдалося перейти до оплати. Спробуйте ще раз трохи пізніше." %}</p>
             </div>
-            <a class="btn btn-outline-secondary" href="{% url 'cart:cart_detail' %}">{% trans "До кошика" %}</a>
+            <a class="btn btn-outline-secondary" href="{% url 'orders:payment_process' order.id %}">{% trans "До замовлення" %}</a>
         </div>
     </div>
 {% endblock %}
