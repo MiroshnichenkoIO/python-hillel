@@ -12,6 +12,7 @@ from rest_framework_simplejwt.views import (
 )
 
 from imports.api import ImportViewSet, SalesExportView
+from orders.api import PickupOrderViewSet
 from sales.api import (
     CashierView,
     PosProductView,
@@ -35,6 +36,7 @@ router.register(r"cart", CartViewSet, basename="cart")
 router.register(r"orders", OrderViewSet, basename="order")
 router.register(r"import", ImportViewSet, basename="import")
 router.register(r"pos/sales", SaleViewSet, basename="pos-sale")
+router.register(r"pos/orders", PickupOrderViewSet, basename="pos-order")
 router.register(r"pos/shift", ShiftViewSet, basename="pos-shift")
 
 urlpatterns = [

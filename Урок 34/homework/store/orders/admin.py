@@ -24,12 +24,14 @@ class OrderAdmin(admin.ModelAdmin):
         "first_name",
         "last_name",
         "email",
+        "pickup",
         "paid",
+        "issued_at",
         "problem",
         "created_at",
     )
-    list_filter = ("paid", "problem", "created_at")
-    readonly_fields = ("paid", "problem")
+    list_filter = ("paid", "problem", "pickup", "created_at")
+    readonly_fields = ("paid", "issued_at", "problem")
     search_fields = ("first_name", "last_name", "email")
     inlines = [OrderItemInline]
     actions = ["mark_paid"]
@@ -41,5 +43,5 @@ class OrderAdmin(admin.ModelAdmin):
         self, request: HttpRequest, queryset: QuerySet[Order]
     ) -> None:
         """Оплачено."""
-        for order in queryset:
+        for order in queryset.filter(paid=False):
             pay_order(order.pk)

@@ -13,14 +13,17 @@ def send_order_email(order: Order) -> None:
         "Вітаємо, %(name)s!\n\n"
         "Ваше замовлення №%(id)s створено.\n"
         "Сума: %(total)s грн.\n"
-        "Адреса: %(city)s, %(address)s"
+        "Отримання: %(place)s"
     ) % {
         "name": order.first_name,
         "id": order.id,
         "total": order.get_total_cost(),
-        "city": order.city,
-        "address": order.address,
+        "place": order.place,
     }
+    if order.pickup:
+        message += "\n\n" + _(
+            "Назвіть касиру номер замовлення. Оплатити можна в магазині."
+        )
     send_mail(
         subject=_("Замовлення №%(id)s") % {"id": order.id},
         message=message,

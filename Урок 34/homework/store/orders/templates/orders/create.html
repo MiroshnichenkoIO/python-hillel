@@ -22,4 +22,17 @@
             {% include "orders/summary.html" with items=cart total=cart.get_total_price %}
         </div>
     </div>
+
+    <script>
+        const pickup = document.querySelector('#id_pickup');
+
+        function showAddress() {
+            for (const name of ['city', 'address']) {
+                document.querySelector(`#div_id_${name}`).hidden = pickup.value !== '';
+            }
+        }
+
+        pickup.addEventListener('change', showAddress);
+        showAddress();
+    </script>
 {% endblock %}

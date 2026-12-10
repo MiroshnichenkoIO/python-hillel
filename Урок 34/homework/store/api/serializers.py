@@ -3,8 +3,9 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from cart.models import CartItem, CartModel
+from orders.forms import check_address
 from orders.models import Order, OrderItem
-from shop.models import Category, Product
+from shop.models import Category, Product, Warehouse
 from shop.services import set_price, set_stock
 
 
@@ -189,6 +190,9 @@ class OrderSerializer(serializers.ModelSerializer):
 
     items = OrderItemSerializer(many=True, read_only=True)
     user = serializers.ReadOnlyField(source="user.username")
+    pickup = serializers.PrimaryKeyRelatedField(
+        queryset=Warehouse.objects.pickup(), required=False, allow_null=True
+    )
     total_cost = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -204,12 +208,31 @@ class OrderSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "email",
+            "pickup",
             "city",
             "address",
             "paid",
+            "issued_at",
             "problem",
             "created_at",
             "items",
             "total_cost",
         ]
-        read_only_fields = ["id", "paid", "problem", "created_at"]
+        read_only_fields = [
+            "id",
+            "paid",
+            "issued_at",
+            "problem",
+            "created_at",
+        ]
+
+    def validate(self, attrs: dict) -> dict:
+        """Адреса або магазин."""
+        data = {
+            name: attrs.get(name, getattr(self.instance, name, None))
+            for name in ("pickup", "city", "address")
+        }
+        errors = check_address(data)
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs

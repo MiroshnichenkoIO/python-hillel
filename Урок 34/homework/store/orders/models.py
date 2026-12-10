@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from shop.models import Product
+from shop.models import Product, Warehouse
 
 
 class Order(models.Model):
@@ -21,15 +21,26 @@ class Order(models.Model):
     first_name = models.CharField(_("ім'я"), max_length=50)
     last_name = models.CharField(_("прізвище"), max_length=50)
     email = models.EmailField(_("email"))
-    city = models.CharField(_("місто"), max_length=100)
-    address = models.CharField(_("адреса"), max_length=250)
+    pickup = models.ForeignKey(
+        Warehouse,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders",
+        verbose_name=_("магазин самовивозу"),
+    )
+    city = models.CharField(_("місто"), max_length=100, blank=True)
+    address = models.CharField(_("адреса"), max_length=250, blank=True)
     created_at = models.DateTimeField(_("створено"), auto_now_add=True)
     paid = models.BooleanField(_("оплачено"), default=False)
     problem = models.BooleanField(
         _("проблемне"),
         default=False,
-        help_text=_("Оплачено, але товару вже немає: поверніть гроші"),
+        help_text=_(
+            "Поверніть гроші: товару вже немає або замовлення оплачено двічі"
+        ),
     )
+    issued_at = models.DateTimeField(_("видано"), null=True, blank=True)
     stripe_id = models.CharField(_("id у Stripe"), max_length=250, blank=True)
 
     class Meta:
@@ -40,6 +51,13 @@ class Order(models.Model):
     def __str__(self) -> str:
         """Номер."""
         return _("Замовлення №%(id)s") % {"id": self.id}
+
+    @property
+    def place(self) -> str:
+        """Де отримати."""
+        if self.pickup:
+            return _("самовивіз, %(name)s") % {"name": self.pickup}
+        return f"{self.city}, {self.address}"
 
     def get_total_cost(self) -> Decimal:
         """Сума."""

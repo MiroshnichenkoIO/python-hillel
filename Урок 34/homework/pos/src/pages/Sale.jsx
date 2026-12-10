@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { get } from '@/api.js'
+import { get, post } from '@/api.js'
 import Cart from '@/components/Cart.jsx'
 import Payment from '@/components/Payment.jsx'
 import Receipt from '@/components/Receipt.jsx'
@@ -69,11 +69,20 @@ export default function Sale({ warehouse, cart }) {
     }
   }
 
-  function handlePaid(sale) {
+  async function pay(payments, change) {
+    const sale = await post('/pos/sales/', {
+      key: cart.key,
+      warehouse: warehouse.id,
+      lines: cart.lines.map(({ product, quantity }) => ({
+        product: product.id,
+        quantity: quantity.toFixed(3),
+      })),
+      payments,
+    })
     cart.clear()
     setPaying(false)
     setCartOpen(false)
-    setReceipt(sale)
+    setReceipt({ ...sale, change })
   }
 
   return (
@@ -139,9 +148,8 @@ export default function Sale({ warehouse, cart }) {
       )}
       {paying && (
         <Payment
-          cart={cart}
-          warehouse={warehouse}
-          onPaid={handlePaid}
+          total={getTotal(cart.lines)}
+          onPay={pay}
           onClose={() => setPaying(false)}
         />
       )}

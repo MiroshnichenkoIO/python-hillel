@@ -34,6 +34,19 @@ def get_user_order(request: HttpRequest, order_id: int) -> Order:
     return order
 
 
+@transaction.atomic
+def save_order(
+    request: HttpRequest, form: OrderCreateForm, lines: list[dict]
+) -> Order:
+    """Зберігає замовлення з рядками."""
+    order = form.save(commit=False)
+    if request.user.is_authenticated:
+        order.user = request.user
+    order.save()
+    add_items(order, lines)
+    return order
+
+
 def order_create(request: HttpRequest) -> HttpResponse:
     """Оформлює замовлення з кошика, якщо товар є на складі."""
     cart = Cart(request)
@@ -48,23 +61,21 @@ def order_create(request: HttpRequest) -> HttpResponse:
         form = OrderCreateForm(request.POST)
         if form.is_valid():
             try:
-                with transaction.atomic():
-                    order = form.save(commit=False)
-                    if request.user.is_authenticated:
-                        order.user = request.user
-                    order.save()
-                    add_items(order, lines)
+                order = save_order(request, form, lines)
             except OutOfStockError as error:
-                messages.error(
-                    request,
-                    _("Недостатньо на складі: %(name)s") % {"name": error},
-                )
-                return redirect("cart:cart_detail")
-
-            cart.clear()
-            request.session["order_id"] = order.id
-            send_order_email_task.delay(order.id)
-            return redirect("orders:payment_process", order_id=order.id)
+                message = _("Недостатньо на складі: %(name)s") % {
+                    "name": error
+                }
+                if form.cleaned_data["pickup"]:
+                    form.add_error("pickup", message)
+                else:
+                    messages.error(request, message)
+                    return redirect("cart:cart_detail")
+            else:
+                cart.clear()
+                request.session["order_id"] = order.id
+                send_order_email_task.delay(order.id)
+                return redirect("orders:payment_process", order_id=order.id)
     else:
         form = OrderCreateForm()
 
@@ -80,7 +91,7 @@ def payment_process(request: HttpRequest, order_id: int) -> HttpResponse:
     items = order.items.select_related("product")
     if request.method == "POST":
         try:
-            check_lines(get_lines(order))
+            check_lines(order, get_lines(order))
         except OutOfStockError as error:
             messages.error(
                 request,

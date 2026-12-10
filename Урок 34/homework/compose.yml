@@ -130,8 +130,10 @@ services:
     depends_on:
       store_web:
         condition: service_healthy
+        restart: true
       pos:
         condition: service_started
+        restart: true
 
 volumes:
   store_pgdata:

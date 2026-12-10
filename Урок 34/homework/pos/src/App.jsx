@@ -4,6 +4,7 @@ import { get, isLoggedIn, logout } from '@/api.js'
 import OpenShift from '@/components/OpenShift.jsx'
 import Journal from '@/pages/Journal.jsx'
 import Login from '@/pages/Login.jsx'
+import Orders from '@/pages/Orders.jsx'
 import Sale from '@/pages/Sale.jsx'
 import useCart from '@/useCart.js'
 import useShift from '@/useShift.js'
@@ -51,13 +52,11 @@ export default function App() {
   }
   if (!cashier) return <main className="center">Завантаження…</main>
 
-  function renderSale() {
+  function withShift(page) {
     if (!warehouse) {
       return <main className="center">Оберіть магазин угорі, щоб почати</main>
     }
-    if (shift.canWork) {
-      return <Sale key={warehouse.id} warehouse={warehouse} cart={cart} />
-    }
+    if (shift.canWork) return page
     if (shift.shift === undefined) {
       return <main className="center">Завантаження…</main>
     }
@@ -70,6 +69,7 @@ export default function App() {
         <img src="/pos/favicon.svg" alt="" width="32" />
         <nav>
           <NavLink to="/">Каса</NavLink>
+          <NavLink to="/orders">Замовлення</NavLink>
           <NavLink to="/journal">Чеки</NavLink>
         </nav>
         <select
@@ -97,7 +97,18 @@ export default function App() {
         </p>
       )}
       <Routes>
-        <Route path="/" element={renderSale()} />
+        <Route
+          path="/"
+          element={withShift(
+            <Sale key={warehouse?.id} warehouse={warehouse} cart={cart} />,
+          )}
+        />
+        <Route
+          path="/orders"
+          element={withShift(
+            <Orders key={warehouse?.id} warehouse={warehouse} />,
+          )}
+        />
         <Route
           path="/journal"
           element={

@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { post } from '@/api.js'
 import Modal from '@/components/Modal.jsx'
-import { formatMoney, getTotal, toAmount, toKopecks } from '@/money.js'
+import { formatMoney, toAmount, toKopecks } from '@/money.js'
 
 const METHODS = [
   ['cash', 'Готівка'],
@@ -10,14 +9,13 @@ const METHODS = [
 ]
 const BILLS = [200, 500, 1000]
 
-export default function Payment({ cart, warehouse, onPaid, onClose }) {
+export default function Payment({ total, onPay, onClose }) {
   const [method, setMethod] = useState('cash')
   const [cardAmount, setCardAmount] = useState('')
   const [received, setReceived] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const total = getTotal(cart.lines)
   const card = { cash: 0, card: total, mixed: toKopecks(cardAmount) }[method]
   const cash = total - card
   const change = received === '' ? 0 : toKopecks(received) - cash
@@ -38,18 +36,12 @@ export default function Payment({ cart, warehouse, onPaid, onClose }) {
       { method: 'card', amount: card },
     ]
     try {
-      const sale = await post('/pos/sales/', {
-        key: cart.key,
-        warehouse: warehouse.id,
-        lines: cart.lines.map(({ product, quantity }) => ({
-          product: product.id,
-          quantity: quantity.toFixed(3),
-        })),
-        payments: payments
+      await onPay(
+        payments
           .filter(({ amount }) => amount > 0)
           .map((item) => ({ ...item, amount: toAmount(item.amount) })),
-      })
-      onPaid({ ...sale, change: cash > 0 ? change : 0 })
+        cash > 0 ? change : 0,
+      )
     } catch (e) {
       setError(e.message)
       setSaving(false)

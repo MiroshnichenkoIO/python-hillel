@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 15:07+0200\n"
+"POT-Creation-Date: 2026-12-10 15:42+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,10 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != "
-"11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % "
-"100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
-"(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
 
 #: .\cart\forms.py:11 .\cart\templates\cart\detail.html:16
 msgid "Кількість"
@@ -30,8 +27,8 @@ msgstr ""
 msgid "користувач"
 msgstr ""
 
-#: .\cart\models.py:19 .\imports\models.py:48 .\orders\models.py:26
-#: .\sales\models.py:88 .\shop\models.py:183
+#: .\cart\models.py:19 .\imports\models.py:48 .\orders\models.py:34
+#: .\sales\models.py:88 .\shop\models.py:193
 msgid "створено"
 msgstr ""
 
@@ -43,14 +40,14 @@ msgstr ""
 msgid "кошики"
 msgstr ""
 
-#: .\cart\models.py:55 .\orders\models.py:64 .\sales\models.py:115
-#: .\shop\models.py:188 .\shop\models.py:219 .\shop\models.py:239
-#: .\shop\models.py:277
+#: .\cart\models.py:55 .\orders\models.py:82 .\sales\models.py:115
+#: .\shop\models.py:198 .\shop\models.py:229 .\shop\models.py:249
+#: .\shop\models.py:287
 msgid "товар"
 msgstr ""
 
-#: .\cart\models.py:57 .\orders\models.py:67 .\sales\models.py:127
-#: .\shop\models.py:286
+#: .\cart\models.py:57 .\orders\models.py:85 .\sales\models.py:127
+#: .\shop\models.py:296
 msgid "кількість"
 msgstr ""
 
@@ -359,23 +356,35 @@ msgstr ""
 msgid "Цей пакет уже завантажували"
 msgstr ""
 
-#: .\orders\admin.py:38
+#: .\orders\admin.py:40
 msgid "Позначити оплаченими"
 msgstr ""
 
 #: .\orders\forms.py:14
+msgid "Вкажіть для доставки"
+msgstr ""
+
+#: .\orders\forms.py:25
+msgid "Отримання"
+msgstr ""
+
+#: .\orders\forms.py:27
+msgid "Доставка за адресою"
+msgstr ""
+
+#: .\orders\forms.py:41
 msgid "Ім'я"
 msgstr ""
 
-#: .\orders\forms.py:15
+#: .\orders\forms.py:42
 msgid "Прізвище"
 msgstr ""
 
-#: .\orders\forms.py:17
+#: .\orders\forms.py:44
 msgid "Місто"
 msgstr ""
 
-#: .\orders\forms.py:18
+#: .\orders\forms.py:45
 msgid "Адреса"
 msgstr ""
 
@@ -391,51 +400,80 @@ msgstr ""
 msgid "email"
 msgstr ""
 
-#: .\orders\models.py:24 .\shop\models.py:78
+#: .\orders\models.py:30
+msgid "магазин самовивозу"
+msgstr ""
+
+#: .\orders\models.py:32 .\shop\models.py:86
 msgid "місто"
 msgstr ""
 
-#: .\orders\models.py:25
+#: .\orders\models.py:33
 msgid "адреса"
 msgstr ""
 
-#: .\orders\models.py:27
+#: .\orders\models.py:35
 msgid "оплачено"
 msgstr ""
 
-#: .\orders\models.py:29
+#: .\orders\models.py:37
 msgid "проблемне"
 msgstr ""
 
-#: .\orders\models.py:31
-msgid "Оплачено, але товару вже немає: поверніть гроші"
+#: .\orders\models.py:40
+msgid "Поверніть гроші: товару вже немає або замовлення оплачено двічі"
 msgstr ""
 
-#: .\orders\models.py:33
+#: .\orders\models.py:43
+msgid "видано"
+msgstr ""
+
+#: .\orders\models.py:44
 msgid "id у Stripe"
 msgstr ""
 
-#: .\orders\models.py:37 .\orders\models.py:38 .\orders\models.py:58
+#: .\orders\models.py:48 .\orders\models.py:49 .\orders\models.py:76
 #: .\sales\models.py:65
 msgid "замовлення"
 msgstr ""
 
-#: .\orders\models.py:42 .\orders\utils.py:25
+#: .\orders\models.py:53 .\orders\utils.py:28
 #, python-format
 msgid "Замовлення №%(id)s"
 msgstr ""
 
-#: .\orders\models.py:66 .\sales\models.py:125 .\shop\admin.py:88
-#: .\shop\forms.py:14 .\shop\models.py:247 .\shop\models.py:257
+#: .\orders\models.py:59
+#, python-format
+msgid "самовивіз, %(name)s"
+msgstr ""
+
+#: .\orders\models.py:84 .\sales\models.py:125 .\shop\admin.py:88
+#: .\shop\forms.py:14 .\shop\models.py:257 .\shop\models.py:267
 msgid "ціна"
 msgstr ""
 
-#: .\orders\models.py:70
+#: .\orders\models.py:88
 msgid "рядок замовлення"
 msgstr ""
 
-#: .\orders\models.py:71
+#: .\orders\models.py:89
 msgid "рядки замовлення"
+msgstr ""
+
+#: .\orders\services.py:105
+msgid "Замовлення вже оплачено"
+msgstr ""
+
+#: .\orders\services.py:126
+msgid "Замовлення вже видано"
+msgstr ""
+
+#: .\orders\services.py:128
+msgid "Замовлення ще не оплачено"
+msgstr ""
+
+#: .\orders\services.py:130
+msgid "Проблемне замовлення. Покличте менеджера"
 msgstr ""
 
 #: .\orders\templates\orders\canceled.html:4
@@ -487,7 +525,16 @@ msgstr ""
 msgid "Оплата"
 msgstr ""
 
+#: .\orders\templates\orders\process.html:13
+msgid "Можна оплатити в магазині"
+msgstr ""
+
 #: .\orders\templates\orders\process.html:14
+#, python-format
+msgid "Назвіть касиру номер замовлення %(id)s."
+msgstr ""
+
+#: .\orders\templates\orders\process.html:20
 msgid "Оплатити через"
 msgstr ""
 
@@ -502,10 +549,14 @@ msgid ""
 "\n"
 "Ваше замовлення №%(id)s створено.\n"
 "Сума: %(total)s грн.\n"
-"Адреса: %(city)s, %(address)s"
+"Отримання: %(place)s"
 msgstr ""
 
-#: .\orders\utils.py:35
+#: .\orders\utils.py:25
+msgid "Назвіть касиру номер замовлення. Оплатити можна в магазині."
+msgstr ""
+
+#: .\orders\utils.py:38
 #, python-format
 msgid ""
 "Вітаємо, %(name)s!\n"
@@ -516,17 +567,17 @@ msgid ""
 "%(url)s"
 msgstr ""
 
-#: .\orders\utils.py:48
+#: .\orders\utils.py:51
 #, python-format
 msgid "Чек до замовлення №%(id)s"
 msgstr ""
 
-#: .\orders\views.py:60 .\orders\views.py:87 .\sales\api.py:146
+#: .\orders\views.py:66 .\orders\views.py:98 .\sales\api.py:118
 #, python-format
 msgid "Недостатньо на складі: %(name)s"
 msgstr ""
 
-#: .\orders\views.py:167
+#: .\orders\views.py:178
 msgid "Потрібно увійти"
 msgstr ""
 
@@ -579,7 +630,7 @@ msgstr ""
 msgid "канал"
 msgstr ""
 
-#: .\sales\models.py:49 .\shop\models.py:88 .\shop\models.py:283
+#: .\sales\models.py:49 .\shop\models.py:98 .\shop\models.py:293
 msgid "склад"
 msgstr ""
 
@@ -718,7 +769,7 @@ msgstr ""
 msgid "Склад сайту змінено"
 msgstr ""
 
-#: .\shop\admin.py:93 .\shop\forms.py:20 .\shop\models.py:290
+#: .\shop\admin.py:93 .\shop\forms.py:20 .\shop\models.py:300
 msgid "залишок"
 msgstr ""
 
@@ -726,8 +777,8 @@ msgstr ""
 msgid "id у джерелі"
 msgstr ""
 
-#: .\shop\models.py:37 .\shop\models.py:60 .\shop\models.py:77
-#: .\shop\models.py:159
+#: .\shop\models.py:37 .\shop\models.py:60 .\shop\models.py:85
+#: .\shop\models.py:169
 msgid "назва"
 msgstr ""
 
@@ -739,7 +790,7 @@ msgstr ""
 msgid "батьківська категорія"
 msgstr ""
 
-#: .\shop\models.py:49 .\shop\models.py:166
+#: .\shop\models.py:49 .\shop\models.py:176
 msgid "категорія"
 msgstr ""
 
@@ -755,7 +806,7 @@ msgstr ""
 msgid "ціна з ПДВ"
 msgstr ""
 
-#: .\shop\models.py:65 .\shop\models.py:83 .\shop\models.py:245
+#: .\shop\models.py:65 .\shop\models.py:91 .\shop\models.py:255
 msgid "тип цін"
 msgstr ""
 
@@ -763,87 +814,87 @@ msgstr ""
 msgid "типи цін"
 msgstr ""
 
-#: .\shop\models.py:76 .\shop\models.py:157
+#: .\shop\models.py:84 .\shop\models.py:167
 msgid "код"
 msgstr ""
 
-#: .\shop\models.py:85
+#: .\shop\models.py:93
 msgid "склад сайту"
 msgstr ""
 
-#: .\shop\models.py:89
+#: .\shop\models.py:99
 msgid "склади"
 msgstr ""
 
-#: .\shop\models.py:155
+#: .\shop\models.py:165
 msgid "без ПДВ"
 msgstr ""
 
-#: .\shop\models.py:158
+#: .\shop\models.py:168
 msgid "артикул"
 msgstr ""
 
-#: .\shop\models.py:160
+#: .\shop\models.py:170
 msgid "бренд / автор"
 msgstr ""
 
-#: .\shop\models.py:161
+#: .\shop\models.py:171
 msgid "опис"
 msgstr ""
 
-#: .\shop\models.py:168
+#: .\shop\models.py:178
 msgid "одиниця"
 msgstr ""
 
-#: .\shop\models.py:170
+#: .\shop\models.py:180
 msgid "ставка ПДВ"
 msgstr ""
 
-#: .\shop\models.py:175
+#: .\shop\models.py:185
 msgid "код УКТЗЕД"
 msgstr ""
 
-#: .\shop\models.py:176
+#: .\shop\models.py:186
 msgid "ваговий"
 msgstr ""
 
-#: .\shop\models.py:177
+#: .\shop\models.py:187
 msgid "послуга"
 msgstr ""
 
-#: .\shop\models.py:178
+#: .\shop\models.py:188
 msgid "фото"
 msgstr ""
 
-#: .\shop\models.py:180
+#: .\shop\models.py:190
 msgid "посилання на фото"
 msgstr ""
 
-#: .\shop\models.py:182
+#: .\shop\models.py:192
 msgid "продається"
 msgstr ""
 
-#: .\shop\models.py:189
+#: .\shop\models.py:199
 msgid "товари"
 msgstr ""
 
-#: .\shop\models.py:221 .\shop\models.py:224
+#: .\shop\models.py:231 .\shop\models.py:234
 msgid "штрихкод"
 msgstr ""
 
-#: .\shop\models.py:225
+#: .\shop\models.py:235
 msgid "штрихкоди"
 msgstr ""
 
-#: .\shop\models.py:249
+#: .\shop\models.py:259
 msgid "стара ціна"
 msgstr ""
 
-#: .\shop\models.py:258
+#: .\shop\models.py:268
 msgid "ціни"
 msgstr ""
 
-#: .\shop\models.py:291
+#: .\shop\models.py:301
 msgid "залишки"
 msgstr ""
 

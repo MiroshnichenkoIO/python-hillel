@@ -407,6 +407,7 @@ mark.error {
 
 @media (max-width: 800px) {
   header {
+    flex-wrap: wrap;
     gap: 6px;
     padding: 8px;
   }
@@ -420,8 +421,8 @@ mark.error {
   }
 
   header select {
-    flex: 0 1 130px;
-    padding: 8px;
+    flex: 1 1 100%;
+    order: 1;
   }
 
   header button {

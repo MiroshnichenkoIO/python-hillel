@@ -70,6 +70,14 @@ class PriceType(ExternalModel):
         return self.name
 
 
+class WarehouseQuerySet(models.QuerySet):
+    """Запити складів."""
+
+    def pickup(self) -> "WarehouseQuerySet":
+        """Магазини самовивозу."""
+        return self.exclude(city="").order_by("name")
+
+
 class Warehouse(ExternalModel):
     """Склад."""
 
@@ -83,6 +91,8 @@ class Warehouse(ExternalModel):
         verbose_name=_("тип цін"),
     )
     is_online = models.BooleanField(_("склад сайту"), default=False)
+
+    objects = WarehouseQuerySet.as_manager()
 
     class Meta(ExternalModel.Meta):
         verbose_name = _("склад")

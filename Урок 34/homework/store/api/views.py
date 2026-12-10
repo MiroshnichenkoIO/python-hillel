@@ -204,5 +204,7 @@ class OrderViewSet(
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])
     def mark_paid(self, request: Request, pk: str | None = None) -> Response:
         """Оплачено."""
-        pay_order(self.get_object().pk)
+        order = self.get_object()
+        if not order.paid:
+            pay_order(order.pk)
         return Response(self.get_serializer(self.get_object()).data)

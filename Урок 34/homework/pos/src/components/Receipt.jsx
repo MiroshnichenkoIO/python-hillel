@@ -14,6 +14,12 @@ export default function Receipt({ sale, closeText, onClose, children }) {
           {sale.warehouse}
           <br />
           {new Date(sale.created_at).toLocaleString('uk')}, {sale.cashier}
+          {sale.order && (
+            <>
+              <br />
+              Замовлення №{sale.order}
+            </>
+          )}
           {sale.original && (
             <>
               <br />

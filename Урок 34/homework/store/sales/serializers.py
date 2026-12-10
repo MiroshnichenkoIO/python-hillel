@@ -95,15 +95,20 @@ class PaymentSerializer(serializers.ModelSerializer):
         fields = ["method", "amount"]
 
 
-class SaleCreateSerializer(serializers.Serializer):
-    """Новий продаж."""
+class OrderPaySerializer(serializers.Serializer):
+    """Оплата замовлення."""
 
     key = serializers.UUIDField()
+    payments = PaymentSerializer(many=True, allow_empty=False)
+
+
+class SaleCreateSerializer(OrderPaySerializer):
+    """Новий продаж."""
+
     warehouse = serializers.PrimaryKeyRelatedField(
         queryset=Warehouse.objects.all()
     )
     lines = LineCreateSerializer(many=True, allow_empty=False)
-    payments = PaymentSerializer(many=True, allow_empty=False)
 
 
 class RefundLineSerializer(serializers.Serializer):
@@ -185,6 +190,7 @@ class SaleSerializer(serializers.ModelSerializer):
             "id",
             "kind",
             "original",
+            "order",
             "warehouse",
             "cashier",
             "created_at",

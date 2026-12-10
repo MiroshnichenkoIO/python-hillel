@@ -110,6 +110,21 @@ class PosProductView(APIView):
         return Response(PosProductSerializer(products, many=True).data)
 
 
+def save_sale(service: Callable, *args) -> Response:
+    """Провести документ."""
+    try:
+        sale, created = service(*args)
+    except OutOfStockError as error:
+        message = _("Недостатньо на складі: %(name)s") % {"name": error}
+        raise ValidationError({"detail": message}) from error
+    except SaleError as error:
+        raise ValidationError({"detail": str(error)}) from error
+    return Response(
+        SaleSerializer(sale).data,
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
+
+
 class SaleViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -138,26 +153,12 @@ class SaleViewSet(
             .prefetch_related("lines__product", "lines__refunds", "payments")
         )
 
-    def save(self, service: Callable, *args) -> Response:
-        """Провести документ."""
-        try:
-            sale, created = service(*args, self.request.user)
-        except OutOfStockError as error:
-            message = _("Недостатньо на складі: %(name)s") % {"name": error}
-            raise ValidationError({"detail": message}) from error
-        except SaleError as error:
-            raise ValidationError({"detail": str(error)}) from error
-        return Response(
-            SaleSerializer(sale).data,
-            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
-        )
-
     @extend_schema(request=SaleCreateSerializer, responses=SaleSerializer)
     def create(self, request: Request) -> Response:
         """Продати."""
         serializer = SaleCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return self.save(sell_at_pos, serializer.validated_data)
+        return save_sale(sell_at_pos, serializer.validated_data, request.user)
 
     @extend_schema(request=RefundCreateSerializer, responses=SaleSerializer)
     @action(
@@ -168,7 +169,9 @@ class SaleViewSet(
         sale = self.get_object()
         serializer = RefundCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return self.save(refund_sale, sale, serializer.validated_data)
+        return save_sale(
+            refund_sale, sale, serializer.validated_data, request.user
+        )
 
     @extend_schema(responses=SummarySerializer)
     @action(detail=False)
