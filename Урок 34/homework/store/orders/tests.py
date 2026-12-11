@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+import json
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -72,7 +76,9 @@ class CartTests(TestCase):
         self.assertNotIn("cart", self.client.session)
 
 
-@override_settings(STRIPE_SECRET_KEY="test")
+@override_settings(
+    STRIPE_SECRET_KEY="test", STRIPE_WEBHOOK_SECRET="whsec_test"
+)
 class OrderTests(TestCase):
     """Замовлення."""
 
@@ -184,26 +190,35 @@ class OrderTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.stripe_id, "cs_test_1")
 
-    @patch("orders.views.stripe.Webhook.construct_event")
-    def test_webhook_paid(self, construct_event) -> None:
+    def send_event(self, **session) -> int:
+        """Подія з підписом Stripe."""
+        event = {
+            "id": "evt_1",
+            "object": "event",
+            "type": "checkout.session.completed",
+            "data": {"object": {"object": "checkout.session", **session}},
+        }
+        body = json.dumps(event)
+        now = int(time.time())
+        signature = hmac.new(
+            b"whsec_test", f"{now}.{body}".encode(), hashlib.sha256
+        ).hexdigest()
+        response = self.client.post(
+            reverse("orders:stripe_webhook"),
+            body,
+            content_type="application/json",
+            HTTP_STRIPE_SIGNATURE=f"t={now},v1={signature}",
+        )
+        return response.status_code
+
+    def test_webhook_paid(self) -> None:
         """Вебхук."""
         self.client.post(reverse("orders:order_create"), ORDER_DATA)
         order = Order.objects.get()
-        construct_event.return_value = {
-            "type": "checkout.session.completed",
-            "data": {
-                "object": {
-                    "payment_status": "paid",
-                    "client_reference_id": str(order.id),
-                }
-            },
-        }
-        response = self.client.post(
-            reverse("orders:stripe_webhook"),
-            b"{}",
-            content_type="application/json",
+        status = self.send_event(
+            payment_status="paid", client_reference_id=str(order.id)
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(status, 200)
         order.refresh_from_db()
         self.assertTrue(order.paid)
         self.assertFalse(order.problem)
@@ -318,16 +333,7 @@ class OrderTests(TestCase):
         )
         self.assertEqual(order.items.count(), 1)
 
-    @patch("orders.views.stripe.Webhook.construct_event")
-    def test_webhook_without_order(self, construct_event) -> None:
+    def test_webhook_without_order(self) -> None:
         """Подія без замовлення."""
-        construct_event.return_value = {
-            "type": "checkout.session.completed",
-            "data": {"object": {"payment_status": "paid"}},
-        }
-        response = self.client.post(
-            reverse("orders:stripe_webhook"),
-            b"{}",
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.send_event(payment_status="paid"), 200)
+        self.assertFalse(Sale.objects.exists())
