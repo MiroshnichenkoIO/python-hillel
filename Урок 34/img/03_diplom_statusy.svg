@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" font-family="Segoe UI, Arial, sans-serif" font-size="15">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#475569"/>
+    </marker>
+  </defs>
+  <g stroke-width="2">
+    <rect x="15" y="95" width="120" height="50" rx="25" fill="#eff6ff" stroke="#3b82f6"/>
+    <rect x="225" y="95" width="130" height="50" rx="25" fill="#f0fdf4" stroke="#16a34a"/>
+    <rect x="440" y="95" width="130" height="50" rx="25" fill="#fefce8" stroke="#ca8a04"/>
+    <rect x="640" y="95" width="110" height="50" rx="25" fill="#dcfce7" stroke="#14532d"/>
+    <rect x="225" y="200" width="130" height="50" rx="25" fill="#fef2f2" stroke="#dc2626"/>
+  </g>
+  <g text-anchor="middle" font-weight="600" fill="#1b1b1f">
+    <text x="75" y="125">нове</text>
+    <text x="290" y="125">оплачене</text>
+    <text x="505" y="125">у кур'єра</text>
+    <text x="695" y="125">видане</text>
+    <text x="290" y="230">скасоване</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.8" fill="none">
+    <path d="M135 120H222" marker-end="url(#b)"/>
+    <path d="M355 120H437" marker-end="url(#b)"/>
+    <path d="M570 120H637" marker-end="url(#b)"/>
+    <path d="M300 95C330 55 630 55 680 92" marker-end="url(#b)"/>
+    <path d="M75 95C110 5 660 0 705 91" marker-end="url(#b)"/>
+    <path d="M75 145C80 205 140 225 222 225" marker-end="url(#b)"/>
+    <path d="M290 145V197" marker-end="url(#b)"/>
+  </g>
+  <g text-anchor="middle" font-size="13" fill="#334155">
+    <text x="178" y="112">оплата</text>
+    <text x="396" y="112">доставка</text>
+    <text x="490" y="82">самовивіз: каса видала</text>
+    <text x="390" y="18">самовивіз: оплатив і забрав на касі</text>
+    <text x="95" y="243">скасував покупець</text>
+    <text x="303" y="178" text-anchor="start">скасував менеджер: товар на склад, чек повернення</text>
+  </g>
+</svg>
