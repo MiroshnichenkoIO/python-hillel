@@ -215,7 +215,7 @@ def stripe_webhook(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=400)
 
     if event["type"] in PAID_EVENTS:
-        session = event["data"]["object"]
+        session = event.to_dict()["data"]["object"]
         order_id = session.get("client_reference_id")
         if order_id and session.get("payment_status") == "paid":
             pay_order(order_id)
