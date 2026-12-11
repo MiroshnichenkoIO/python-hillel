@@ -1,14 +1,7 @@
-{% extends "base.html" %}
-{% load i18n crispy_forms_filters %}
+{% extends "sales/base_report.html" %}
+{% load i18n %}
 {% block title %}{% trans "Звіт продажів" %}{% endblock %}
-{% block content %}
-    <h2 class="mb-4">{% trans "Звіт продажів" %}</h2>
-    <form class="d-flex flex-wrap align-items-end gap-3 mb-4">
-        {{ form.non_field_errors }}
-        {{ form.start|as_crispy_field }}
-        {{ form.end|as_crispy_field }}
-        <button class="btn btn-primary mb-3">{% trans "Показати" %}</button>
-    </form>
+{% block report %}
     <div class="card shadow-sm mb-4">
         <div class="table-responsive">
             <table class="table mb-0">
@@ -45,6 +38,14 @@
             </table>
         </div>
     </div>
+    {% if payments %}
+        <h3 class="h4">{% trans "Види оплати" %}</h3>
+        <ul>
+            {% for row in payments %}
+                <li>{{ row.name }} – {{ row.total|floatformat:2 }} {% trans "грн" %}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
     {% if products %}
         <h3 class="h4">{% trans "Найпопулярніші товари" %}</h3>
         <ol>

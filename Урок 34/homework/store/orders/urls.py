@@ -5,6 +5,7 @@ from . import views
 app_name = "orders"
 
 urlpatterns = [
+    path("", views.OrderListView.as_view(), name="order_list"),
     path("create/", views.order_create, name="order_create"),
     path(
         "process/<int:order_id>/",
@@ -21,6 +22,7 @@ urlpatterns = [
         views.payment_canceled,
         name="payment_canceled",
     ),
+    path("cancel/<int:order_id>/", views.order_cancel, name="order_cancel"),
     path("webhook/", views.stripe_webhook, name="stripe_webhook"),
     path("api/my/", views.my_orders_api, name="my_orders_api"),
 ]

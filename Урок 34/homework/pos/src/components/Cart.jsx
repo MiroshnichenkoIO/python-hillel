@@ -1,7 +1,7 @@
 import Quantity from '@/components/Quantity.jsx'
 import { formatMoney, getCost, getTotal } from '@/money.js'
 
-export default function Cart({ cart, open, onClose, onPay }) {
+export default function Cart({ cart, open, onClose, onHold, onPay }) {
   return (
     <aside className={open ? 'card cart open' : 'card cart'}>
       <div className="row">
@@ -40,6 +40,7 @@ export default function Cart({ cart, open, onClose, onPay }) {
           </p>
           <div className="row">
             <button onClick={cart.clear}>Очистити</button>
+            <button onClick={onHold}>Відкласти</button>
             <button className="primary" onClick={onPay}>
               До оплати
             </button>

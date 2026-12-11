@@ -41,6 +41,7 @@ def generate_sales_report(days: int = 1) -> dict:
         OrderItem.objects.filter(
             order__paid=True, order__created_at__gte=since
         )
+        .exclude(order__status=Order.Status.CANCELED)
         .values("product__name")
         .annotate(
             sold=Sum("quantity"),

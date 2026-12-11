@@ -10,6 +10,21 @@ from shop.models import Product, Warehouse
 class Order(models.Model):
     """Замовлення."""
 
+    class Payment(models.TextChoices):
+        """Вид оплати."""
+
+        CARD = "card", _("карткою")
+        CASH = "cash", _("готівкою")
+
+    class Status(models.TextChoices):
+        """Де замовлення."""
+
+        NEW = "new", _("нове")
+        PAID = "paid", _("оплачене")
+        SENT = "sent", _("у кур'єра")
+        DONE = "done", _("видане")
+        CANCELED = "canceled", _("скасоване")
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -31,13 +46,27 @@ class Order(models.Model):
     )
     city = models.CharField(_("місто"), max_length=100, blank=True)
     address = models.CharField(_("адреса"), max_length=250, blank=True)
+    payment = models.CharField(
+        _("вид оплати"),
+        max_length=10,
+        choices=Payment.choices,
+        default=Payment.CARD,
+    )
+    status = models.CharField(
+        _("статус"),
+        max_length=10,
+        choices=Status.choices,
+        default=Status.NEW,
+        db_index=True,
+    )
     created_at = models.DateTimeField(_("створено"), auto_now_add=True)
     paid = models.BooleanField(_("оплачено"), default=False)
     problem = models.BooleanField(
         _("проблемне"),
         default=False,
         help_text=_(
-            "Поверніть гроші: товару вже немає або замовлення оплачено двічі"
+            "Поверніть гроші: товару вже немає, замовлення скасовано "
+            "або оплачено двічі"
         ),
     )
     issued_at = models.DateTimeField(_("видано"), null=True, blank=True)

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 15:07+0200\n"
+"POT-Creation-Date: 2026-12-11 10:22+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,11 +34,11 @@ msgstr "Receipts"
 msgid "навчальний ПРРО"
 msgstr "training fiscal service"
 
-#: .\receipts\models.py:22 .\receipts\models.py:150
+#: .\receipts\models.py:22 .\receipts\models.py:185
 msgid "код"
 msgstr "code"
 
-#: .\receipts\models.py:23 .\receipts\models.py:151
+#: .\receipts\models.py:23 .\receipts\models.py:186
 msgid "назва"
 msgstr "name"
 
@@ -50,7 +50,7 @@ msgstr "fiscal service"
 msgid "зміна відкривається сама"
 msgstr "shift opens automatically"
 
-#: .\receipts\models.py:36 .\receipts\models.py:51 .\receipts\models.py:95
+#: .\receipts\models.py:36 .\receipts\models.py:51 .\receipts\models.py:130
 msgid "каса"
 msgstr "cash register"
 
@@ -58,7 +58,7 @@ msgstr "cash register"
 msgid "каси"
 msgstr "cash registers"
 
-#: .\receipts\models.py:53 .\receipts\models.py:115
+#: .\receipts\models.py:53 .\receipts\models.py:95 .\receipts\models.py:150
 msgid "касир"
 msgstr "cashier"
 
@@ -70,167 +70,196 @@ msgstr "opened"
 msgid "закрито"
 msgstr "closed"
 
-#: .\receipts\models.py:59 .\receipts\models.py:103
+#: .\receipts\models.py:57
+msgid "готівка на початок"
+msgstr "opening cash"
+
+#: .\receipts\models.py:62 .\receipts\models.py:91 .\receipts\models.py:138
 msgid "зміна"
 msgstr "shift"
 
-#: .\receipts\models.py:60
+#: .\receipts\models.py:63
 msgid "зміни"
 msgstr "shifts"
 
-#: .\receipts\models.py:80
-msgid "продаж"
-msgstr "sale"
+#: .\receipts\models.py:83
+msgid "службове внесення"
+msgstr "cash in"
 
-#: .\receipts\models.py:81
-msgid "повернення"
-msgstr "refund"
+#: .\receipts\models.py:84
+msgid "службова видача"
+msgstr "cash out"
 
-#: .\receipts\models.py:86
-msgid "очікує"
-msgstr "waiting"
-
-#: .\receipts\models.py:87
-msgid "зареєстровано"
-msgstr "registered"
-
-#: .\receipts\models.py:88
-msgid "помилка"
-msgstr "error"
-
-#: .\receipts\models.py:90
+#: .\receipts\models.py:86 .\receipts\models.py:125
 msgid "ключ"
 msgstr "key"
 
-#: .\receipts\models.py:105
+#: .\receipts\models.py:93 .\receipts\models.py:140
 msgid "вид"
 msgstr "kind"
 
-#: .\receipts\models.py:112
-msgid "первинний чек"
-msgstr "original receipt"
-
-#: .\receipts\models.py:114
-msgid "номер продажу"
-msgstr "sale number"
-
-#: .\receipts\models.py:116 .\receipts\models.py:191
+#: .\receipts\models.py:94 .\receipts\models.py:151 .\receipts\models.py:226
 msgid "сума"
 msgstr "total"
 
-#: .\receipts\models.py:118
-msgid "стан"
-msgstr "status"
+#: .\receipts\models.py:96
+msgid "коментар"
+msgstr "comment"
 
-#: .\receipts\models.py:124 .\receipts\models.py:212
-msgid "повідомлення"
-msgstr "message"
-
-#: .\receipts\models.py:126
-msgid "фіскальний номер"
-msgstr "fiscal number"
-
-#: .\receipts\models.py:128
-msgid "посилання на чек"
-msgstr "receipt link"
-
-#: .\receipts\models.py:129
+#: .\receipts\models.py:97 .\receipts\models.py:164
 msgid "створено"
 msgstr "created"
 
-#: .\receipts\models.py:133 .\receipts\models.py:148 .\receipts\models.py:186
-#: .\receipts\models.py:209
+#: .\receipts\models.py:101
+msgid "операція з готівкою"
+msgstr "cash operation"
+
+#: .\receipts\models.py:102
+msgid "операції з готівкою"
+msgstr "cash operations"
+
+#: .\receipts\models.py:115
+msgid "продаж"
+msgstr "sale"
+
+#: .\receipts\models.py:116
+msgid "повернення"
+msgstr "refund"
+
+#: .\receipts\models.py:121
+msgid "очікує"
+msgstr "waiting"
+
+#: .\receipts\models.py:122
+msgid "зареєстровано"
+msgstr "registered"
+
+#: .\receipts\models.py:123
+msgid "помилка"
+msgstr "error"
+
+#: .\receipts\models.py:147
+msgid "первинний чек"
+msgstr "original receipt"
+
+#: .\receipts\models.py:149
+msgid "номер продажу"
+msgstr "sale number"
+
+#: .\receipts\models.py:153
+msgid "стан"
+msgstr "status"
+
+#: .\receipts\models.py:159 .\receipts\models.py:247
+msgid "повідомлення"
+msgstr "message"
+
+#: .\receipts\models.py:161
+msgid "фіскальний номер"
+msgstr "fiscal number"
+
+#: .\receipts\models.py:163
+msgid "посилання на чек"
+msgstr "receipt link"
+
+#: .\receipts\models.py:168 .\receipts\models.py:183 .\receipts\models.py:221
+#: .\receipts\models.py:244
 msgid "чек"
 msgstr "receipt"
 
-#: .\receipts\models.py:134
+#: .\receipts\models.py:169
 msgid "чеки"
 msgstr "receipts"
 
-#: .\receipts\models.py:152
+#: .\receipts\models.py:187
 msgid "ціна"
 msgstr "price"
 
-#: .\receipts\models.py:154
+#: .\receipts\models.py:189
 msgid "кількість"
 msgstr "quantity"
 
-#: .\receipts\models.py:159
+#: .\receipts\models.py:194
 msgid "рядок чека"
 msgstr "receipt line"
 
-#: .\receipts\models.py:160
+#: .\receipts\models.py:195
 msgid "рядки чека"
 msgstr "receipt lines"
 
-#: .\receipts\models.py:178
+#: .\receipts\models.py:213
 msgid "готівка"
 msgstr "cash"
 
-#: .\receipts\models.py:179
+#: .\receipts\models.py:214
 msgid "картка"
 msgstr "card"
 
-#: .\receipts\models.py:180
+#: .\receipts\models.py:215
 msgid "оплата на сайті"
 msgstr "online payment"
 
-#: .\receipts\models.py:189
+#: .\receipts\models.py:224
 msgid "спосіб"
 msgstr "method"
 
-#: .\receipts\models.py:194
+#: .\receipts\models.py:229
 msgid "оплата"
 msgstr "payment"
 
-#: .\receipts\models.py:195
+#: .\receipts\models.py:230
 msgid "оплати"
 msgstr "payments"
 
-#: .\receipts\models.py:211
+#: .\receipts\models.py:246
 msgid "успішно"
 msgstr "success"
 
-#: .\receipts\models.py:213
+#: .\receipts\models.py:248
 msgid "час"
 msgstr "time"
 
-#: .\receipts\models.py:217 .\receipts\models.py:218
+#: .\receipts\models.py:252 .\receipts\models.py:253
 msgid "звернення до ПРРО"
 msgstr "fiscal request"
 
-#: .\receipts\providers\checkbox.py:95 .\receipts\providers\checkbox.py:99
-#: .\receipts\providers\checkbox.py:107
+#: .\receipts\providers\checkbox.py:101 .\receipts\providers\checkbox.py:105
+#: .\receipts\providers\checkbox.py:113
 msgid "Checkbox не відповідає"
 msgstr "Checkbox is not responding"
 
-#: .\receipts\providers\checkbox.py:127
+#: .\receipts\providers\checkbox.py:133
 msgid "Ключі Checkbox не налаштовано"
 msgstr "Checkbox keys are not configured"
 
-#: .\receipts\providers\checkbox.py:145
+#: .\receipts\providers\checkbox.py:151
 msgid "Checkbox ще обробляє зміну"
 msgstr "Checkbox is still processing the shift"
 
-#: .\receipts\providers\checkbox.py:176
+#: .\receipts\providers\checkbox.py:198
 msgid "Checkbox скасував чек"
 msgstr "Checkbox cancelled the receipt"
 
-#: .\receipts\providers\checkbox.py:177
+#: .\receipts\providers\checkbox.py:199
 msgid "Checkbox ще обробляє чек"
 msgstr "Checkbox is still processing the receipt"
 
-#: .\receipts\services.py:56
+#: .\receipts\services.py:62
 msgid "Зміну вже закрито"
 msgstr "The shift is already closed"
 
-#: .\receipts\services.py:58
+#: .\receipts\services.py:64
 msgid "Ще не всі чеки зареєстровано"
 msgstr "Some receipts are not registered yet"
 
-#: .\receipts\services.py:108
+#: .\receipts\services.py:77 .\receipts\services.py:143
 msgid "Зміну ще не відкрито"
 msgstr "The shift is not open yet"
+
+#: .\receipts\services.py:82
+#, python-format
+msgid "Готівки в касі лише %(sum)s"
+msgstr "Only %(sum)s of cash in the register"
 
 #: .\receipts\views.py:84
 msgid "Чек знову в черзі"
@@ -346,6 +375,22 @@ msgstr "Card"
 #: .\templates\receipts\shift_detail.html:17
 msgid "Оплата на сайті"
 msgstr "Online payment"
+
+#: .\templates\receipts\shift_detail.html:18
+msgid "Готівка на початок"
+msgstr "Opening cash"
+
+#: .\templates\receipts\shift_detail.html:19
+msgid "Внесено"
+msgstr "Cash in"
+
+#: .\templates\receipts\shift_detail.html:20
+msgid "Вилучено"
+msgstr "Cash out"
+
+#: .\templates\receipts\shift_detail.html:21
+msgid "Готівки в касі"
+msgstr "Cash in the register"
 
 #: .\templates\receipts\shift_list.html:12
 msgid "Відкрито"

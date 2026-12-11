@@ -41,7 +41,7 @@ export default function Journal({ canRefund, shift }) {
 
   return (
     <main className="journal">
-      <ShiftPanel shift={shift.shift} onClose={shift.close} />
+      <ShiftPanel shift={shift} />
       <h1>Чеки за сьогодні</h1>
       {summary && (
         <div className="summary">

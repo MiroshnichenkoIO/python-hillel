@@ -1,9 +1,13 @@
+from collections.abc import Callable
+from uuid import uuid4
+
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from receipts.models import (
+    CashOperation,
     CashRegister,
     FiscalAttempt,
     Receipt,
@@ -169,6 +173,10 @@ class TestShift:
             "cash": "50.00",
             "card": "50.00",
             "online": "0.00",
+            "cash_start": "0.00",
+            "cash_in": "0.00",
+            "cash_out": "0.00",
+            "cash_left": "50.00",
         }
         assert store.get(REGISTER_URL).data["shift"] is None
 
@@ -217,6 +225,70 @@ class TestShift:
         send(store, make_data(register="site"))
         break_provider(ProviderUnavailable("Немає відповіді"), "close_shift")
         assert close_auto_shifts() == 0
+
+
+class TestCash:
+    """Готівка в касі."""
+
+    @pytest.fixture
+    def move(self, store, register) -> Callable:
+        """Внести або вилучити."""
+
+        def make(kind: str, amount: str, key: str | None = None):
+            """Запит."""
+            data = {
+                "key": key or str(uuid4()),
+                "kind": kind,
+                "amount": amount,
+                "cashier": "olena",
+                "comment": "розмін",
+            }
+            return store.post(f"{REGISTER_URL}cash/", data, format="json")
+
+        return make
+
+    def test_move(self, store, manager, make_data, move) -> None:
+        """Внесли, продали, вилучили."""
+        shift = open_shift(store)
+        assert move("in", "500.00").data["totals"]["cash_in"] == "500.00"
+        send(store, make_data())
+        totals = move("out", "650.00").data["totals"]
+        assert totals["cash"] == "200.00"
+        assert totals["cash_out"] == "650.00"
+        assert totals["cash_left"] == "50.00"
+        page = manager.get(f"/shifts/{shift['id']}/").content.decode()
+        assert "службова видача" in page
+        store.post(f"{REGISTER_URL}close/")
+        assert open_shift(store)["totals"]["cash_start"] == "50.00"
+
+    def test_too_much(self, store, move) -> None:
+        """Більше, ніж є."""
+        open_shift(store)
+        move("in", "100.00")
+        response = move("out", "100.01")
+        assert response.status_code == 400
+        assert "100.00" in response.data["detail"]
+        assert CashOperation.objects.count() == 1
+
+    def test_same_key(self, store, move) -> None:
+        """Подвійне натискання."""
+        open_shift(store)
+        key = str(uuid4())
+        move("in", "100.00", key)
+        assert move("in", "100.00", key).data["totals"]["cash_in"] == "100.00"
+        operation = CashOperation.objects.get()
+        assert str(operation) == "службове внесення: 100.00"
+
+    def test_without_shift(self, move) -> None:
+        """Зміну закрито."""
+        assert move("in", "100.00").status_code == 400
+
+    def test_unavailable(self, store, move, break_provider) -> None:
+        """ПРРО не відповідає."""
+        open_shift(store)
+        break_provider(ProviderUnavailable("Немає відповіді"), "move_cash")
+        assert move("in", "100.00").status_code == 503
+        assert not CashOperation.objects.exists()
 
 
 class TestJournal:

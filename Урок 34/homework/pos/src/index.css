@@ -264,6 +264,19 @@ dialog .primary {
   flex: 1;
 }
 
+.cart > .row:last-child {
+  flex-wrap: wrap;
+}
+
+.cart > .row:last-child button {
+  flex: 1 0 auto;
+}
+
+.shift strong,
+.held strong {
+  white-space: nowrap;
+}
+
 .cart-bar,
 .only-phone {
   display: none;
@@ -309,6 +322,10 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+
+.bills {
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .methods button {
@@ -404,7 +421,22 @@ mark.error {
 }
 
 .shift {
+  display: grid;
+  gap: 12px;
   padding: 12px 16px;
+}
+
+.shift-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.held {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
 }
 
 @media (max-width: 800px) {

@@ -6,25 +6,41 @@
 {% block content %}
     <div class="row justify-content-center">
         <div class="col-lg-6">
-            <h2 class="mb-4">{{ order }}</h2>
+            <h2 class="mb-3">{{ order }}</h2>
+            <p>
+                {% include "orders/status.html" %}
+                {% trans "Оплата" %}: {{ order.get_payment_display }}. {% trans "Отримання" %}: {{ order.place }}
+            </p>
             {% include "orders/summary.html" with items=items total=order.get_total_cost %}
-            {% if order.pickup %}
-                <div class="alert alert-warning mt-4 mb-0">
-                    <strong>{% trans "Можна оплатити в магазині" %}: {{ order.pickup }}.</strong>
-                    {% blocktrans with id=order.id %}Назвіть касиру номер замовлення {{ id }}.{% endblocktrans %}
-                </div>
+            {% if order.status == "new" %}
+                {% if order.pickup %}
+                    <div class="alert alert-warning mt-4 mb-0">
+                        <strong>{% trans "Можна оплатити в магазині" %}: {{ order.pickup }}.</strong>
+                        {% blocktrans with id=order.id %}Назвіть касиру номер замовлення {{ id }}.{% endblocktrans %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning mt-4 mb-0">{% trans "Кур'єр отримає замовлення після оплати." %}</div>
+                {% endif %}
+                {% if can_pay %}
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-credit-card me-1"></i>{% trans "Оплатити через" %} Stripe
+                        </button>
+                    </form>
+                {% elif order.payment == "card" %}
+                    <p class="mt-4">{% trans "Оплата карткою на сайті зараз недоступна." %}</p>
+                {% endif %}
             {% endif %}
-            {% if can_pay %}
-                <form method="post" class="mt-4">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-primary btn-lg w-100">
-                        <i class="bi bi-credit-card me-1"></i>{% trans "Оплатити через" %} Stripe
-                    </button>
-                </form>
-            {% else %}
-                <p class="mt-4">{% trans "Оплата карткою на сайті зараз недоступна." %}</p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
                 <a class="btn btn-outline-secondary" href="{% url 'shop:product_list' %}">{% trans "До каталогу" %}</a>
-            {% endif %}
+                {% if order.status == "new" %}
+                    <form method="post" action="{% url 'orders:order_cancel' order.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger">{% trans "Скасувати замовлення" %}</button>
+                    </form>
+                {% endif %}
+            </div>
         </div>
     </div>
 {% endblock %}

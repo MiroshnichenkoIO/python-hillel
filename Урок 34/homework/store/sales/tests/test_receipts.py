@@ -1,4 +1,5 @@
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 import requests
@@ -206,6 +207,19 @@ class TestShift:
         """Немає зв'язку."""
         response = cashier.get(SHIFT_URL, query)
         assert response.status_code == 503
+
+    def test_cash(self, cashier, query, warehouse, service) -> None:
+        """Внесення готівки."""
+        path = f"registers/{warehouse.code}/cash/"
+        service.answers[path] = (200, {"id": 1})
+        data = {**query, "key": str(uuid4()), "kind": "in", "amount": "100"}
+        response = cashier.post(f"{SHIFT_URL}cash/", data)
+        assert response.status_code == 200
+        sent = service.calls[-1][1]
+        assert sent["cashier"] == cashier.user.username
+        assert sent["amount"] == "100.00"
+        data["amount"] = "0"
+        assert cashier.post(f"{SHIFT_URL}cash/", data).status_code == 400
 
     def test_close_own(self, cashier, query, warehouse, service) -> None:
         """Своя зміна."""

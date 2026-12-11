@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from sales.models import Sale, SalePayment
-from sales.services import SaleError, create_sale
+from sales.services import SaleError, cancel_sale, create_sale
 from shop.models import Warehouse
 from shop.services import OutOfStockError, check_stock, get_online_warehouse
 
@@ -80,8 +80,15 @@ def pay_order(order_id: int) -> None:
     if order.paid:
         check_double_payment(order)
         return
+    if order.status == Order.Status.CANCELED:
+        order.paid = True
+        order.problem = True
+        order.save(update_fields=["paid", "problem"])
+        logger.error("Оплачено скасоване замовлення %s", order.pk)
+        return
 
     order.paid = True
+    order.status = Order.Status.PAID
     try:
         with transaction.atomic():
             sell_order(order)
@@ -89,7 +96,14 @@ def pay_order(order_id: int) -> None:
     except OutOfStockError as error:
         order.problem = True
         logger.error("Замовлення %s: немає товару %s", order.pk, error)
-    order.save(update_fields=["paid", "problem"])
+    order.save(update_fields=["paid", "status", "problem"])
+
+
+def finish_order(order: Order) -> None:
+    """Видано покупцю."""
+    order.status = Order.Status.DONE
+    order.issued_at = timezone.now()
+    order.save(update_fields=["paid", "status", "issued_at"])
 
 
 @transaction.atomic
@@ -103,10 +117,11 @@ def pay_at_pos(
         return sale, False
     if order.paid:
         raise SaleError(_("Замовлення вже оплачено"))
+    if order.status == Order.Status.CANCELED:
+        raise SaleError(_("Замовлення скасовано"))
 
     order.paid = True
-    order.issued_at = timezone.now()
-    order.save(update_fields=["paid", "issued_at"])
+    finish_order(order)
     return create_sale(
         data["key"],
         get_lines(order),
@@ -118,16 +133,53 @@ def pay_at_pos(
     )
 
 
-@transaction.atomic
-def issue_order(order: Order) -> Order:
-    """Видати оплачене."""
-    order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.issued_at:
+def check_paid(order: Order) -> None:
+    """Чи можна віддати."""
+    if order.status == Order.Status.CANCELED:
+        raise SaleError(_("Замовлення скасовано"))
+    if order.status == Order.Status.DONE:
         raise SaleError(_("Замовлення вже видано"))
     if not order.paid:
         raise SaleError(_("Замовлення ще не оплачено"))
     if order.problem:
         raise SaleError(_("Проблемне замовлення. Покличте менеджера"))
-    order.issued_at = timezone.now()
-    order.save(update_fields=["issued_at"])
+
+
+@transaction.atomic
+def issue_order(order: Order) -> Order:
+    """Видати оплачене."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    check_paid(order)
+    if order.pickup is None and order.status != Order.Status.SENT:
+        raise SaleError(_("Спочатку передайте замовлення кур'єру"))
+    finish_order(order)
+    return order
+
+
+@transaction.atomic
+def send_by_courier(order: Order) -> None:
+    """Передати кур'єру."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    check_paid(order)
+    if order.pickup:
+        raise SaleError(_("Це самовивіз: замовлення видає каса"))
+    if order.status != Order.Status.PAID:
+        raise SaleError(_("Замовлення вже в кур'єра"))
+    order.status = Order.Status.SENT
+    order.save(update_fields=["status"])
+
+
+@transaction.atomic
+def cancel_order(order: Order) -> Order:
+    """Скасувати і повернути товар."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in (Order.Status.NEW, Order.Status.PAID):
+        raise SaleError(_("Скасувати можна лише до відправлення чи видачі"))
+    sale = Sale.objects.filter(order=order).first()
+    if sale:
+        cancel_sale(sale)
+    order.status = Order.Status.CANCELED
+    order.problem = order.paid
+    order.save(update_fields=["status", "problem"])
+    logger.info("Замовлення %s скасовано", order.pk)
     return order

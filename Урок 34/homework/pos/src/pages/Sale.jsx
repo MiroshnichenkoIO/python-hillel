@@ -69,6 +69,11 @@ export default function Sale({ warehouse, cart }) {
     }
   }
 
+  function hold() {
+    cart.hold()
+    setCartOpen(false)
+  }
+
   async function pay(payments, change) {
     const sale = await post('/pos/sales/', {
       key: cart.key,
@@ -106,6 +111,17 @@ export default function Sale({ warehouse, cart }) {
             {message}
           </p>
         )}
+        {cart.lines.length === 0 &&
+          cart.held.map((item) => (
+            <button
+              key={item.key}
+              className="held"
+              onClick={() => cart.restore(item)}
+            >
+              <span>Відкладений чек: {item.lines[0].product.name}</span>
+              <strong>{formatMoney(getTotal(item.lines))}</strong>
+            </button>
+          ))}
         <div className="products">
           {products.map((product) => (
             <button
@@ -134,6 +150,7 @@ export default function Sale({ warehouse, cart }) {
         cart={cart}
         open={cartOpen}
         onClose={() => setCartOpen(false)}
+        onHold={hold}
         onPay={() => setPaying(true)}
       />
       {cart.lines.length > 0 && (

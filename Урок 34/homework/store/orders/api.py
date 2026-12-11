@@ -36,7 +36,8 @@ class PickupOrderViewSet(viewsets.GenericViewSet):
         query = WarehouseQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         return self.get_queryset().filter(
-            pickup=query.validated_data["warehouse"], issued_at__isnull=True
+            pickup=query.validated_data["warehouse"],
+            status__in=(Order.Status.NEW, Order.Status.PAID),
         )
 
     @extend_schema(

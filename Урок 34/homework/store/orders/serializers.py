@@ -32,6 +32,7 @@ class PickupOrderSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "created_at",
+            "payment",
             "paid",
             "problem",
             "issued_at",

@@ -40,6 +40,12 @@ export default function Order({ order, onPay, onIssue, onClose }) {
       <p className="row total">
         Разом <strong>{formatMoney(toKopecks(order.total))}</strong>
       </p>
+      {!order.paid && (
+        <p className="note">
+          Покупець обрав оплату{' '}
+          {order.payment === 'cash' ? 'готівкою' : 'карткою'}
+        </p>
+      )}
       {order.problem && (
         <p className="error">Проблемне замовлення. Покличте менеджера</p>
       )}

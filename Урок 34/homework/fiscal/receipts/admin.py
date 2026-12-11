@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.http import HttpRequest
 
 from .models import (
+    CashOperation,
     CashRegister,
     FiscalAttempt,
     Receipt,
@@ -53,12 +54,19 @@ class CashRegisterAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "provider", "auto_shift")
 
 
+class CashOperationInline(ReadOnlyMixin, admin.TabularInline):
+    """Готівка."""
+
+    model = CashOperation
+
+
 @admin.register(Shift)
 class ShiftAdmin(ReadOnlyMixin, admin.ModelAdmin):
     """Адмінка змін."""
 
     list_display = ("id", "register", "cashier", "opened_at", "closed_at")
     list_filter = ("register",)
+    inlines = [CashOperationInline]
 
 
 @admin.register(Receipt)

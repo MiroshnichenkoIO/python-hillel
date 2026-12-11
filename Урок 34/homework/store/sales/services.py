@@ -1,6 +1,6 @@
 from datetime import timedelta
 from decimal import Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.contrib.auth.models import AbstractUser
 from django.db import transaction
@@ -127,7 +127,13 @@ def refund_sale(
         return refund, False
     if sale.kind != Sale.Kind.SALE or sale.channel != Sale.Channel.POS:
         raise SaleError(_("Повернути можна лише продаж каси"))
+    return create_refund(sale, data, cashier), True
 
+
+def create_refund(
+    sale: Sale, data: dict, cashier: AbstractUser | None = None
+) -> Sale:
+    """Документ повернення."""
     lines = get_refund_lines(sale, data["lines"])
     refund = Sale.objects.create(
         key=data["key"],
@@ -144,7 +150,20 @@ def refund_sale(
             return_stock(line["product"], sale.warehouse, line["quantity"])
         SaleLine.objects.create(sale=refund, **line)
     plan_receipt(refund)
-    return refund, True
+    return refund
+
+
+def cancel_sale(sale: Sale) -> Sale:
+    """Повернути весь продаж сайту."""
+    data = {
+        "key": uuid4(),
+        "method": SalePayment.Method.ONLINE,
+        "lines": [
+            {"line": line.pk, "quantity": line.quantity}
+            for line in sale.lines.all()
+        ],
+    }
+    return create_refund(sale, data)
 
 
 def close_shift(warehouse: Warehouse, cashier: AbstractUser) -> dict:

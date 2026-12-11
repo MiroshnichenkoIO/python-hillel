@@ -100,6 +100,7 @@ export default function Orders({ warehouse }) {
       {order && payKey && (
         <Payment
           total={toKopecks(order.total)}
+          startMethod={order.payment}
           onPay={pay}
           onClose={() => setPayKey('')}
         />

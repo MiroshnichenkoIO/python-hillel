@@ -86,6 +86,9 @@ class Command(BaseCommand):
                     "delete_product",
                     "add_importbatch",
                     "view_sale",
+                    "view_order",
+                    "change_order",
+                    "view_orderitem",
                 ]
             )
         )
@@ -122,6 +125,7 @@ class Command(BaseCommand):
                     username, "", settings.SEED_PASSWORD or "pass12345"
                 )
                 user.groups.add(group)
+        User.objects.filter(username="manager").update(is_staff=True)
 
         self.stdout.write(
             self.style.SUCCESS(f"Користувачів: {User.objects.count()}")

@@ -35,5 +35,19 @@ export default function useShift(warehouseId) {
     return report
   }
 
-  return { shift, offline, reload, open, close, canWork: offline || Boolean(shift) }
+  async function moveCash(data) {
+    setShift(
+      await post('/pos/shift/cash/', { warehouse: warehouseId, ...data }),
+    )
+  }
+
+  return {
+    shift,
+    offline,
+    reload,
+    open,
+    close,
+    moveCash,
+    canWork: offline || Boolean(shift),
+  }
 }

@@ -14,11 +14,13 @@ from receipts.services import (
     ShiftError,
     close_shift,
     create_receipt,
+    move_cash,
     open_shift,
 )
 from receipts.tasks import register_one
 
 from .serializers import (
+    CashOperationSerializer,
     ReceiptCreateSerializer,
     ReceiptSerializer,
     RegisterSerializer,
@@ -91,3 +93,11 @@ class RegisterViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     def close(self, request: Request, code: str) -> Response:
         """Закрити зміну."""
         return self.change_shift(close_shift)
+
+    @extend_schema(request=CashOperationSerializer, responses=ShiftSerializer)
+    @action(detail=True, methods=["post"])
+    def cash(self, request: Request, code: str) -> Response:
+        """Внести або вилучити готівку."""
+        serializer = CashOperationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.change_shift(move_cash, serializer.validated_data)

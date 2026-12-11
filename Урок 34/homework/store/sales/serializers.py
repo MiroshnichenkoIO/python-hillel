@@ -34,6 +34,19 @@ class WarehouseQuerySerializer(serializers.Serializer):
     )
 
 
+class CashOperationSerializer(WarehouseQuerySerializer):
+    """Внесення або вилучення."""
+
+    key = serializers.UUIDField()
+    kind = serializers.ChoiceField(choices=["in", "out"])
+    amount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0.01")
+    )
+    comment = serializers.CharField(
+        max_length=200, allow_blank=True, default=""
+    )
+
+
 class ProductQuerySerializer(WarehouseQuerySerializer):
     """Пошук товару."""
 
@@ -211,6 +224,10 @@ class ShiftTotalsSerializer(serializers.Serializer):
     refunds = serializers.DecimalField(max_digits=12, decimal_places=2)
     cash = serializers.DecimalField(max_digits=12, decimal_places=2)
     card = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cash_start = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cash_in = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cash_out = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cash_left = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
 class ShiftSerializer(serializers.Serializer):

@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .models import (
+    CashOperation,
     CashRegister,
     Receipt,
     ReceiptLine,
@@ -41,7 +42,12 @@ def open_shift(code: str, cashier: str = "") -> Shift:
     register = lock_register(code)
     shift = get_open_shift(register)
     if shift is None:
-        shift = Shift.objects.create(register=register, cashier=cashier)
+        last = register.shifts.first()
+        shift = Shift.objects.create(
+            register=register,
+            cashier=cashier,
+            cash_start=get_totals(last)["cash_left"] if last else 0,
+        )
         get_provider(register).open_shift(shift)
         logger.info("Зміну %s відкрито", shift)
     return shift
@@ -63,6 +69,23 @@ def close_shift(code: str) -> Shift:
     return shift
 
 
+@transaction.atomic
+def move_cash(code: str, data: dict) -> Shift:
+    """Внести або вилучити готівку."""
+    shift = get_open_shift(lock_register(code))
+    if shift is None:
+        raise ShiftError(_("Зміну ще не відкрито"))
+    if CashOperation.objects.filter(key=data["key"]).exists():
+        return shift
+    cash_left = get_totals(shift)["cash_left"]
+    if data["kind"] == CashOperation.Kind.OUT and data["amount"] > cash_left:
+        raise ShiftError(_("Готівки в касі лише %(sum)s") % {"sum": cash_left})
+    operation = CashOperation.objects.create(shift=shift, **data)
+    get_provider(shift.register).move_cash(operation)
+    logger.info("%s, зміна %s", operation, shift)
+    return shift
+
+
 def get_totals(shift: Shift) -> dict[str, Decimal | int]:
     """Підсумки зміни."""
     receipts = shift.receipts.filter(
@@ -78,7 +101,19 @@ def get_totals(shift: Shift) -> dict[str, Decimal | int]:
             totals[payment.method] += (
                 -payment.amount if is_refund else payment.amount
             )
-    return {"receipts": len(receipts), **totals}
+    cash = {"cash_in": Decimal("0.00"), "cash_out": Decimal("0.00")}
+    for operation in shift.cash_operations.all():
+        cash[f"cash_{operation.kind}"] += operation.amount
+    cash_left = (
+        shift.cash_start + totals["cash"] + cash["cash_in"] - cash["cash_out"]
+    )
+    return {
+        "receipts": len(receipts),
+        **totals,
+        "cash_start": shift.cash_start,
+        **cash,
+        "cash_left": cash_left,
+    }
 
 
 @transaction.atomic
