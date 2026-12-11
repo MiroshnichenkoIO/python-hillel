@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from cart.models import CartItem, CartModel
 from orders.models import Order
-from orders.services import add_items, pay_order
+from orders.services import add_items, cancel_order, pay_order
 from orders.tasks import send_order_email_task
 from shop.models import Category, Product
 from shop.services import OutOfStockError
@@ -182,10 +182,10 @@ class OrderViewSet(
         )
 
     def update(self, request: Request, *args, **kwargs) -> Response:
-        """Лише неоплачене."""
-        if self.get_object().paid:
+        """Лише нове."""
+        if self.get_object().status != Order.Status.NEW:
             return Response(
-                {"error": "Paid order can not be changed"},
+                {"error": "Only a new order can be changed"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return super().update(request, *args, **kwargs)
@@ -193,12 +193,12 @@ class OrderViewSet(
     def destroy(self, request: Request, *args, **kwargs) -> Response:
         """Скасувати."""
         order = self.get_object()
-        if order.paid:
+        if order.status != Order.Status.NEW:
             return Response(
-                {"error": "Paid order can not be canceled"},
+                {"error": "Only a new order can be canceled"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        order.delete()
+        cancel_order(order)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAdminUser])

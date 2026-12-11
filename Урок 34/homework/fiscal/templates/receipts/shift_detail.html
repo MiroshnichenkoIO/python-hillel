@@ -15,5 +15,14 @@
         <tr><td>{% trans "Готівка" %}</td><td class="text-end">{{ totals.cash }}</td></tr>
         <tr><td>{% trans "Картка" %}</td><td class="text-end">{{ totals.card }}</td></tr>
         <tr><td>{% trans "Оплата на сайті" %}</td><td class="text-end">{{ totals.online }}</td></tr>
+        <tr><td>{% trans "Готівка на початок" %}</td><td class="text-end">{{ totals.cash_start }}</td></tr>
+        <tr><td>{% trans "Внесено" %}</td><td class="text-end">{{ totals.cash_in }}</td></tr>
+        <tr><td>{% trans "Вилучено" %}</td><td class="text-end">{{ totals.cash_out }}</td></tr>
+        <tr class="fw-bold"><td>{% trans "Готівки в касі" %}</td><td class="text-end">{{ totals.cash_left }}</td></tr>
     </table>
+    <ul>
+        {% for operation in shift.cash_operations.all %}
+            <li>{{ operation.created_at|date:"H:i" }} {{ operation }}, {{ operation.cashier }} {{ operation.comment }}</li>
+        {% endfor %}
+    </ul>
 {% endblock %}

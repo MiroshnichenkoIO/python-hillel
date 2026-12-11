@@ -3,6 +3,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from receipts.models import (
+    CashOperation,
     CashRegister,
     Receipt,
     ReceiptLine,
@@ -46,6 +47,20 @@ class ShiftOpenSerializer(serializers.Serializer):
     """Хто відкриває."""
 
     cashier = serializers.CharField(max_length=150)
+
+
+class CashOperationSerializer(serializers.Serializer):
+    """Внесення або вилучення."""
+
+    key = serializers.UUIDField()
+    kind = serializers.ChoiceField(choices=CashOperation.Kind.choices)
+    amount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0.01")
+    )
+    cashier = serializers.CharField(max_length=150)
+    comment = serializers.CharField(
+        max_length=200, allow_blank=True, default=""
+    )
 
 
 class ReceiptLineSerializer(serializers.ModelSerializer):

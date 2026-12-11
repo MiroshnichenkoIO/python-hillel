@@ -7,10 +7,15 @@ const METHODS = [
   ['card', 'Картка'],
   ['mixed', 'Змішана'],
 ]
-const BILLS = [200, 500, 1000]
+const BILLS = [100, 200, 500, 1000]
 
-export default function Payment({ total, onPay, onClose }) {
-  const [method, setMethod] = useState('cash')
+export default function Payment({
+  total,
+  startMethod = 'cash',
+  onPay,
+  onClose,
+}) {
+  const [method, setMethod] = useState(startMethod)
   const [cardAmount, setCardAmount] = useState('')
   const [received, setReceived] = useState('')
   const [saving, setSaving] = useState(false)
@@ -93,7 +98,7 @@ export default function Payment({ total, onPay, onClose }) {
                 placeholder="Без решти"
               />
             </label>
-            <div className="methods">
+            <div className="methods bills">
               {BILLS.map((bill) => (
                 <button
                   key={bill}

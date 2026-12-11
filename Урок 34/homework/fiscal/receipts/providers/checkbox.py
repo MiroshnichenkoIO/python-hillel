@@ -1,13 +1,19 @@
 import logging
 import time
 from decimal import Decimal
+from uuid import UUID
 
 import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 
-from receipts.models import Receipt, ReceiptPayment, Shift
+from receipts.models import (
+    CashOperation,
+    Receipt,
+    ReceiptPayment,
+    Shift,
+)
 
 from .base import (
     FiscalProvider,
@@ -156,22 +162,38 @@ class CheckboxProvider(FiscalProvider):
             self.read(self.call("POST", "shifts/close", {}))
         self.wait_shift("CLOSED")
 
+    def move_cash(self, operation: CashOperation) -> None:
+        """Службовий чек: видача зі знаком мінус."""
+        value = to_kopecks(operation.amount)
+        if operation.kind == CashOperation.Kind.OUT:
+            value = -value
+        data = {
+            "id": str(operation.key),
+            "payment": {"type": "CASH", "value": value},
+        }
+        self.register(operation.key, "receipts/service", data)
+
     def send_receipt(self, receipt: Receipt) -> FiscalResult:
         """Зареєструвати чек."""
-        path = f"receipts/{receipt.key}"
+        data = get_receipt_data(receipt)
+        result = self.register(receipt.key, "receipts/sell", data)
+        return FiscalResult(
+            number=result["fiscal_code"] or "",
+            url=f"{RECEIPT_URL}{receipt.key}",
+        )
+
+    def register(self, key: UUID, create_path: str, data: dict) -> dict:
+        """Створити один раз і дочекатися."""
+        path = f"receipts/{key}"
         response = self.call("GET", path)
         if response.status_code == 404:
-            data = get_receipt_data(receipt)
-            self.read(self.call("POST", "receipts/sell", data))
+            self.read(self.call("POST", create_path, data))
             time.sleep(PAUSE)
             response = self.call("GET", path)
 
         result = self.read(response)
         if result["status"] == "DONE":
-            return FiscalResult(
-                number=result["fiscal_code"] or "",
-                url=f"{RECEIPT_URL}{receipt.key}",
-            )
+            return result
         if result["status"] in ("ERROR", "CANCELLED"):
             raise ProviderRejected(_("Checkbox скасував чек"))
         raise ProviderUnavailable(_("Checkbox ще обробляє чек"))

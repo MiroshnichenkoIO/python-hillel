@@ -10,10 +10,14 @@ function loadCart() {
 
 export default function useCart() {
   const [cart, setCart] = useState(loadCart)
+  const [held, setHeld] = useState(
+    () => JSON.parse(localStorage.getItem('held')) ?? [],
+  )
 
   useEffect(() => {
     localStorage.setItem('cart', JSON.stringify(cart))
-  }, [cart])
+    localStorage.setItem('held', JSON.stringify(held))
+  }, [cart, held])
 
   function setQuantity(product, quantity) {
     const lines = cart.lines.map((line) =>
@@ -36,5 +40,20 @@ export default function useCart() {
     setCart(newCart())
   }
 
-  return { ...cart, add, setQuantity, clear }
+  function hold() {
+    setHeld([...held, cart])
+    clear()
+  }
+
+  function restore(item) {
+    setHeld(held.filter((other) => other.key !== item.key))
+    setCart(item)
+  }
+
+  function reset() {
+    setHeld([])
+    clear()
+  }
+
+  return { ...cart, held, add, setQuantity, clear, hold, restore, reset }
 }

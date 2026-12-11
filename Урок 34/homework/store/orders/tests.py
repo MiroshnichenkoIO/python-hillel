@@ -4,7 +4,7 @@ from unittest.mock import patch
 import stripe
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from sales.models import Sale
@@ -21,6 +21,7 @@ ORDER_DATA = {
     "email": "igor@test.ua",
     "city": "Київ",
     "address": "вул. Хрещатик, 1",
+    "payment": "card",
 }
 
 
@@ -71,6 +72,7 @@ class CartTests(TestCase):
         self.assertNotIn("cart", self.client.session)
 
 
+@override_settings(STRIPE_SECRET_KEY="test")
 class OrderTests(TestCase):
     """Замовлення."""
 
@@ -298,7 +300,7 @@ class OrderTests(TestCase):
         """Вже оплачено."""
         self.client.post(reverse("orders:order_create"), ORDER_DATA)
         order = Order.objects.get()
-        Order.objects.filter(id=order.id).update(paid=True)
+        Order.objects.filter(id=order.id).update(paid=True, status="paid")
         response = self.client.post(
             reverse("orders:payment_process", args=[order.id])
         )

@@ -81,6 +81,11 @@ def close_shift(code: str) -> dict:
     return call("POST", f"registers/{code}/close/")
 
 
+def move_cash(code: str, data: dict) -> dict:
+    """Внести або вилучити готівку."""
+    return call("POST", f"registers/{code}/cash/", data)
+
+
 def send_receipt(data: dict) -> dict:
     """Надіслати чек."""
     return call("POST", "receipts/", data)

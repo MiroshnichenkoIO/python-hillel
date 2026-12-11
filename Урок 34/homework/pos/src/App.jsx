@@ -29,7 +29,7 @@ export default function App() {
 
   function handleLogout() {
     logout()
-    cart.clear()
+    cart.reset()
     setCashier(null)
     setError('')
     setLogged(false)
@@ -38,7 +38,7 @@ export default function App() {
   function chooseWarehouse(event) {
     localStorage.setItem('warehouse', event.target.value)
     setWarehouseId(Number(event.target.value))
-    cart.clear()
+    cart.reset()
   }
 
   if (!logged) return <Login onLogin={() => setLogged(true)} />

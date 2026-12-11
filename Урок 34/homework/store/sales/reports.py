@@ -4,7 +4,11 @@ from decimal import Decimal
 from django.db.models import Case, DecimalField, F, QuerySet, Sum, When
 from django.db.models.functions import TruncDate
 
-from .models import Sale, SaleLine
+from orders.models import Order
+from shop.models import Product, Warehouse
+
+from .models import Sale, SaleLine, SalePayment
+from .services import get_summary
 
 ZERO = Decimal("0.00")
 
@@ -44,6 +48,36 @@ def get_totals(days: list[dict]) -> dict[str, Decimal]:
         name: sum((row[name] for row in days), ZERO)
         for name in ("pos", "online", "total")
     }
+
+
+def get_payments(sales: QuerySet[Sale]) -> list[dict]:
+    """Виручка за видами оплати."""
+    totals = get_summary(sales.prefetch_related("payments"))
+    return [
+        {"name": SalePayment.Method(method).label, "total": total}
+        for method, total in totals.items()
+    ]
+
+
+def get_stocks(warehouse: Warehouse) -> list[dict]:
+    """Залишки магазину з цінами."""
+    products = Product.objects.for_warehouse(warehouse)
+    return [
+        {"product": product, "cost": product.price * product.stock}
+        for product in products.filter(is_service=False).order_by("name")
+    ]
+
+
+def get_order_statuses(orders: QuerySet[Order]) -> list[dict]:
+    """Кількість і сума за статусами."""
+    rows = {
+        status: {"name": label, "count": 0, "total": ZERO}
+        for status, label in Order.Status.choices
+    }
+    for order in orders:
+        rows[order.status]["count"] += 1
+        rows[order.status]["total"] += order.get_total_cost()
+    return list(rows.values())
 
 
 def get_top_products(

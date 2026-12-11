@@ -1,4 +1,5 @@
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 import requests
@@ -34,7 +35,7 @@ class FakeCheckbox:
         if path == "shifts/close":
             self.shift = None
             return 202, {"status": "CLOSING"}
-        if path == "receipts/sell":
+        if path in ("receipts/sell", "receipts/service"):
             self.receipts[data["id"]] = data
             if self.lose_answer:
                 raise requests.ReadTimeout("відповідь загубилась")
@@ -83,6 +84,22 @@ def test_day(store, make_data, service) -> None:
     assert store.post(f"{REGISTER_URL}close/").status_code == 200
     assert service.shift is None
     assert service.calls.count("cashier/signinPinCode") == 1
+
+
+def test_cash(store, service) -> None:
+    """Службовий чек: видача з мінусом."""
+    open_shift(store)
+    for kind in ("in", "out"):
+        data = {
+            "key": str(uuid4()),
+            "kind": kind,
+            "amount": "200.50",
+            "cashier": "olena",
+        }
+        response = store.post(f"{REGISTER_URL}cash/", data, format="json")
+        assert response.status_code == 200
+    sent = [data["payment"]["value"] for data in service.receipts.values()]
+    assert sent == [20050, -20050]
 
 
 def test_data(store, make_data, service) -> None:

@@ -53,6 +53,9 @@ class Shift(models.Model):
     cashier = models.CharField(_("касир"), max_length=150, blank=True)
     opened_at = models.DateTimeField(_("відкрито"), auto_now_add=True)
     closed_at = models.DateTimeField(_("закрито"), null=True, blank=True)
+    cash_start = models.DecimalField(
+        _("готівка на початок"), max_digits=12, decimal_places=2, default=0
+    )
 
     class Meta:
         ordering = ["-id"]
@@ -69,6 +72,38 @@ class Shift(models.Model):
     def __str__(self) -> str:
         """Номер і каса."""
         return f"№{self.pk}, {self.register}"
+
+
+class CashOperation(models.Model):
+    """Внесення або вилучення готівки."""
+
+    class Kind(models.TextChoices):
+        """Вид операції."""
+
+        IN = "in", _("службове внесення")
+        OUT = "out", _("службова видача")
+
+    key = models.UUIDField(_("ключ"), unique=True)
+    shift = models.ForeignKey(
+        Shift,
+        on_delete=models.PROTECT,
+        related_name="cash_operations",
+        verbose_name=_("зміна"),
+    )
+    kind = models.CharField(_("вид"), max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(_("сума"), max_digits=12, decimal_places=2)
+    cashier = models.CharField(_("касир"), max_length=150)
+    comment = models.CharField(_("коментар"), max_length=200, blank=True)
+    created_at = models.DateTimeField(_("створено"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = _("операція з готівкою")
+        verbose_name_plural = _("операції з готівкою")
+
+    def __str__(self) -> str:
+        """Вид і сума."""
+        return f"{self.get_kind_display()}: {self.amount}"
 
 
 class Receipt(models.Model):

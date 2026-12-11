@@ -6,15 +6,20 @@ from shop.models import Warehouse
 from .models import Order
 
 
-def check_address(data: dict) -> dict[str, str]:
-    """Доставці потрібна адреса."""
+def check_delivery(data: dict) -> dict[str, str]:
+    """Кур'єру потрібні адреса й оплата."""
     if data.get("pickup"):
         return {}
-    return {
+    errors = {
         name: _("Вкажіть для доставки")
         for name in ("city", "address")
         if not data.get(name)
     }
+    if data.get("payment") == Order.Payment.CASH:
+        errors["payment"] = _(
+            "Кур'єр везе лише оплачене. Готівкою можна заплатити в магазині"
+        )
+    return errors
 
 
 class OrderCreateForm(forms.ModelForm):
@@ -24,7 +29,7 @@ class OrderCreateForm(forms.ModelForm):
         Warehouse.objects.pickup(),
         label=_("Отримання"),
         required=False,
-        empty_label=_("Доставка за адресою"),
+        empty_label=_("Доставка кур'єром"),
     )
 
     class Meta:
@@ -34,6 +39,7 @@ class OrderCreateForm(forms.ModelForm):
             "last_name",
             "email",
             "pickup",
+            "payment",
             "city",
             "address",
         ]
@@ -41,6 +47,7 @@ class OrderCreateForm(forms.ModelForm):
             "first_name": _("Ім'я"),
             "last_name": _("Прізвище"),
             "email": "Email",
+            "payment": _("Оплата"),
             "city": _("Місто"),
             "address": _("Адреса"),
         }
@@ -49,7 +56,7 @@ class OrderCreateForm(forms.ModelForm):
         """Адреса або магазин."""
         data = super().clean()
         if "pickup" not in self.errors:
-            for name, message in check_address(data).items():
+            for name, message in check_delivery(data).items():
                 if name not in self.errors:
                     self.add_error(name, message)
         return data

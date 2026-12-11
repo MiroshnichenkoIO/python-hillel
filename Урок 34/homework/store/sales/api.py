@@ -19,6 +19,7 @@ from shop.services import OutOfStockError
 
 from .models import Sale
 from .serializers import (
+    CashOperationSerializer,
     CashierSerializer,
     PosProductSerializer,
     ProductQuerySerializer,
@@ -225,3 +226,19 @@ class ShiftViewSet(viewsets.ViewSet):
         """Закрити зміну."""
         warehouse = self.get_warehouse(request.data)
         return self.ask(close_shift, warehouse, request.user)
+
+    @extend_schema(request=CashOperationSerializer, responses=ShiftSerializer)
+    @action(detail=False, methods=["post"])
+    def cash(self, request: Request) -> Response:
+        """Внести або вилучити готівку."""
+        serializer = CashOperationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        operation = serializer.validated_data
+        data = {
+            "key": str(operation["key"]),
+            "kind": operation["kind"],
+            "amount": str(operation["amount"]),
+            "comment": operation["comment"],
+            "cashier": request.user.username,
+        }
+        return self.ask(fiscal.move_cash, operation["warehouse"].code, data)

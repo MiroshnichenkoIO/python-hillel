@@ -1,30 +1,34 @@
 import { useState } from 'react'
+import CashMove from '@/components/CashMove.jsx'
 import Modal from '@/components/Modal.jsx'
+import ShiftReport from '@/components/ShiftReport.jsx'
 import { formatMoney, toKopecks } from '@/money.js'
 
-const ROWS = [
-  ['sales', 'Продажі'],
-  ['refunds', 'Повернення'],
-  ['cash', 'Готівка'],
-  ['card', 'Картка'],
-]
-
-function formatTime(time) {
-  return new Date(time).toLocaleString('uk')
-}
-
-export default function ShiftPanel({ shift, onClose }) {
-  const [asking, setAsking] = useState(false)
+export default function ShiftPanel({ shift }) {
+  const [opened, setOpened] = useState('')
   const [report, setReport] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const current = shift.shift
+  const cashLeft = toKopecks(current?.totals.cash_left ?? 0)
+
+  async function openWindow(name) {
+    setError('')
+    await shift.reload()
+    setOpened(name)
+  }
+
+  function closeWindow() {
+    setOpened('')
+  }
 
   async function handleClose() {
     setSaving(true)
     setError('')
     try {
-      setReport(await onClose())
-      setAsking(false)
+      setReport(await shift.close())
+      closeWindow()
     } catch (e) {
       setError(e.message)
     }
@@ -33,59 +37,64 @@ export default function ShiftPanel({ shift, onClose }) {
 
   return (
     <>
-      {shift && (
-        <p className="card row shift">
-          <span>
-            Зміна №{shift.id}, {shift.cashier}
-            <br />
-            <small>з {formatTime(shift.opened_at)}</small>
-          </span>
-          <button onClick={() => setAsking(true)}>Закрити зміну</button>
-        </p>
+      {current && (
+        <div className="card shift">
+          <p className="row">
+            <span>
+              Зміна №{current.id}, {current.cashier}
+              <br />
+              <small>
+                з {new Date(current.opened_at).toLocaleString('uk')}
+              </small>
+            </span>
+            <span>
+              У касі
+              <br />
+              <strong>{formatMoney(cashLeft)}</strong>
+            </span>
+          </p>
+          <div className="shift-buttons">
+            <button onClick={() => openWindow('in')}>Внести</button>
+            <button onClick={() => openWindow('out')}>Вилучити</button>
+            <button onClick={() => openWindow('report')}>X-звіт</button>
+            <button onClick={() => openWindow('close')}>Закрити зміну</button>
+          </div>
+        </div>
       )}
-      {asking && (
-        <Modal title="Закрити зміну?" onClose={() => setAsking(false)}>
-          <p>Після цього продавати можна буде лише в новій зміні.</p>
+      {current && (opened === 'in' || opened === 'out') && (
+        <CashMove
+          kind={opened}
+          cashLeft={cashLeft}
+          onMove={shift.moveCash}
+          onClose={closeWindow}
+        />
+      )}
+      {current && opened === 'report' && (
+        <ShiftReport shift={current} onClose={closeWindow} />
+      )}
+      {current && opened === 'close' && (
+        <Modal title="Закрити зміну?" onClose={closeWindow}>
+          <p className="row">
+            Має бути готівки <strong>{formatMoney(cashLeft)}</strong>
+          </p>
+          <p>
+            Перерахуйте гроші в касі. Після закриття продавати можна буде лише
+            в новій зміні.
+          </p>
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
           <div className="row">
-            <button onClick={() => setAsking(false)}>Назад</button>
+            <button onClick={closeWindow}>Назад</button>
             <button className="primary" onClick={handleClose} disabled={saving}>
               {saving ? 'Закриваємо…' : 'Закрити зміну'}
             </button>
           </div>
         </Modal>
       )}
-      {report && (
-        <Modal title={`Z-звіт №${report.id}`} onClose={() => setReport(null)}>
-          <div className="receipt">
-            <p>
-              {report.cashier}
-              <br />
-              {formatTime(report.opened_at)} – {formatTime(report.closed_at)}
-            </p>
-            <p className="row">
-              Чеків <strong>{report.totals.receipts}</strong>
-            </p>
-            {ROWS.map(([name, title]) => (
-              <p className="row" key={name}>
-                {title}
-                <strong>{formatMoney(toKopecks(report.totals[name]))}</strong>
-              </p>
-            ))}
-            <p className="note">Навчальний звіт</p>
-          </div>
-          <div className="row no-print">
-            <button onClick={() => window.print()}>Друк</button>
-            <button className="primary" onClick={() => setReport(null)}>
-              Закрити
-            </button>
-          </div>
-        </Modal>
-      )}
+      {report && <ShiftReport shift={report} onClose={() => setReport(null)} />}
     </>
   )
 }

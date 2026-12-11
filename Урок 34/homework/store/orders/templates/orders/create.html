@@ -25,8 +25,11 @@
 
     <script>
         const pickup = document.querySelector('#id_pickup');
+        const payment = document.querySelector('#id_payment');
 
         function showAddress() {
+            payment.querySelector('[value=cash]').disabled = pickup.value === '';
+            if (pickup.value === '') payment.value = 'card';
             for (const name of ['city', 'address']) {
                 document.querySelector(`#div_id_${name}`).hidden = pickup.value !== '';
             }

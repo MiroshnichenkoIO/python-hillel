@@ -91,7 +91,9 @@ class TestCreate:
     def create(self, client, **data):
         """Замовити."""
         url = reverse("orders:order_create")
-        return client.post(url, {**BUYER, **data}, follow=True)
+        return client.post(
+            url, {**BUYER, "payment": "card", **data}, follow=True
+        )
 
     def test_pickup(self, client, shop) -> None:
         """Самовивіз без адреси."""

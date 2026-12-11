@@ -5,6 +5,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.utils import timezone
 
+from orders.models import Order
 from sales.models import Sale
 from shop.tests.factories import UserFactory
 
@@ -65,3 +66,40 @@ def test_access(client, db) -> None:
     assert client.get(URL).status_code == 302
     client.force_login(UserFactory())
     assert client.get(URL).status_code == 403
+
+
+def test_payments(manager, senior, make_data) -> None:
+    """Види оплати."""
+    sell(senior, make_data(2))
+    payments = manager.get(URL).context["payments"]
+    assert payments[0] == {"name": "готівка", "total": Decimal("200")}
+
+
+def test_stock(manager, product, warehouse) -> None:
+    """Залишки складу."""
+    response = manager.get("/sales/stock/")
+    assert response.context["total"] == 500
+    assert "Ліхтар" in response.content.decode()
+    query = {"warehouse": warehouse.pk}
+    assert manager.get("/sales/stock/", query).context["total"] == 500
+
+
+def test_orders(manager, product) -> None:
+    """Замовлення за статусами."""
+    for status in ("new", "new", "canceled"):
+        order = Order.objects.create(
+            first_name="Іван", last_name="Котик", status=status
+        )
+        order.items.create(product=product, price="100.00", quantity=1)
+    response = manager.get("/sales/orders/")
+    rows = {row["name"]: row for row in response.context["statuses"]}
+    assert rows["нове"]["count"] == 2
+    assert rows["нове"]["total"] == 200
+    assert rows["скасоване"]["count"] == 1
+    assert "Іван Котик" in response.content.decode()
+
+
+def test_admin_links(admin_client) -> None:
+    """Звіти в адмінці."""
+    page = admin_client.get("/admin/").content.decode()
+    assert "/sales/stock/" in page

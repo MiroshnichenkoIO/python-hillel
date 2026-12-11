@@ -59,7 +59,12 @@ class BaseAPITestCase(APITestCase):
 
     def make_order(self, user, paid: bool = False) -> Order:
         """Замовлення."""
-        order = Order.objects.create(user=user, paid=paid, **ORDER_DATA)
+        order = Order.objects.create(
+            user=user,
+            paid=paid,
+            status="paid" if paid else "new",
+            **ORDER_DATA,
+        )
         OrderItem.objects.create(
             order=order,
             product=self.kobzar,
@@ -458,7 +463,8 @@ class OrderTests(BaseAPITestCase):
         response = self.client.delete(f"/api/orders/{order.pk}/")
         self.assertEqual(response.status_code, 204)
         self.assertEqual(get_stock(self.kobzar), 5)
-        self.assertFalse(Order.objects.filter(pk=order.pk).exists())
+        order.refresh_from_db()
+        self.assertEqual(order.status, "canceled")
 
     def test_mark_paid_only_admin(self) -> None:
         """Оплату ставить адмін."""

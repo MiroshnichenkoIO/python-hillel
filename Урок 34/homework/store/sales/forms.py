@@ -1,6 +1,18 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from shop.models import Warehouse
+
+
+class WarehouseForm(forms.Form):
+    """Склад звіту."""
+
+    warehouse = forms.ModelChoiceField(
+        Warehouse.objects.order_by("name"),
+        label=_("Склад"),
+        empty_label=None,
+    )
+
 
 class PeriodForm(forms.Form):
     """Період звіту."""
