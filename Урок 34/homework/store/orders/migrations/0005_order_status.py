@@ -1,23 +1,9 @@
 from django.db import migrations, models
-from django.db.models import Q
 
-
-def fill_status(apps, schema_editor) -> None:
-    """Статус старих замовлень."""
-    orders = apps.get_model("orders", "Order").objects
-    orders.filter(paid=True).update(status="paid")
-    orders.filter(issued_at__isnull=False).update(status="done")
-    sold_at_pos = Q(sale__channel="pos", pickup__isnull=False)
-    orders.filter(sold_at_pos, sale__payments__method="cash").update(
-        payment="cash"
-    )
 
 
 class Migration(migrations.Migration):
-    dependencies = [
-        ("orders", "0004_pickup"),
-        ("sales", "0002_fiscal"),
-    ]
+    dependencies = [("orders", "0004_pickup")]
 
     operations = [
         migrations.AddField(
@@ -59,5 +45,4 @@ class Migration(migrations.Migration):
                 verbose_name="проблемне",
             ),
         ),
-        migrations.RunPython(fill_status, migrations.RunPython.noop),
     ]
