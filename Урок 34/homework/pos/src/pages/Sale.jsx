@@ -1,12 +1,44 @@
 import { useEffect, useRef, useState } from 'react'
-import { get, post } from '@/api.js'
+import { NoConnection, get, post } from '@/api.js'
 import Cart from '@/components/Cart.jsx'
 import Payment from '@/components/Payment.jsx'
 import Receipt from '@/components/Receipt.jsx'
 import Scanner from '@/components/Scanner.jsx'
-import { formatMoney, getTotal, toKopecks } from '@/money.js'
+import { formatMoney, getCost, getTotal, toAmount, toKopecks } from '@/money.js'
+import { saveCatalog, searchCatalog, takeFromCatalog } from '@/offline.js'
 
-export default function Sale({ warehouse, cart }) {
+async function findProducts(params) {
+  try {
+    return await get('/pos/products/', params)
+  } catch (e) {
+    if (e instanceof NoConnection)
+      return searchCatalog(params.warehouse, params)
+    throw e
+  }
+}
+
+function makeReceipt(data, cart, warehouse, cashier) {
+  return {
+    id: null,
+    kind: 'sale',
+    offline: true,
+    warehouse: warehouse.name,
+    cashier,
+    created_at: data.sold_at,
+    total: toAmount(getTotal(cart.lines)),
+    lines: cart.lines.map(({ product, quantity }) => ({
+      id: product.id,
+      name: product.name,
+      unit: product.unit,
+      price: product.price,
+      quantity,
+      cost: toAmount(getCost(product.price, quantity)),
+    })),
+    payments: data.payments,
+  }
+}
+
+export default function Sale({ warehouse, cashier, cart, queue }) {
   const [search, setSearch] = useState('')
   const [products, setProducts] = useState([])
   const [message, setMessage] = useState('')
@@ -17,9 +49,15 @@ export default function Sale({ warehouse, cart }) {
   const searchInput = useRef(null)
 
   useEffect(() => {
+    get('/pos/products/', { warehouse: warehouse.id, all: true })
+      .then((data) => saveCatalog(warehouse.id, data))
+      .catch(() => {})
+  }, [warehouse.id, receipt])
+
+  useEffect(() => {
     let active = true
     const timer = setTimeout(() => {
-      get('/pos/products/', { warehouse: warehouse.id, search })
+      findProducts({ warehouse: warehouse.id, search })
         .then((data) => active && setProducts(data))
         .catch((e) => active && setMessage(e.message))
     }, 300)
@@ -52,7 +90,7 @@ export default function Sale({ warehouse, cart }) {
     setScanning(false)
     try {
       const params = { warehouse: warehouse.id, barcode }
-      const [product] = await get('/pos/products/', params)
+      const [product] = await findProducts(params)
       if (product) addProduct(product)
       else setMessage(`Не знайдено штрихкод ${barcode}`)
     } catch (e) {
@@ -75,15 +113,30 @@ export default function Sale({ warehouse, cart }) {
   }
 
   async function pay(payments, change) {
-    const sale = await post('/pos/sales/', {
+    const data = {
       key: cart.key,
       warehouse: warehouse.id,
       lines: cart.lines.map(({ product, quantity }) => ({
         product: product.id,
         quantity: quantity.toFixed(3),
+        price: product.price,
       })),
       payments,
-    })
+    }
+    let sale
+    try {
+      sale = await post('/pos/sales/', data)
+    } catch (e) {
+      if (!(e instanceof NoConnection)) throw e
+      const offline = {
+        ...data,
+        offline: true,
+        sold_at: new Date().toISOString(),
+      }
+      sale = makeReceipt(offline, cart, warehouse, cashier)
+      queue.add(offline)
+      takeFromCatalog(warehouse.id, cart.lines)
+    }
     cart.clear()
     setPaying(false)
     setCartOpen(false)

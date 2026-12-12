@@ -107,7 +107,9 @@ class PosProductView(APIView):
                 | Q(code__icontains=search)
                 | Q(sku__icontains=search)
             )
-        products = products.order_by("name")[:PRODUCTS_LIMIT]
+        products = products.prefetch_related("barcodes").order_by("name")
+        if not data["all"]:
+            products = products[:PRODUCTS_LIMIT]
         return Response(PosProductSerializer(products, many=True).data)
 
 

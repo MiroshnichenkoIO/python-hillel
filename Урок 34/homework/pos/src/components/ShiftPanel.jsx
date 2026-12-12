@@ -4,7 +4,7 @@ import Modal from '@/components/Modal.jsx'
 import ShiftReport from '@/components/ShiftReport.jsx'
 import { formatMoney, toKopecks } from '@/money.js'
 
-export default function ShiftPanel({ shift }) {
+export default function ShiftPanel({ shift, waiting }) {
   const [opened, setOpened] = useState('')
   const [report, setReport] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -24,6 +24,10 @@ export default function ShiftPanel({ shift }) {
   }
 
   async function handleClose() {
+    if (waiting > 0) {
+      setError(`Ще не відправлено чеків: ${waiting}. Дочекайтесь зв'язку`)
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -78,8 +82,8 @@ export default function ShiftPanel({ shift }) {
             Має бути готівки <strong>{formatMoney(cashLeft)}</strong>
           </p>
           <p>
-            Перерахуйте гроші в касі. Після закриття продавати можна буде лише
-            в новій зміні.
+            Перерахуйте гроші в касі. Після закриття продавати можна буде лише в
+            новій зміні.
           </p>
           {error && (
             <p className="error" role="alert">

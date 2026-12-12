@@ -274,6 +274,66 @@ class TestProducts:
         """Без складу."""
         assert cashier.get(PRODUCTS_URL).status_code == 400
 
+    def test_all(self, cashier, product, warehouse) -> None:
+        """Увесь каталог."""
+        ProductFactory.create_batch(30)
+        Barcode.objects.create(product=product, code="2000000000015")
+        query = {"warehouse": warehouse.pk}
+        assert len(cashier.get(PRODUCTS_URL, query).data) == 30
+        data = cashier.get(PRODUCTS_URL, {**query, "all": "true"}).data
+        assert len(data) == 31
+        lamp = next(row for row in data if row["id"] == product.pk)
+        assert lamp["barcodes"] == ["2000000000015"]
+
+
+class TestOffline:
+    """Продаж без зв'язку."""
+
+    def make_offline(self, make_data, quantity: int, price: str) -> dict:
+        """Дані з кешу каси."""
+        data = make_data(quantity, offline=True)
+        data["lines"][0]["price"] = price
+        return data
+
+    def test_old_price_and_minus(self, cashier, make_data, product) -> None:
+        """Ціна каси і мінус."""
+        data = self.make_offline(make_data, 7, "90.00")
+        data["payments"][0]["amount"] = "630.00"
+        data["sold_at"] = (timezone.now() - timedelta(hours=2)).isoformat()
+        sale = sell(cashier, data)
+        assert sale["offline"] is True
+        assert sale["total"] == "630.00"
+        assert get_stock(product) == -2
+        created = Sale.objects.get().created_at
+        assert timezone.now() - created > timedelta(hours=1)
+
+    def test_future_time(self, cashier, make_data) -> None:
+        """Час з майбутнього."""
+        data = self.make_offline(make_data, 1, "100.00")
+        data["sold_at"] = (timezone.now() + timedelta(days=1)).isoformat()
+        sell(cashier, data)
+        assert Sale.objects.get().created_at <= timezone.now()
+
+    def test_twice(self, cashier, make_data, product) -> None:
+        """Повторна відправка."""
+        data = self.make_offline(make_data, 1, "100.00")
+        sell(cashier, data)
+        response = cashier.post(URL, data, format="json")
+        assert response.status_code == 200
+        assert get_stock(product) == 4
+
+    def test_without_price(self, cashier, make_data) -> None:
+        """Без ціни."""
+        data = make_data(offline=True)
+        response = cashier.post(URL, data, format="json")
+        assert response.status_code == 400
+
+    def test_online_ignores_price(self, cashier, make_data) -> None:
+        """Ціна з сервера."""
+        data = make_data()
+        data["lines"][0]["price"] = "1.00"
+        assert sell(cashier, data)["total"] == "100.00"
+
 
 class TestAccess:
     """Доступ."""

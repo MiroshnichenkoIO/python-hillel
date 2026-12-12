@@ -5,7 +5,7 @@ import Refund from '@/components/Refund.jsx'
 import ShiftPanel from '@/components/ShiftPanel.jsx'
 import { formatMoney, toKopecks } from '@/money.js'
 
-export default function Journal({ canRefund, shift }) {
+export default function Journal({ canRefund, shift, queue }) {
   const [sales, setSales] = useState([])
   const [summary, setSummary] = useState(null)
   const [number, setNumber] = useState('')
@@ -41,7 +41,7 @@ export default function Journal({ canRefund, shift }) {
 
   return (
     <main className="journal">
-      <ShiftPanel shift={shift} />
+      <ShiftPanel shift={shift} waiting={queue.waiting} />
       <h1>Чеки за сьогодні</h1>
       {summary && (
         <div className="summary">
@@ -75,6 +75,7 @@ export default function Journal({ canRefund, shift }) {
         >
           <span>
             №{item.id} {item.kind === 'refund' && <mark>повернення</mark>}{' '}
+            {item.offline && <mark>без зв'язку</mark>}{' '}
             {item.fiscal_status !== 'done' && (
               <mark className={item.fiscal_status}>
                 {item.fiscal_status === 'error' ? 'помилка' : 'очікує'}
