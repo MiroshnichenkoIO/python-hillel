@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from shop.models import Product, Warehouse
@@ -84,8 +85,9 @@ class Sale(models.Model):
         _("фіскальний номер"), max_length=50, blank=True
     )
     fiscal_url = models.URLField(_("посилання на чек"), blank=True)
+    offline = models.BooleanField(_("без зв'язку"), default=False)
     created_at = models.DateTimeField(
-        _("створено"), auto_now_add=True, db_index=True
+        _("створено"), default=timezone.now, db_index=True
     )
 
     class Meta:

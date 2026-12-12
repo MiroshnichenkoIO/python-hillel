@@ -6,14 +6,21 @@ const METHODS = { cash: 'Готівка', card: 'Картка' }
 
 export default function Receipt({ sale, closeText, onClose, children }) {
   const title = sale.kind === 'refund' ? 'Повернення' : 'Чек'
+  const number = sale.id ? `№${sale.id}` : 'без звʼязку'
 
   return (
-    <Modal title={`${title} №${sale.id}`} onClose={onClose}>
+    <Modal title={`${title} ${number}`} onClose={onClose}>
       <div className="receipt">
         <p>
           {sale.warehouse}
           <br />
           {new Date(sale.created_at).toLocaleString('uk')}, {sale.cashier}
+          {sale.offline && (
+            <>
+              <br />
+              Продано без зв'язку
+            </>
+          )}
           {sale.order && (
             <>
               <br />
@@ -55,7 +62,14 @@ export default function Receipt({ sale, closeText, onClose, children }) {
             Решта <strong>{formatMoney(sale.change)}</strong>
           </p>
         )}
-        <FiscalStatus key={sale.id} sale={sale} />
+        {sale.id ? (
+          <FiscalStatus key={sale.id} sale={sale} />
+        ) : (
+          <p className="note">
+            Продаж збережено на касі. Чек відправиться в магазин і
+            зареєструється, коли з'явиться інтернет
+          </p>
+        )}
         <p className="note">Навчальний чек. Не є розрахунковим документом</p>
       </div>
       <div className="row no-print">

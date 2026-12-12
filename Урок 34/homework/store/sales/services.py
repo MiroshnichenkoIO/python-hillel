@@ -60,7 +60,8 @@ def create_sale(
     add_payments(sale, payments)
     for line in sorted(lines, key=lambda line: line["product"].id):
         if not line["product"].is_service:
-            write_off(line["product"], sale.warehouse, line["quantity"])
+            product, quantity = line["product"], line["quantity"]
+            write_off(product, sale.warehouse, quantity, sale.offline)
         SaleLine.objects.create(sale=sale, **line)
     plan_receipt(sale)
     return sale, True
@@ -87,6 +88,8 @@ def sell_at_pos(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
     sale = Sale.objects.filter(key=data["key"]).first()
     if sale:
         return sale, False
+    if data["offline"]:
+        return sell_offline(data, cashier)
     return create_sale(
         data["key"],
         add_prices(data["lines"], data["warehouse"]),
@@ -94,6 +97,21 @@ def sell_at_pos(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
         channel=Sale.Channel.POS,
         warehouse=data["warehouse"],
         cashier=cashier,
+    )
+
+
+def sell_offline(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
+    """Продаж без зв'язку."""
+    now = timezone.now()
+    return create_sale(
+        data["key"],
+        data["lines"],
+        data["payments"],
+        channel=Sale.Channel.POS,
+        warehouse=data["warehouse"],
+        cashier=cashier,
+        offline=True,
+        created_at=min(data.get("sold_at", now), now),
     )
 
 

@@ -60,15 +60,20 @@ def check_stock(
 
 
 def write_off(
-    product: Product, warehouse: Warehouse, quantity: Decimal
+    product: Product,
+    warehouse: Warehouse,
+    quantity: Decimal,
+    allow_minus: bool = False,
 ) -> None:
     """Списати."""
+    if allow_minus:
+        Stock.objects.get_or_create(product=product, warehouse=warehouse)
     stock = (
         Stock.objects.select_for_update()
         .filter(product=product, warehouse=warehouse)
         .first()
     )
-    if stock is None or stock.quantity < quantity:
+    if stock is None or (stock.quantity < quantity and not allow_minus):
         raise OutOfStockError(product.name)
     stock.quantity -= quantity
     stock.save(update_fields=["quantity"])

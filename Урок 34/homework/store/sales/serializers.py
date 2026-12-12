@@ -52,6 +52,7 @@ class ProductQuerySerializer(WarehouseQuerySerializer):
 
     search = serializers.CharField(required=False, allow_blank=True)
     barcode = serializers.CharField(required=False)
+    all = serializers.BooleanField(default=False)
 
 
 class PosProductSerializer(serializers.ModelSerializer):
@@ -60,12 +61,16 @@ class PosProductSerializer(serializers.ModelSerializer):
     price = serializers.DecimalField(max_digits=10, decimal_places=2)
     stock = serializers.DecimalField(max_digits=12, decimal_places=3)
     image_src = serializers.CharField()
+    barcodes = serializers.SlugRelatedField(
+        many=True, read_only=True, slug_field="code"
+    )
 
     class Meta:
         model = Product
         fields = [
             "id",
             "code",
+            "barcodes",
             "name",
             "unit",
             "price",
@@ -84,6 +89,9 @@ class LineCreateSerializer(serializers.Serializer):
     )
     quantity = serializers.DecimalField(
         max_digits=12, decimal_places=3, min_value=MIN_QUANTITY
+    )
+    price = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0"), required=False
     )
 
     def validate(self, attrs: dict) -> dict:
@@ -122,6 +130,17 @@ class SaleCreateSerializer(OrderPaySerializer):
         queryset=Warehouse.objects.all()
     )
     lines = LineCreateSerializer(many=True, allow_empty=False)
+    offline = serializers.BooleanField(default=False)
+    sold_at = serializers.DateTimeField(required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        """Ціни каси."""
+        no_price = any("price" not in line for line in attrs["lines"])
+        if attrs["offline"] and no_price:
+            raise serializers.ValidationError(
+                {"lines": "Price is required offline"}
+            )
+        return attrs
 
 
 class RefundLineSerializer(serializers.Serializer):
@@ -211,6 +230,7 @@ class SaleSerializer(serializers.ModelSerializer):
             "fiscal_status",
             "fiscal_number",
             "fiscal_url",
+            "offline",
             "lines",
             "payments",
         ]

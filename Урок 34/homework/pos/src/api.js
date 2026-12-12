@@ -10,14 +10,26 @@ export function isLoggedIn() {
 export function logout() {
   localStorage.removeItem('access')
   localStorage.removeItem('refresh')
+  localStorage.removeItem('cashier')
+}
+
+const SERVER_DOWN = [502, 504]
+
+export class NoConnection extends Error {
+  constructor() {
+    super("Немає зв'язку з магазином. Спробуйте ще раз")
+  }
 }
 
 async function send(path, options = {}) {
+  let response
   try {
-    return await fetch(`/api${path}`, options)
+    response = await fetch(`/api${path}`, options)
   } catch {
-    throw new Error("Немає зв'язку з магазином. Спробуйте ще раз")
+    throw new NoConnection()
   }
+  if (SERVER_DOWN.includes(response.status)) throw new NoConnection()
+  return response
 }
 
 function firstMessage(data) {

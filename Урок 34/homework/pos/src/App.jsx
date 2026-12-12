@@ -1,31 +1,46 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
-import { get, isLoggedIn, logout } from '@/api.js'
+import { NoConnection, get, isLoggedIn, logout } from '@/api.js'
 import OpenShift from '@/components/OpenShift.jsx'
 import Journal from '@/pages/Journal.jsx'
 import Login from '@/pages/Login.jsx'
 import Orders from '@/pages/Orders.jsx'
 import Sale from '@/pages/Sale.jsx'
 import useCart from '@/useCart.js'
+import useQueue from '@/useQueue.js'
 import useShift from '@/useShift.js'
+
+function loadCashier() {
+  return JSON.parse(localStorage.getItem('cashier'))
+}
 
 export default function App() {
   const [logged, setLogged] = useState(isLoggedIn())
-  const [cashier, setCashier] = useState(null)
+  const [cashier, setCashier] = useState(loadCashier)
   const [error, setError] = useState('')
   const [warehouseId, setWarehouseId] = useState(
     Number(localStorage.getItem('warehouse')),
   )
   const cart = useCart()
+  const queue = useQueue()
   const warehouse = cashier?.warehouses.find((item) => item.id === warehouseId)
   const shift = useShift(warehouse?.id)
 
   useEffect(() => {
     if (!logged) return
     get('/pos/me/')
-      .then(setCashier)
-      .catch((e) => setError(e.message))
+      .then((data) => {
+        localStorage.setItem('cashier', JSON.stringify(data))
+        setCashier(data)
+      })
+      .catch((e) => {
+        if (!(e instanceof NoConnection) || !loadCashier()) setError(e.message)
+      })
   }, [logged])
+
+  useEffect(() => {
+    if (queue.connected && warehouse) shift.reload()
+  }, [queue.connected, warehouse, shift.reload])
 
   function handleLogout() {
     logout()
@@ -86,11 +101,27 @@ export default function App() {
             </option>
           ))}
         </select>
-        <button onClick={handleLogout} title={cashier.username}>
+        <button
+          onClick={handleLogout}
+          title={cashier.username}
+          disabled={queue.waiting > 0}
+        >
           Вийти
         </button>
       </header>
-      {warehouse && shift.offline && (
+      {!queue.connected && (
+        <p className="warning" role="status">
+          Немає зв'язку з магазином. Продавати можна: чеки відправляться, коли
+          з'явиться інтернет
+        </p>
+      )}
+      {queue.waiting > 0 && (
+        <p className="warning" role="status">
+          Не відправлено чеків: {queue.waiting}
+          {queue.failed > 0 && `, з них не прийнято: ${queue.failed}`}
+        </p>
+      )}
+      {warehouse && queue.connected && shift.offline && (
         <p className="warning" role="status">
           Сервіс чеків не відповідає. Продавати можна: чеки зареєструються
           пізніше
@@ -100,7 +131,13 @@ export default function App() {
         <Route
           path="/"
           element={withShift(
-            <Sale key={warehouse?.id} warehouse={warehouse} cart={cart} />,
+            <Sale
+              key={warehouse?.id}
+              warehouse={warehouse}
+              cashier={cashier.username}
+              cart={cart}
+              queue={queue}
+            />,
           )}
         />
         <Route
@@ -112,7 +149,11 @@ export default function App() {
         <Route
           path="/journal"
           element={
-            <Journal canRefund={cashier.can_refund && shift.canWork} shift={shift} />
+            <Journal
+              canRefund={cashier.can_refund && shift.canWork}
+              shift={shift}
+              queue={queue}
+            />
           }
         />
         <Route
