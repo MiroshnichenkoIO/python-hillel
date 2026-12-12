@@ -88,7 +88,7 @@ def sell_at_pos(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
     sale = Sale.objects.filter(key=data["key"]).first()
     if sale:
         return sale, False
-    if data["offline"]:
+    if data.get("offline"):
         return sell_offline(data, cashier)
     return create_sale(
         data["key"],
