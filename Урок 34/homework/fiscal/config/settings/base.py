@@ -19,6 +19,8 @@ SECRET_KEY = env("SECRET_KEY", default="django-insecure-dev-key")
 
 DEBUG = env.bool("DEBUG", default=False)
 
+PUBLIC_URL = env("PUBLIC_URL", default="http://127.0.0.1:8036")
+
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 INSTALLED_APPS = [

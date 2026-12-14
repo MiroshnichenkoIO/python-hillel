@@ -17,6 +17,9 @@ CSRF_TRUSTED_ORIGINS = env.list(
     default=[f"https://{host}" for host in ALLOWED_HOSTS if host != "*"],
 )
 
+if RAILWAY_PUBLIC_DOMAIN and not env("PUBLIC_URL", default=""):
+    PUBLIC_URL = f"https://{RAILWAY_PUBLIC_DOMAIN}"
+
 if env("RAILWAY_ENVIRONMENT", default=""):
     ALLOWED_HOSTS.append("healthcheck.railway.app")
 

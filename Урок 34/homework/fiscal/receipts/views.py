@@ -59,6 +59,15 @@ class ReceiptDetailView(StaffMixin, DetailView):
     model = Receipt
 
 
+class PublicReceiptView(DetailView):
+    """Чек для покупця."""
+
+    queryset = Receipt.objects.filter(status=Receipt.Status.DONE)
+    slug_field = "key"
+    slug_url_kwarg = "key"
+    template_name = "receipts/public_receipt.html"
+
+
 class ShiftDetailView(StaffMixin, DetailView):
     """Z-звіт."""
 

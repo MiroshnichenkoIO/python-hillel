@@ -1243,3 +1243,30 @@ msgstr "phone"
 #: .\users\models.py:13
 msgid "користувачі"
 msgstr "users"
+
+msgid "Логін"
+msgstr "Username"
+
+msgid "Пароль"
+msgstr "Password"
+
+msgid "Повторіть пароль"
+msgstr "Repeat password"
+
+msgid "Необов'язково"
+msgstr "Optional"
+
+msgid "Не менше 8 символів, не лише цифри"
+msgstr "At least 8 characters, not only digits"
+
+msgid "Паролі не збігаються"
+msgstr "Passwords do not match"
+
+msgid "Сторінка застаріла"
+msgstr "The page is out of date"
+
+msgid "Форму відкрили до входу чи виходу або надіслали двічі. Відкрийте її ще раз і заповніть знову."
+msgstr "The form was opened before logging in or out, or sent twice. Open it again and fill it in once more."
+
+msgid "Відкрити ще раз"
+msgstr "Open again"

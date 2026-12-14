@@ -9,7 +9,7 @@
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <h2 class="h4 mb-4 text-center"><i class="bi bi-person-circle me-1"></i>{% trans "Вхід" %}</h2>
-                    <form method="post">
+                    <form method="post" onsubmit="this.querySelector('button').disabled = true">
                         {% csrf_token %}
                         {{ form|crispy }}
                         <input type="hidden" name="next" value="{{ next }}">

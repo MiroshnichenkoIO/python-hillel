@@ -16,6 +16,11 @@ urlpatterns = [
         views.ReceiptRetryView.as_view(),
         name="receipt_retry",
     ),
+    path(
+        "check/<uuid:key>/",
+        views.PublicReceiptView.as_view(),
+        name="public_receipt",
+    ),
     path("shifts/", views.ShiftListView.as_view(), name="shift_list"),
     path(
         "shifts/<int:pk>/",

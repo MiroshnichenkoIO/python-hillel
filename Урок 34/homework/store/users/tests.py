@@ -1,5 +1,5 @@
 from django.contrib.auth.models import Group, Permission
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from .models import CustomUser
@@ -39,17 +39,68 @@ class AuthTests(TestCase):
         """Реєстрація."""
         response = self.client.post(
             reverse("users:register"),
+            {"username": "Ihor", "password": "pass-7777"},
+        )
+        self.assertRedirects(response, reverse("shop:product_list"))
+        user = CustomUser.objects.get(username="Ihor")
+        self.assertTrue(user.check_password("pass-7777"))
+        self.assertTrue(user.groups.filter(name="Покупці").exists())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_register_full(self) -> None:
+        """Усі поля."""
+        self.client.post(
+            reverse("users:register"),
             {
                 "username": "Ihor",
                 "email": "Ihor@test.ua",
                 "phone": "0501112233",
-                "password1": "pass-777",
-                "password2": "pass-777",
+                "password": "pass-7777",
+                "password2": "pass-7777",
             },
         )
-        self.assertRedirects(response, reverse("shop:product_list"))
         user = CustomUser.objects.get(username="Ihor")
-        self.assertTrue(user.groups.filter(name="Покупці").exists())
+        self.assertEqual(user.email, "Ihor@test.ua")
+        self.assertEqual(user.phone, "0501112233")
+
+    def test_register_password_mismatch(self) -> None:
+        """Паролі різні."""
+        response = self.client.post(
+            reverse("users:register"),
+            {"username": "Ihor", "password": "pass-7777", "password2": "pass"},
+        )
+        self.assertContains(response, "Паролі не збігаються")
+        self.assertFalse(CustomUser.objects.filter(username="Ihor").exists())
+
+    def test_register_weak_password(self) -> None:
+        """Слабкий пароль."""
+        response = self.client.post(
+            reverse("users:register"),
+            {"username": "Ihor", "password": "12345"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(CustomUser.objects.filter(username="Ihor").exists())
+
+    def test_register_logged_in(self) -> None:
+        """Вже увійшов."""
+        self.client.login(username="buyer", password="pass12345")
+        response = self.client.get(reverse("users:register"))
+        self.assertRedirects(response, reverse("shop:product_list"))
+
+    def test_csrf_failure(self) -> None:
+        """Застаріла форма."""
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("users:register"),
+            {"username": "Ihor", "password": "pass-7777"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(
+            response, "Сторінка застаріла", status_code=403
+        )
+        self.assertContains(
+            response, 'href="/users/register/"', status_code=403
+        )
 
     def test_logout(self) -> None:
         """Вихід."""

@@ -116,6 +116,8 @@ else:
 
 CACHE_TTL = env.int("CACHE_TTL", default=300)
 
+CSRF_FAILURE_VIEW = "users.views.csrf_failure"
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation."

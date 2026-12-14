@@ -423,3 +423,6 @@ msgstr "user"
 #: .\users\models.py:10
 msgid "користувачі"
 msgstr "users"
+
+msgid "Навчальний чек. Не є розрахунковим документом"
+msgstr "Training receipt. Not a payment document"

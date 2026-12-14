@@ -68,6 +68,24 @@ class TestReceipt:
         assert receipt.shift == Shift.objects.get()
         assert receipt.attempts.get().success
 
+    def test_public_page(self, client, store, make_data) -> None:
+        """Чек для покупця за посиланням."""
+        open_shift(store)
+        result = send(store, make_data())
+        receipt = Receipt.objects.get()
+        path = f"/check/{receipt.key}/"
+        assert result["url"] == f"http://127.0.0.1:8036{path}"
+        page = client.get(path)
+        assert page.status_code == 200
+        assert receipt.fiscal_number in page.content.decode()
+
+    def test_public_page_waiting(self, client, store, make_data) -> None:
+        """Незареєстрований чек не видно."""
+        send(store, make_data())
+        receipt = Receipt.objects.get()
+        assert receipt.status != "done"
+        assert client.get(f"/check/{receipt.key}/").status_code == 404
+
     def test_same_key(self, store, make_data) -> None:
         """Повтор не створює чек."""
         open_shift(store)
