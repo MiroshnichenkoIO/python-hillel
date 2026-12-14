@@ -95,9 +95,7 @@ class AuthTests(TestCase):
             {"username": "Ihor", "password": "pass-7777"},
         )
         self.assertEqual(response.status_code, 403)
-        self.assertContains(
-            response, "Сторінка застаріла", status_code=403
-        )
+        self.assertContains(response, "Сторінка застаріла", status_code=403)
         self.assertContains(
             response, 'href="/users/register/"', status_code=403
         )
