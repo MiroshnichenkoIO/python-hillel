@@ -91,8 +91,7 @@ pytest --cov=shop --cov=orders --cov=cart --cov=users --cov-report=term-missing
 | увесь код (без міграцій і тестів) | 91 % |
 
 Тести моделей, згенеровані з AI, — `shop/tests/test_models.py` і
-`orders/test_models.py`; у кожному є коментар
-`# Generated with AI, reviewed and modified`.
+`orders/test_models.py`.
 
 ## API
 
@@ -121,7 +120,7 @@ python manage.py compilemessages -l en -l uk
 
 ## AI Usage
 
-**Інструмент:** Claude (Anthropic) у Claude Code — модель працювала з
+**Інструмент:** AI-помічник — модель працювала з
 файлами проєкту напряму, запускала тести й покриття.
 
 | Задача | Що зробив AI | Що зроблено вручну / перевірено |
