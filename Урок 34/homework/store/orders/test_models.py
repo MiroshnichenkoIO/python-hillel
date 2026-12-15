@@ -29,24 +29,20 @@ class TestOrder:
 
     def test_str(self, order) -> None:
         """Номер."""
-        # Generated with AI, reviewed and modified
         assert str(order) == f"Замовлення №{order.id}"
 
     def test_defaults(self, order) -> None:
         """Значення за замовчуванням."""
-        # Generated with AI, reviewed and modified
         assert order.paid is False
         assert order.stripe_id == ""
         assert order.user is None
 
     def test_total_cost_empty(self, order) -> None:
         """Порожнє замовлення."""
-        # Generated with AI, reviewed and modified
         assert order.get_total_cost() == Decimal("0")
 
     def test_total_cost(self, order) -> None:
         """Сума."""
-        # Generated with AI, reviewed and modified
         OrderItem.objects.create(
             order=order,
             product=ProductFactory(),
@@ -63,7 +59,6 @@ class TestOrder:
 
     def test_ordering(self) -> None:
         """Нові спочатку."""
-        # Generated with AI, reviewed and modified
         old = Order.objects.create(**ORDER_DATA)
         Order.objects.filter(pk=old.pk).update(
             created_at=timezone.now() - timedelta(days=1)
@@ -73,7 +68,6 @@ class TestOrder:
 
     def test_user_set_null(self) -> None:
         """Видалення користувача."""
-        # Generated with AI, reviewed and modified
         user = UserFactory()
         order = Order.objects.create(user=user, **ORDER_DATA)
         assert list(user.orders.all()) == [order]
@@ -88,7 +82,6 @@ class TestOrderItem:
 
     def test_str(self, order) -> None:
         """Рядок."""
-        # Generated with AI, reviewed and modified
         item = OrderItem.objects.create(
             order=order,
             product=ProductFactory(name="Кобзар"),
@@ -99,13 +92,11 @@ class TestOrderItem:
 
     def test_cost(self, order) -> None:
         """Вартість."""
-        # Generated with AI, reviewed and modified
         item = OrderItem(order=order, price=Decimal("120.50"), quantity=2)
         assert item.get_cost() == Decimal("241.00")
 
     def test_default_quantity(self, order) -> None:
         """Кількість."""
-        # Generated with AI, reviewed and modified
         item = OrderItem.objects.create(
             order=order, product=ProductFactory(), price=100
         )
@@ -113,7 +104,6 @@ class TestOrderItem:
 
     def test_product_protected(self, order) -> None:
         """Товар не видалити."""
-        # Generated with AI, reviewed and modified
         product = ProductFactory()
         OrderItem.objects.create(order=order, product=product, price=100)
         with pytest.raises(ProtectedError):
@@ -121,7 +111,6 @@ class TestOrderItem:
 
     def test_cascade_with_order(self, order) -> None:
         """Видалення з замовленням."""
-        # Generated with AI, reviewed and modified
         OrderItem.objects.create(
             order=order, product=ProductFactory(), price=100
         )

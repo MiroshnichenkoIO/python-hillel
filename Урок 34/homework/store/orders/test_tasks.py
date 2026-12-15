@@ -39,7 +39,6 @@ class TestOrderEmailTask:
 
     def test_send(self) -> None:
         """Надіслано."""
-        # Generated with AI, reviewed and modified
         order = make_order(paid=False, quantity=2)
         result = send_order_email_task.delay(order.id)
         assert result.get() == "igor@test.ua"
@@ -53,7 +52,6 @@ class TestSalesReport:
 
     def test_only_paid(self, settings, tmp_path) -> None:
         """Лише оплачені."""
-        # Generated with AI, reviewed and modified
         settings.REPORTS_DIR = tmp_path
         make_order(paid=True, quantity=3)
         make_order(paid=False, quantity=10)
@@ -67,7 +65,6 @@ class TestSalesReport:
 
     def test_empty(self, settings, tmp_path) -> None:
         """Немає продажів."""
-        # Generated with AI, reviewed and modified
         settings.REPORTS_DIR = tmp_path
         result = generate_sales_report.delay().get()
         assert result["products"] == 0
@@ -80,7 +77,6 @@ class TestClearSessions:
 
     def test_only_expired(self) -> None:
         """Лише старі."""
-        # Generated with AI, reviewed and modified
         now = timezone.now()
         day = timedelta(days=1)
         Session.objects.create(
@@ -101,7 +97,6 @@ class TestBeat:
 
     def test_tasks_registered(self) -> None:
         """Задачі є."""
-        # Generated with AI, reviewed and modified
         app.loader.import_default_modules()
         for entry in app.conf.beat_schedule.values():
             assert entry["task"] in app.tasks
