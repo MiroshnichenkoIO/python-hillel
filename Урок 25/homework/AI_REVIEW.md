@@ -1,6 +1,6 @@
 # AI Code Review
 
-Інструмент: Claude (Anthropic). Для рев'ю вибрано три найскладніші в'юхи
+Інструмент: AI-помічник. Для рев'ю вибрано три найскладніші в'юхи
 застосунку `orders` (`orders/views.py`): `order_create`, `payment_process`,
 `stripe_webhook`. Промпти — у [AI_PROMPTS.md](AI_PROMPTS.md).
 
