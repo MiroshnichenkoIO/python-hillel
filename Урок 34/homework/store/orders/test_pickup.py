@@ -69,7 +69,8 @@ def pay(cashier: APIClient, order: Order) -> Callable:
             "key": key or str(uuid4()),
             "payments": [{"method": "cash", "amount": amount}],
         }
-        return cashier.post(f"{URL}{order.pk}/pay/", data, format="json")
+        url = f"{URL}{order.pk}/pay/?warehouse={order.pickup_id}"
+        return cashier.post(url, data, format="json")
 
     return send
 
@@ -196,7 +197,7 @@ class TestIssue:
 
     def test_issue(self, cashier, pay, order, product, shop) -> None:
         """Без другого чека."""
-        url = f"{URL}{order.pk}/issue/"
+        url = f"{URL}{order.pk}/issue/?warehouse={shop.pk}"
         assert cashier.post(url).status_code == 400
         pay_order(order.pk)
         assert get_left(product, shop) == 1
@@ -209,8 +210,31 @@ class TestIssue:
         """Проблемне."""
         Stock.objects.filter(warehouse=shop).update(quantity=0)
         pay_order(order.pk)
-        response = cashier.post(f"{URL}{order.pk}/issue/")
+        url = f"{URL}{order.pk}/issue/?warehouse={shop.pk}"
+        response = cashier.post(url)
         assert "менеджера" in response.data["detail"]
+
+
+class TestOtherShop:
+    """Чужий магазин."""
+
+    def test_pay(self, cashier, order) -> None:
+        """Оплата не своєю касою."""
+        site = get_online_warehouse()
+        url = f"{URL}{order.pk}/pay/?warehouse={site.pk}"
+        payments = [{"method": "cash", "amount": 200}]
+        data = {"key": str(uuid4()), "payments": payments}
+        assert cashier.post(url, data, format="json").status_code == 404
+        assert not Sale.objects.exists()
+
+    def test_issue(self, cashier, order) -> None:
+        """Видача не своєю касою."""
+        pay_order(order.pk)
+        site = get_online_warehouse()
+        url = f"{URL}{order.pk}/issue/?warehouse={site.pk}"
+        assert cashier.post(url).status_code == 404
+        order.refresh_from_db()
+        assert order.issued_at is None
 
 
 @pytest.mark.skipif(connection.vendor == "sqlite", reason="PostgreSQL")

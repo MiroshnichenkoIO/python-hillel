@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 logger = logging.getLogger("clients")
 
 TIMEOUT = 25
+SHIFT_TIMEOUT = 90
 TOKEN_KEY = "fiscal-token"
 TOKEN_TTL = 20 * 60
 
@@ -20,7 +21,13 @@ class FiscalError(Exception):
     """Сервіс чеків відмовив."""
 
 
-def send(method: str, path: str, data: dict | None, token: str = "") -> dict:
+def send(
+    method: str,
+    path: str,
+    data: dict | None,
+    token: str = "",
+    timeout: int = TIMEOUT,
+) -> dict:
     """Один запит."""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     try:
@@ -29,7 +36,7 @@ def send(method: str, path: str, data: dict | None, token: str = "") -> dict:
             f"{settings.FISCAL_URL}/api/{path}",
             json=data,
             headers=headers,
-            timeout=TIMEOUT,
+            timeout=timeout,
         )
         result = response.json()
     except requests.RequestException as error:
@@ -59,11 +66,16 @@ def get_token() -> str:
     return token
 
 
-def call(method: str, path: str, data: dict | None = None) -> dict:
+def call(
+    method: str,
+    path: str,
+    data: dict | None = None,
+    timeout: int = TIMEOUT,
+) -> dict:
     """Запит із токеном."""
     if not settings.FISCAL_URL:
         raise FiscalUnavailable(_("Сервіс чеків не налаштовано"))
-    return send(method, path, data, get_token())
+    return send(method, path, data, get_token(), timeout)
 
 
 def get_register(code: str) -> dict:
@@ -73,12 +85,13 @@ def get_register(code: str) -> dict:
 
 def open_shift(code: str, cashier: str) -> dict:
     """Відкрити зміну."""
-    return call("POST", f"registers/{code}/open/", {"cashier": cashier})
+    data = {"cashier": cashier}
+    return call("POST", f"registers/{code}/open/", data, SHIFT_TIMEOUT)
 
 
 def close_shift(code: str) -> dict:
     """Закрити зміну."""
-    return call("POST", f"registers/{code}/close/")
+    return call("POST", f"registers/{code}/close/", None, SHIFT_TIMEOUT)
 
 
 def move_cash(code: str, data: dict) -> dict:

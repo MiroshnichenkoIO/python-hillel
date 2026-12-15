@@ -117,6 +117,23 @@ class TestReceipt:
         send_waiting_receipts()
         assert Sale.objects.get().fiscal_status == "done"
 
+    def test_errors_last(self, cashier, make_data, service) -> None:
+        """Спершу ті, що чекають."""
+        first = sell(cashier, make_data())
+        second = sell(cashier, make_data())
+        Sale.objects.filter(pk=first["id"]).update(fiscal_status="error")
+        service.answers["receipts/"] = (200, DONE)
+        service.calls.clear()
+        assert send_waiting_receipts() == 2
+        keys = [
+            data["key"] for path, data in service.calls if path == "receipts/"
+        ]
+        order = [
+            str(Sale.objects.get(pk=sale["id"]).key)
+            for sale in (second, first)
+        ]
+        assert keys == order
+
     def test_refund_after_sale(self, senior, make_data, service) -> None:
         """Повернення після продажу."""
         service.answers["receipts/"] = (200, DONE)

@@ -3,6 +3,8 @@ from uuid import uuid4
 
 import pytest
 import requests
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 
 from receipts.models import CashRegister, Receipt, Shift
 from receipts.providers import checkbox
@@ -194,3 +196,12 @@ def test_without_keys(store, make_data, service, settings) -> None:
     assert response.status_code == 503
     assert store.post(URL, make_data(), format="json").status_code == 200
     assert service.calls == []
+
+
+def test_one_register(service, site) -> None:
+    """Checkbox лише на одній касі."""
+    site.provider = CashRegister.Provider.CHECKBOX
+    with pytest.raises(ValidationError, match="іншої каси"):
+        site.full_clean()
+    with pytest.raises(IntegrityError), transaction.atomic():
+        site.save()

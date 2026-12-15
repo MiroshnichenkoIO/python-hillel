@@ -104,7 +104,7 @@ export default function App() {
         <button
           onClick={handleLogout}
           title={cashier.username}
-          disabled={queue.waiting > 0}
+          disabled={queue.pending > 0}
         >
           Вийти
         </button>
@@ -119,6 +119,9 @@ export default function App() {
         <p className="warning" role="status">
           Не відправлено чеків: {queue.waiting}
           {queue.failed > 0 && `, з них не прийнято: ${queue.failed}`}
+          {queue.failed > 0 && (
+            <button onClick={queue.retry}>Відправити ще раз</button>
+          )}
         </p>
       )}
       {warehouse && queue.connected && shift.offline && (

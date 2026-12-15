@@ -35,6 +35,16 @@ class CashRegister(models.Model):
         ordering = ["name"]
         verbose_name = _("каса")
         verbose_name_plural = _("каси")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider"],
+                condition=models.Q(provider="checkbox"),
+                name="one_checkbox_register",
+                violation_error_message=_(
+                    "Checkbox уже підключено до іншої каси"
+                ),
+            ),
+        ]
 
     def __str__(self) -> str:
         """Назва."""

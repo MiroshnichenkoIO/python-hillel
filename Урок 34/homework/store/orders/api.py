@@ -1,4 +1,5 @@
 from django.db.models import QuerySet
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -31,14 +32,23 @@ class PickupOrderViewSet(viewsets.GenericViewSet):
     pagination_class = None
     filter_backends = []
 
-    def get_waiting(self, request: Request) -> QuerySet[Order]:
-        """Ще не видані."""
+    def get_shop_orders(self, request: Request) -> QuerySet[Order]:
+        """Замовлення цього магазину."""
         query = WarehouseQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         return self.get_queryset().filter(
-            pickup=query.validated_data["warehouse"],
+            pickup=query.validated_data["warehouse"]
+        )
+
+    def get_waiting(self, request: Request) -> QuerySet[Order]:
+        """Ще не видані."""
+        return self.get_shop_orders(request).filter(
             status__in=(Order.Status.NEW, Order.Status.PAID),
         )
+
+    def get_order(self, request: Request, pk: str | None) -> Order:
+        """Замовлення каси."""
+        return get_object_or_404(self.get_shop_orders(request), pk=pk)
 
     @extend_schema(
         parameters=[WarehouseQuerySerializer],
@@ -49,7 +59,11 @@ class PickupOrderViewSet(viewsets.GenericViewSet):
         orders = self.get_waiting(request)
         return Response(self.get_serializer(orders, many=True).data)
 
-    @extend_schema(request=OrderPaySerializer, responses=SaleSerializer)
+    @extend_schema(
+        parameters=[WarehouseQuerySerializer],
+        request=OrderPaySerializer,
+        responses=SaleSerializer,
+    )
     @action(detail=True, methods=["post"])
     def pay(self, request: Request, pk: str | None = None) -> Response:
         """Оплатити і видати."""
@@ -57,17 +71,21 @@ class PickupOrderViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         return save_sale(
             pay_at_pos,
-            self.get_object(),
+            self.get_order(request, pk),
             serializer.validated_data,
             request.user,
         )
 
-    @extend_schema(request=None, responses=PickupOrderSerializer)
+    @extend_schema(
+        parameters=[WarehouseQuerySerializer],
+        request=None,
+        responses=PickupOrderSerializer,
+    )
     @action(detail=True, methods=["post"])
     def issue(self, request: Request, pk: str | None = None) -> Response:
         """Видати оплачене."""
         try:
-            order = issue_order(self.get_object())
+            order = issue_order(self.get_order(request, pk))
         except SaleError as error:
             raise ValidationError({"detail": str(error)}) from error
         return Response(self.get_serializer(order).data)

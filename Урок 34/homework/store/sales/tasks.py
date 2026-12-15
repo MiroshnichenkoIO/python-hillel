@@ -1,6 +1,7 @@
 import logging
 
 from celery import Task, shared_task
+from django.db.models import Case, When
 
 from clients.fiscal import FiscalUnavailable
 
@@ -27,8 +28,12 @@ def send_receipt(self: Task, sale_id: int) -> str:
 def send_waiting_receipts() -> int:
     """Надіслати всі, що чекають."""
     sales = Sale.objects.exclude(fiscal_status=Sale.FiscalStatus.DONE)
+    errors_last = Case(
+        When(fiscal_status=Sale.FiscalStatus.ERROR, then=1), default=0
+    )
+    sales = sales.order_by(errors_last, "id")
     sent = 0
-    for sale_id in list(sales.order_by("id").values_list("id", flat=True)):
+    for sale_id in list(sales.values_list("id", flat=True)):
         try:
             register_sale(sale_id)
         except FiscalUnavailable:

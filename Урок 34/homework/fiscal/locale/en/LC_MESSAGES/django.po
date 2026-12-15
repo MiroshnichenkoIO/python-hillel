@@ -228,6 +228,10 @@ msgstr "fiscal request"
 msgid "Checkbox не відповідає"
 msgstr "Checkbox is not responding"
 
+#: .\receipts\models.py:43
+msgid "Checkbox уже підключено до іншої каси"
+msgstr "Checkbox is already connected to another register"
+
 #: .\receipts\providers\checkbox.py:133
 msgid "Ключі Checkbox не налаштовано"
 msgstr "Checkbox keys are not configured"

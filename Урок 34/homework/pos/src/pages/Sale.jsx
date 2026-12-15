@@ -134,7 +134,7 @@ export default function Sale({ warehouse, cashier, cart, queue }) {
         sold_at: new Date().toISOString(),
       }
       sale = makeReceipt(offline, cart, warehouse, cashier)
-      queue.add(offline)
+      queue.add(offline, cashier)
       takeFromCatalog(warehouse.id, cart.lines)
     }
     cart.clear()

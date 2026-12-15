@@ -12,7 +12,13 @@ from rest_framework.response import Response
 
 from cart.models import CartItem, CartModel
 from orders.models import Order
-from orders.services import add_items, cancel_order, pay_order
+from orders.services import (
+    add_items,
+    cancel_order,
+    check_lines,
+    get_lines,
+    pay_order,
+)
 from orders.tasks import send_order_email_task
 from shop.models import Category, Product
 from shop.services import OutOfStockError
@@ -188,7 +194,17 @@ class OrderViewSet(
                 {"error": "Only a new order can be changed"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return super().update(request, *args, **kwargs)
+        try:
+            with transaction.atomic():
+                response = super().update(request, *args, **kwargs)
+                order = self.get_object()
+                check_lines(order, get_lines(order))
+        except OutOfStockError as error:
+            return Response(
+                {"error": f"Not enough stock: {error}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return response
 
     def destroy(self, request: Request, *args, **kwargs) -> Response:
         """Скасувати."""

@@ -9,8 +9,8 @@ from rest_framework.throttling import AnonRateThrottle
 from api.permissions import IsOwnerOrReadOnly
 from cart.models import CartItem, CartModel
 from orders.models import Order, OrderItem
-from shop.models import Category, Product
-from shop.services import set_stock
+from shop.models import Category, Product, Warehouse
+from shop.services import get_online_warehouse, set_stock
 from shop.tests.factories import ProductFactory, get_stock
 
 User = get_user_model()
@@ -437,6 +437,22 @@ class OrderTests(BaseAPITestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["city"], "Львів")
+
+    def test_pickup_without_stock(self) -> None:
+        """Магазин без товару."""
+        order = self.make_order(self.user)
+        shop = Warehouse.objects.create(
+            code="002",
+            name="Магазин Львів",
+            city="Львів",
+            price_type=get_online_warehouse().price_type,
+        )
+        response = self.client.patch(
+            f"/api/orders/{order.pk}/", {"pickup": shop.pk}, format="json"
+        )
+        self.assertEqual(response.status_code, 400)
+        order.refresh_from_db()
+        self.assertIsNone(order.pickup)
 
     def test_paid_not_editable_by_user(self) -> None:
         """Оплату не змінити."""

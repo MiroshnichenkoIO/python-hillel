@@ -362,7 +362,7 @@ class TestExport:
         first = sell(loaded, 3)
         second = sell(loaded, 2)
         back = refund(second, 1)
-        Sale.objects.update(created_at=timezone.now() - timedelta(minutes=5))
+        Sale.objects.update(recorded_at=timezone.now() - timedelta(minutes=5))
         fresh = sell(loaded, 1)
 
         data = api.get(EXPORT_URL, {"source": "test-1c"}).data
@@ -380,6 +380,20 @@ class TestExport:
         query = {"source": "test-1c", "after": back.id}
         data = api.get(EXPORT_URL, query).data
         assert data == {"last_id": back.id, "sales": []}
+
+    def test_offline_after_fresh(self, api, loaded: Product) -> None:
+        """Офлайн після свіжого."""
+        fresh = sell(loaded, 1)
+        offline = sell(loaded, 1)
+        Sale.objects.filter(pk=offline.pk).update(
+            created_at=timezone.now() - timedelta(hours=1)
+        )
+        data = api.get(EXPORT_URL, {"source": "test-1c"}).data
+        assert data["sales"] == []
+
+        Sale.objects.update(recorded_at=timezone.now() - timedelta(minutes=5))
+        data = api.get(EXPORT_URL, {"source": "test-1c"}).data
+        assert [sale["id"] for sale in data["sales"]] == [fresh.id, offline.id]
 
     def test_source_required(self, api) -> None:
         """Без джерела."""

@@ -89,6 +89,9 @@ class Sale(models.Model):
     created_at = models.DateTimeField(
         _("створено"), default=timezone.now, db_index=True
     )
+    recorded_at = models.DateTimeField(
+        _("записано"), default=timezone.now, editable=False
+    )
 
     class Meta:
         ordering = ["-id"]

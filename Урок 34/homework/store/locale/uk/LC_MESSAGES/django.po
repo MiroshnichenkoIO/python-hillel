@@ -32,6 +32,10 @@ msgstr ""
 msgid "створено"
 msgstr ""
 
+#: .\sales\models.py:92
+msgid "записано"
+msgstr ""
+
 #: .\cart\models.py:22 .\cart\models.py:49
 msgid "кошик"
 msgstr ""

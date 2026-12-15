@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from django.contrib.auth.models import AbstractUser
 from django.db import transaction
-from django.db.models import Case, F, Prefetch, QuerySet, Sum, When
+from django.db.models import Case, F, Min, Prefetch, QuerySet, Sum, When
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -263,13 +263,14 @@ def get_sold(
 def get_sales(source: str, after: int) -> QuerySet[Sale]:
     """Продажі для джерела."""
     lines = SaleLine.objects.filter(product__source=source)
+    fresh = Sale.objects.filter(
+        id__gt=after, recorded_at__gt=timezone.now() - EXPORT_DELAY
+    ).aggregate(first=Min("id"))["first"]
+    sales = Sale.objects.filter(id__gt=after, lines__in=lines)
+    if fresh:
+        sales = sales.filter(id__lt=fresh)
     return (
-        Sale.objects.filter(
-            id__gt=after,
-            created_at__lte=timezone.now() - EXPORT_DELAY,
-            lines__in=lines,
-        )
-        .select_related("warehouse")
+        sales.select_related("warehouse")
         .prefetch_related(Prefetch("lines", lines.select_related("product")))
         .order_by("id")
         .distinct()

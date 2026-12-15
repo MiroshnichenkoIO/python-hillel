@@ -41,8 +41,12 @@ export default function Orders({ warehouse }) {
     setOrder(item)
   }
 
+  function orderUrl(action) {
+    return `/pos/orders/${order.id}/${action}/?warehouse=${warehouse.id}`
+  }
+
   async function pay(payments, change) {
-    const sale = await post(`/pos/orders/${order.id}/pay/`, {
+    const sale = await post(orderUrl('pay'), {
       key: payKey,
       payments,
     })
@@ -52,7 +56,7 @@ export default function Orders({ warehouse }) {
   }
 
   async function issue() {
-    await post(`/pos/orders/${order.id}/issue/`)
+    await post(orderUrl('issue'))
     setMessage(`Замовлення №${order.id} видано`)
     setOrder(null)
   }
