@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -16,6 +16,8 @@ from .models import Sale, SaleLine, SalePayment, get_cost
 from .tasks import send_receipt
 
 EXPORT_DELAY = timedelta(minutes=1)
+OFFLINE_DAYS = timedelta(days=7)
+MAX_PRICE_DIFF = Decimal("0.2")
 
 
 class SaleError(Exception):
@@ -100,9 +102,25 @@ def sell_at_pos(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
     )
 
 
+def check_offline(data: dict, now: datetime) -> None:
+    """Ціни і час каси."""
+    if now - data.get("sold_at", now) > OFFLINE_DAYS:
+        raise SaleError(_("Продаж без зв'язку застарий"))
+    prices = add_prices(data["lines"], data["warehouse"])
+    for line, current in zip(data["lines"], prices):
+        if abs(line["price"] - current["price"]) > (
+            current["price"] * MAX_PRICE_DIFF
+        ):
+            raise SaleError(
+                _("Ціна не збігається з ціною складу: %(name)s")
+                % {"name": line["product"].name}
+            )
+
+
 def sell_offline(data: dict, cashier: AbstractUser) -> tuple[Sale, bool]:
     """Продаж без зв'язку."""
     now = timezone.now()
+    check_offline(data, now)
     return create_sale(
         data["key"],
         data["lines"],

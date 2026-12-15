@@ -708,6 +708,15 @@ msgstr ""
 msgid "Товар не продається: %(name)s"
 msgstr ""
 
+#: .\sales\services.py:108
+msgid "Продаж без зв'язку застарий"
+msgstr ""
+
+#: .\sales\services.py:115
+#, python-format
+msgid "Ціна не збігається з ціною складу: %(name)s"
+msgstr ""
+
 #: .\sales\services.py:107
 msgid "Стільки повернути не можна"
 msgstr ""

@@ -328,6 +328,22 @@ class TestOffline:
         response = cashier.post(URL, data, format="json")
         assert response.status_code == 400
 
+    def test_wrong_price(self, cashier, make_data, product) -> None:
+        """Ціна за копійку."""
+        data = self.make_offline(make_data, 10, "0.01")
+        data["payments"][0]["amount"] = "0.10"
+        response = cashier.post(URL, data, format="json")
+        assert response.status_code == 400
+        assert not Sale.objects.exists()
+        assert get_stock(product) == 5
+
+    def test_too_old(self, cashier, make_data) -> None:
+        """Давній продаж."""
+        data = self.make_offline(make_data, 1, "100.00")
+        data["sold_at"] = (timezone.now() - timedelta(days=8)).isoformat()
+        response = cashier.post(URL, data, format="json")
+        assert response.status_code == 400
+
     def test_online_ignores_price(self, cashier, make_data) -> None:
         """Ціна з сервера."""
         data = make_data()

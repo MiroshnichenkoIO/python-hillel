@@ -861,6 +861,15 @@ msgstr "Payment amount does not match. Total due: %(total)s"
 msgid "Товар не продається: %(name)s"
 msgstr "Product is not for sale: %(name)s"
 
+#: .\sales\services.py:108
+msgid "Продаж без зв'язку застарий"
+msgstr "Offline sale is too old"
+
+#: .\sales\services.py:115
+#, python-format
+msgid "Ціна не збігається з ціною складу: %(name)s"
+msgstr "Price does not match the warehouse price: %(name)s"
+
 #: .\sales\services.py:107
 msgid "Стільки повернути не можна"
 msgstr "This quantity can not be refunded"

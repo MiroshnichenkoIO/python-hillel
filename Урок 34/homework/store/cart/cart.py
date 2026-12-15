@@ -28,10 +28,7 @@ class Cart:
         """Додати товар."""
         product_id = str(product.id)
         if product_id not in self.cart:
-            self.cart[product_id] = {
-                "quantity": 0,
-                "price": str(product.price),
-            }
+            self.cart[product_id] = {"quantity": 0}
         if override_quantity:
             self.cart[product_id]["quantity"] = quantity
         else:
@@ -39,6 +36,8 @@ class Cart:
         self.cart[product_id]["quantity"] = min(
             self.cart[product_id]["quantity"], int(product.stock)
         )
+        if self.cart[product_id]["quantity"] < 1:
+            del self.cart[product_id]
         self.save()
 
     def remove(self, product: Product) -> None:
@@ -62,9 +61,9 @@ class Cart:
         for product in products:
             cart[str(product.id)]["product"] = product
         for item in cart.values():
-            if "product" not in item:
+            if "product" not in item or item["quantity"] < 1:
                 continue
-            item["price"] = Decimal(item["price"])
+            item["price"] = item["product"].price
             item["total_price"] = item["price"] * item["quantity"]
             yield item
 
