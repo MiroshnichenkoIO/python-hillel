@@ -1,0 +1,133 @@
+name: pos-store
+
+services:
+  store_db:
+    image: postgres:16
+    env_file: store/.env.docker
+    volumes:
+      - store_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  store_web:
+    build: store
+    image: pos-store/store
+    env_file: store/.env.docker
+    expose:
+      - "8000"
+    volumes:
+      - store_media:/app/media
+    depends_on:
+      store_db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  store_celery:
+    image: pos-store/store
+    env_file: store/.env.docker
+    command: celery -A config worker -l info
+    healthcheck:
+      disable: true
+    volumes:
+      - store_reports:/app/reports
+      - store_media:/app/media
+    depends_on:
+      store_web:
+        condition: service_healthy
+
+  store_beat:
+    image: pos-store/store
+    env_file: store/.env.docker
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+    healthcheck:
+      disable: true
+    depends_on:
+      store_web:
+        condition: service_healthy
+
+  fiscal_db:
+    image: postgres:16
+    env_file: fiscal/.env.docker
+    volumes:
+      - fiscal_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fiscal_web:
+    build: fiscal
+    image: pos-store/fiscal
+    env_file: fiscal/.env.docker
+    ports:
+      - "127.0.0.1:8036:8000"
+    networks:
+      default:
+        aliases:
+          - fiscal
+    depends_on:
+      fiscal_db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  fiscal_celery:
+    image: pos-store/fiscal
+    env_file: fiscal/.env.docker
+    command: celery -A config worker -l info
+    healthcheck:
+      disable: true
+    depends_on:
+      fiscal_web:
+        condition: service_healthy
+
+  fiscal_beat:
+    image: pos-store/fiscal
+    env_file: fiscal/.env.docker
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+    healthcheck:
+      disable: true
+    depends_on:
+      fiscal_web:
+        condition: service_healthy
+
+  nginx:
+    build: pos
+    image: pos-store/pos
+    ports:
+      - "127.0.0.1:8035:80"
+    depends_on:
+      store_web:
+        condition: service_healthy
+
+volumes:
+  store_pgdata:
+  fiscal_pgdata:
+  redis_data:
+  store_reports:
+  store_media:

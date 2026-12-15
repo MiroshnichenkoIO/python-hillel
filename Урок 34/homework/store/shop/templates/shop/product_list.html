@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static i18n cache %}
+{% block title %}
+    {% trans "Все для котиків" %}
+{% endblock %}
+{% block hero %}
+    {% if not request.GET %}
+        <section class="hero">
+            <div class="container">
+                <div class="hero-text">
+                    <h1>{% trans "Все для котиків" %}</h1>
+                    <p class="my-4">{% trans "Ліхтарі, рукавички, термобілизна, рюкзаки й гарячий плов. Усе, що котику треба на службі." %}</p>
+                    <a class="btn btn-primary btn-lg bg-white" href="#catalog">{% trans "Обрати спорядження" %}</a>
+                </div>
+                <img class="hero-cat" src="{% static 'img/cat.webp' %}" alt="{% trans 'Котик у військовій формі' %}">
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
+{% block content %}
+    <div id="catalog" class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">{% trans "Що треба котику?" %}</h2>
+            <span>{% trans "Знайдено товарів" %}: {{ page_obj.paginator.count }}</span>
+        </div>
+        <form method="get" class="input-group search-form">
+            <input type="text" name="q" class="form-control" placeholder="{% trans 'Пошук товару...' %}" value="{{ request.GET.q }}">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> {% trans "Знайти" %}
+            </button>
+        </form>
+    </div>
+
+    <div class="patches mb-4">
+        <a class="patch {% if not request.GET.category %}active{% endif %}" href="{% url 'shop:product_list' %}#catalog">{% trans "Усі товари" %}</a>
+        {% for category in categories %}
+            <a class="patch {% if request.GET.category == category.slug %}active{% endif %}" href="?category={{ category.slug }}">{{ category.name }} <small>{{ category.count }}</small></a>
+        {% endfor %}
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+        {% for product in page_obj %}
+            <div class="col">
+                <div class="card h-100 product-card">
+                    {% cache cache_ttl product_card product.pk LANGUAGE_CODE %}
+                        <div class="product-image">
+                            {% if product.image_src %}
+                                <img src="{{ product.image_src }}" alt="{{ product.name }}" loading="lazy">
+                            {% else %}
+                                <i class="bi bi-box-seam"></i>
+                            {% endif %}
+                        </div>
+                        <div class="card-body pb-0">
+                            <small class="text-secondary">{{ product.brand }}</small>
+                            <h3>
+                                <a class="stretched-link text-decoration-none text-reset" href="{% url 'shop:product_detail' product.pk %}">{{ product.name }}</a>
+                            </h3>
+                        </div>
+                    {% endcache %}
+                    <div class="d-flex justify-content-between align-items-center p-3">
+                        <span class="price">{{ product.price|floatformat:2 }} {% trans "грн" %}</span>
+                        {% if product.stock > 0 %}
+                            <form method="post" action="{% url 'cart:cart_add' product.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-warning btn-sm" title="{% trans 'В кошик' %}" aria-label="{% trans 'В кошик' %}">
+                                    <i class="bi bi-cart-plus fs-5"></i>
+                                </button>
+                            </form>
+                        {% else %}
+                            <small class="text-secondary">{% trans "Немає в наявності" %}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12 w-100">
+                <div class="alert alert-light text-center">{% trans "Товарів не знайдено" %}</div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <nav class="d-flex flex-column align-items-center mt-4">
+        <ul class="pagination mb-1">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">&laquo; {% trans "Попередня сторінка" %}</a>
+                </li>
+            {% endif %}
+            {% for number in page_obj.paginator.page_range %}
+                <li class="page-item {% if number == page_obj.number %}active{% endif %}">
+                    <a class="page-link" href="{% querystring page=number %}">{{ number }}</a>
+                </li>
+            {% endfor %}
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">{% trans "Наступна сторінка" %} &raquo;</a>
+                </li>
+            {% endif %}
+        </ul>
+        <small class="text-secondary">
+            {% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}Сторінка {{ number }} з {{ total }}{% endblocktrans %}
+        </small>
+    </nav>
+{% endblock %}

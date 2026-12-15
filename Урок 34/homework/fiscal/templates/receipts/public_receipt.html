@@ -1,0 +1,43 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ receipt|capfirst }}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-body-tertiary">
+    <main class="container py-4" style="max-width: 28rem">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h4 text-center">{{ receipt|capfirst }}</h1>
+                <p class="text-center small">
+                    {{ receipt.register }}<br>
+                    {{ receipt.created_at|date:"d.m.Y H:i" }}{% if receipt.cashier %}, {{ receipt.cashier }}{% endif %}
+                </p>
+                <table class="table table-sm">
+                    {% for line in receipt.lines.all %}
+                        <tr>
+                            <td>{{ line.name }}<br><small>{{ line.quantity|floatformat:"-3" }} &times; {{ line.price }}</small></td>
+                            <td class="text-end">{{ line.cost }}</td>
+                        </tr>
+                    {% endfor %}
+                    <tr class="fw-bold">
+                        <td>{% trans "Разом" %}</td>
+                        <td class="text-end">{{ receipt.total }}</td>
+                    </tr>
+                    {% for payment in receipt.payments.all %}
+                        <tr>
+                            <td>{{ payment.get_method_display }}</td>
+                            <td class="text-end">{{ payment.amount }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+                <p class="text-center small mb-1">{% trans "Фіскальний номер" %}: {{ receipt.fiscal_number }}</p>
+                <p class="text-center small text-secondary mb-0">{% trans "Навчальний чек. Не є розрахунковим документом" %}</p>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{{ receipt }}{% endblock %}
+{% block content %}
+    <h1 class="h3">{{ receipt }} {% include 'receipts/status.html' %}</h1>
+    <p>
+        {{ receipt.register }}, {{ receipt.created_at|date:"d.m.Y H:i" }}
+        {% if receipt.cashier %}<br>{% trans "Касир" %}: {{ receipt.cashier }}{% endif %}
+        {% if receipt.original %}
+            <br>{% trans "Первинний чек" %}:
+            <a href="{% url 'receipts:receipt_detail' receipt.original.pk %}">{{ receipt.original }}</a>
+        {% endif %}
+        {% if receipt.shift %}
+            <br>{% trans "Зміна" %}:
+            <a href="{% url 'receipts:shift_detail' receipt.shift.pk %}">{{ receipt.shift }}</a>
+        {% endif %}
+        {% if receipt.fiscal_number %}<br>{% trans "Фіскальний номер" %}: {{ receipt.fiscal_number }}{% endif %}
+        {% if receipt.url %}<br><a href="{{ receipt.url }}">{% trans "Відкрити чек" %}</a>{% endif %}
+    </p>
+    {% if receipt.message %}<div class="alert alert-warning">{{ receipt.message }}</div>{% endif %}
+    {% if receipt.status == 'error' and perms.receipts.change_receipt %}
+        <form method="post" action="{% url 'receipts:receipt_retry' receipt.pk %}" class="mb-3">
+            {% csrf_token %}
+            <button class="btn btn-warning">{% trans "Надіслати ще раз" %}</button>
+        </form>
+    {% endif %}
+    <table class="table">
+        {% for line in receipt.lines.all %}
+            <tr>
+                <td>{{ line.name }}</td>
+                <td class="text-end">{{ line.quantity|floatformat:"-3" }} &times; {{ line.price }}</td>
+                <td class="text-end">{{ line.cost }}</td>
+            </tr>
+        {% endfor %}
+        <tr class="fw-bold">
+            <td colspan="2">{% trans "Разом" %}</td>
+            <td class="text-end">{{ receipt.total }}</td>
+        </tr>
+        {% for payment in receipt.payments.all %}
+            <tr>
+                <td colspan="2">{{ payment.get_method_display }}</td>
+                <td class="text-end">{{ payment.amount }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+    <h2 class="h5">{% trans "Звернення до ПРРО" %}</h2>
+    <ul>
+        {% for attempt in receipt.attempts.all|slice:":20" %}
+            <li>{{ attempt }}</li>
+        {% empty %}
+            <li>{% trans "Ще не було" %}</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

@@ -1,0 +1,1 @@
+<span class="badge text-bg-{% if batch.status == 'done' %}success{% elif batch.status == 'failed' %}danger{% else %}secondary{% endif %}">{{ batch.get_status_display }}</span>

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% trans "Кошик" %}
+{% endblock %}
+{% block content %}
+    <h2 class="mb-4"><i class="bi bi-cart3 me-1"></i>{% trans "Кошик" %}</h2>
+
+    {% if cart|length > 0 %}
+        <div class="card shadow-sm mb-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{% trans "Товар" %}</th>
+                            <th class="text-center">{% trans "Кількість" %}</th>
+                            <th class="text-end d-none d-md-table-cell">{% trans "Ціна" %}</th>
+                            <th class="text-end">{% trans "Сума" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart %}
+                            <tr>
+                                <td><a href="{% url 'shop:product_detail' item.product.id %}">{{ item.product.name }}</a></td>
+                                <td class="text-center">{{ item.quantity }} {% trans "шт." %}</td>
+                                <td class="text-end text-nowrap d-none d-md-table-cell">{{ item.price|floatformat:2 }} {% trans "грн" %}</td>
+                                <td class="text-end text-nowrap fw-semibold">{{ item.total_price|floatformat:2 }} {% trans "грн" %}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'cart:cart_remove' item.product.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="{% trans 'Прибрати' %}">
+                                            <i class="bi bi-x-lg"></i> <span class="d-none d-md-inline">{% trans "Прибрати" %}</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="2" class="text-end">{% trans "Разом" %}:</th>
+                            <th class="d-none d-md-table-cell"></th>
+                            <th class="text-end text-nowrap fs-5">{{ cart.get_total_price|floatformat:2 }} {% trans "грн" %}</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div class="d-flex gap-2 align-items-center">
+                <a class="btn btn-outline-secondary" href="{% url 'shop:product_list' %}">{% trans "До каталогу" %}</a>
+                <form method="post" action="{% url 'cart:cart_clear' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">{% trans "Очистити кошик" %}</button>
+                </form>
+            </div>
+            <a class="btn btn-success btn-lg" href="{% url 'orders:order_create' %}">
+                {% trans "Оформити замовлення" %} <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <img class="cat-photo" src="{% static 'img/cat-photo.webp' %}" alt="{% trans 'Котик у військовій формі' %}">
+            <p class="fs-5 mt-4">{% trans "Кошик порожній" %}</p>
+            <a class="btn btn-primary" href="{% url 'shop:product_list' %}">{% trans "До каталогу" %}</a>
+        </div>
+    {% endif %}
+{% endblock %}

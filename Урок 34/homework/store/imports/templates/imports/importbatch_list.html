@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Імпорт" %}{% endblock %}
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">{% trans "Імпорт" %}</h2>
+        <a class="btn btn-primary" href="{% url 'imports:upload' %}">
+            <i class="bi bi-cloud-upload me-1"></i>{% trans "Завантажити файл" %}
+        </a>
+    </div>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>{% trans "Створено" %}</th>
+                        <th>{% trans "Джерело" %}</th>
+                        <th>{% trans "Режим" %}</th>
+                        <th>{% trans "Стан" %}</th>
+                        <th>{% trans "Помилок" %}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in page_obj %}
+                        <tr>
+                            <td>{{ batch.created_at|date:"d.m.Y H:i" }}</td>
+                            <td>{{ batch.source }}</td>
+                            <td>{{ batch.get_mode_display }}</td>
+                            <td>{% include "imports/status.html" %}</td>
+                            <td>{{ batch.errors_count }}</td>
+                            <td><a href="{{ batch.get_absolute_url }}">{% trans "Детальніше" %}</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-secondary py-4">{% trans "Пакетів ще немає" %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+        <nav class="d-flex justify-content-between mt-3">
+            {% if page_obj.has_previous %}
+                <a href="{% querystring page=page_obj.previous_page_number %}">&laquo; {% trans "Попередня сторінка" %}</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+                <a class="ms-auto" href="{% querystring page=page_obj.next_page_number %}">{% trans "Наступна сторінка" %} &raquo;</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

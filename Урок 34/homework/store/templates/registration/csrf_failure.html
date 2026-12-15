@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 text-center">
+                    <h2 class="h4 mb-3">{% trans "Сторінка застаріла" %}</h2>
+                    <p>{% trans "Форму відкрили до входу чи виходу або надіслали двічі. Відкрийте її ще раз і заповніть знову." %}</p>
+                    <a class="btn btn-primary" href="{{ back }}">{% trans "Відкрити ще раз" %}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

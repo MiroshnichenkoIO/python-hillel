@@ -1,0 +1,13 @@
+.env
+staticfiles/
+.pytest_cache/
+htmlcov/
+.coverage
+reports/
+celerybeat-schedule*
+*.log
+.venv/
+coverage.xml
+coverage.json
+.env.docker
+media/
